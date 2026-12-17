@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-FZtz6movrQIGzLt7WqXua61EeWUTmKDRzC+4T3fH9e4='; style-src 'sha256-y4PDV9nUNPjOh+PYCKDAM/MrBJS0qSRZp9pN5VjBOKo='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-h09t11wVnD0cIjpy6mAv/+FBEKyDQfixTqN17n80P/g='; style-src 'sha256-70HXECMIc7FC8GQEfbGw8Q4ue4LZ4vkcPx8cp1dvIXA='">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pip – Spielen und lernen</title>
 <style>
@@ -160,10 +160,15 @@ body { background:#fffefa }
 .lessonProgress { display:flex; align-items:center; gap:14px; font-size:14px; color:#38546a; margin:16px 4px 12px; white-space:nowrap }
 .lessonProgress progress { background:#e2eae7; --accent:#12997f; height:11px }
 .lessonProgress progress::-webkit-progress-bar { background:#e2eae7 }
-.viewport { height:clamp(312px,calc(100dvh - 345px),710px); overflow:auto; border-radius:24px; scrollbar-width:thin; scrollbar-color:#759eb4 transparent; border:1px solid #cedfe6; position:relative }
-.climb { position:relative; isolation:isolate; overflow:hidden }
-.climb>canvas:first-child { position:absolute; inset:0; width:100%; height:100%; z-index:-2 }
-.climb .pip { position:absolute; width:clamp(76px,26%,128px); z-index:-1 }
+.pathHead { position:sticky; top:0; z-index:3; padding:8px 0 1px; background:#fffefa }
+.pathFlow { max-width:660px; margin:auto; padding:64px 0 12px }
+.climb { position:relative; isolation:isolate }
+.pathRow { position:relative; height:clamp(98px,13svh,126px) }
+.pathRow svg { position:absolute; width:100%; height:100%; fill:none; stroke:#dbe8e5; stroke-width:10; stroke-linecap:round; stroke-dasharray:1 18; z-index:-2 }
+.pathRow:has(.passed) svg { stroke:#62cab3 }
+.pathRow .pip { position:absolute; top:-48px; width:clamp(78px,25%,120px); z-index:-1 }
+.pathRow:nth-child(5n+3):not(:has(.pip)):after,.pathRow:nth-child(5n+1):not(:has(.pip)):after { content:''; position:absolute; left:12%; top:22%; width:32px; height:22px; background:radial-gradient(ellipse at 50% 100%,#b8e4cb 18%,transparent 20%),radial-gradient(ellipse at 22% 95%,#d4edda 14%,transparent 16%),radial-gradient(ellipse at 78% 95%,#d4edda 14%,transparent 16%); z-index:-1 }
+.pathRow:nth-child(5n+3):after { left:auto!important; right:12% }
 .stone { display:grid; place-items:center; width:68px; height:58px; min-height:0; position:absolute; transform:translateX(-50%); padding:0; border-radius:50%; background:#f99a13; box-shadow:0 6px #c66808; transition:scale .15s }
 .stone:enabled:hover { transform:translateX(-50%) translateY(-2px) }
 .stone:enabled:active { transform:translateX(-50%) translateY(3px) }
@@ -179,12 +184,15 @@ body { background:#fffefa }
 .padlock { position:relative; background:white; border-radius:4px; height:16px; width:21px; margin-top:8px }
 .padlock:before { position:absolute; content:''; border:3px solid white; border-bottom:0; height:10px; width:10px; top:-10px; border-radius:12px 12px 0 0 }
 .padlock:after { content:''; width:4px; height:7px; border-radius:4px; background:#9bafbd }
-.summit { position:absolute; top:21px; left:50%; transform:translateX(-50%); width:74px; height:68px; display:grid; justify-items:center; color:#244960; font-weight:900 }
+.summit { position:relative; margin:-22px auto 0; width:74px; height:68px; display:grid; justify-items:center; color:#244960; font-weight:900 }
 .summit i { width:4px; height:41px; background:#40506c; position:relative; border-radius:4px }
 .summit i:after { content:''; position:absolute; top:1px; left:4px; background:#ff704f; width:34px; height:22px; clip-path:polygon(0 0,100% 0,74% 50%,100% 100%,0 100%) }
 .summit.reached i:after { background:#09886e }
 .summit span { padding:3px 12px; font-size:14px; border-radius:18px; background:#fffffff2 }
-.launch button { width:100%; margin-top:12px; background:#097761; font-size:17px }
+.launch { position:sticky; bottom:calc(82px + env(safe-area-inset-bottom)); z-index:2; max-width:510px; margin:auto; padding:10px 0; background:linear-gradient(transparent,#fffefa 90%) }
+@media(min-width:1020px) { .launch { bottom:12px } }
+@media(max-height:520px) { .pathHead,.launch { position:static } }
+.launch button { width:100%; background:#097761; font-size:17px }
 .lessons { padding:0 18px 16px; color:var(--ink); border:0; border-radius:22px; width:min(92vw,460px); max-height:80dvh; background:#fffefa }
 .lessons::backdrop { background:#0e283a70 }
 .lessons .row { position:sticky; top:0; background:#fffefa; justify-content:space-between; padding:10px 0; z-index:1 }
@@ -210,7 +218,7 @@ body { background:#fffefa }
   .stone.ready span { font-size:13px }
   .lessonProgress { gap:10px; font-size:13px }
 }
-@media(min-width:900px) { .viewport { height:clamp(400px,calc(100dvh - 236px),780px) } }
+
 .rail { display:none }
 .mobileQuick { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
 .mobileQuick button { flex:1; padding:8px }
@@ -418,9 +426,11 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
 #module input { text-align:center; font-size:21px }
 #module input.right { border-color:#008961 }
 #module input.wrong { border-color:#ce5739 }
-.letters { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; width:100% }
-.letters button { min-width:42px; padding:8px; font-size:20px; background:#e9f3ff }
-.letters button:disabled { opacity:.32 }
+.wordBank { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; width:100% }
+.wordBank button { min-width:42px; padding:8px; font-size:20px; background:#e9f3ff }
+.wordBank button { flex:1 1 auto; max-width:100%; overflow-wrap:anywhere; border:2px solid #cbe0f5; min-height:48px }
+.wordBank button[aria-pressed=true] { color:#076854; border-color:#17ae8a; background:#def9ec }
+#module input[readonly] { width:100%; min-width:0; font-size:17px }
 .catchCard { display:flex; width:100%; align-items:center; gap:15px; text-align:left; background:#d6f6ed; color:#155d51; margin:0 0 20px; border:2px solid #a3e1d0; box-shadow:0 4px #9cd7c9 }
 .catchCard .pip { width:62px }
 .catchCard small { display:block; margin-top:4px }
@@ -449,6 +459,13 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
  body:has(#catcher:not([hidden])) nav { display:none }
  #catcher .top { padding-bottom:0 }
 }
+.pathRow .stone { width:78px; height:66px; top:-33px; scroll-margin-top:160px }
+.pathRow .locked { width:68px; height:58px; top:-29px; background:#b2c6cf; box-shadow:0 6px #86a0ac }
+.pathRow .stone canvas { width:34px; height:34px }
+.pathRow .stone.locked canvas { width:29px; height:29px }
+.pathRow .ready span { font-size:14px; padding:6px 9px; border:1px solid #f5dfa5 }
+@media(max-width:360px) { .pathRow .ready span { font-size:12px; padding:5px }
+ .pathRow .pip { width:70px } }
 </style>
 </head>
 <body>
@@ -913,7 +930,7 @@ let page='start',search='',expanded=-1,scrollPosition=0;
 function showPage(target,restore=false) {
   closeCatch?.();
   stopAudio();
-  mapObserver?.disconnect();
+
   page=target;
   updateDay();
   save();
@@ -930,6 +947,13 @@ function showPage(target,restore=false) {
   else if(page==='awards') awards();
   else catalog();
   window.scrollTo(0,restore?scrollPosition:0);
+  if(page==='start') {
+    const target=content.querySelector('.ready, .summit.reached');
+    if(target && target.getBoundingClientRect().top>innerHeight*.55) {
+      const top=content.querySelector('.pathHead').offsetHeight;
+      window.scrollBy(0,target.getBoundingClientRect().top-top-Math.max(24,(innerHeight-top-220)*.35));
+    }
+  }
 }
 function heading(text) {
   const h=document.createElement('h2');
@@ -1038,112 +1062,13 @@ function lessonSymbol(symbol,passed) {
   ctx.fill(new Path2D(shapes[passed?'check':symbol]));
   return canvas;
 }
-// Die Szene wird an die Breite des Pfads angepasst. Die Markierungen und
-// die Weglinie verwenden dieselben Koordinaten, auch nach einer Drehung.
-function paintMountain(canvas,locations,solved,leg) {
-  const width=canvas.clientWidth, height=canvas.clientHeight;
-  if(!width || !height) return;
-  const scale=Math.min(2,window.devicePixelRatio||1);
-  canvas.width=Math.round(width*scale);
-  canvas.height=Math.round(height*scale);
-  const ctx=canvas.getContext('2d');
-  ctx.scale(scale,scale);
-  function shape(path,color) {
-    ctx.fillStyle=color;
-    ctx.fill(new Path2D(path));
-  }
-  function oval(x,y,rx,ry,color) {
-    ctx.beginPath();
-    ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
-    ctx.fillStyle=color;
-    ctx.fill();
-  }
-  const colors=[
-    ['#aedff2','#89bbd3','#5896b7','#e6f5fb'],
-    ['#f9d4a7','#c4aac6','#858eb7','#f2eff9'],
-    ['#8b9bda','#777dbc','#53669e','#e5ecff']
-  ][leg];
-  const sky=ctx.createLinearGradient(0,0,0,215);
-  sky.addColorStop(0,colors[0]);
-  sky.addColorStop(1,'#fff9dc');
-  ctx.fillStyle=sky;
-  ctx.fillRect(0,0,width,height);
-  ctx.save();
-  ctx.scale(width/500,1);
-  oval(389,52,30*500/width,30,'#fff4bd');
-  for(const [x,y] of [[56,34],[422,80],[253,48]]) {
-    oval(x,y,39,6,'#ffffffa8');
-    oval(x-10,y-5,16,9,'#ffffffa8');
-  }
-  shape('M0 130 L96 38 L168 109 L235 65 L306 117 L359 81 L414 122 L500 68 V240 H0 Z',colors[1]);
-  shape('M50 82 L96 38 L141 82 L111 71 L100 83 L86 67 Z M199 89 L235 65 L267 89 L236 80 L223 87 Z','#fffdf8');
-  shape('M0 104 L76 135 L173 86 L285 148 L384 74 L500 165 V260 H0 Z',colors[2]);
-  shape('M335 111 L384 74 L427 108 L400 101 L390 112 L375 96 Z M136 105 L173 86 L213 108 L170 99 Z','#fcffff');
-  shape('M0 141 Q94 121 240 160 Q385 104 500 138 V'+height+' H0 Z',colors[3]);
-  shape('M0 175 Q146 123 322 167 Q430 197 500 150 V'+height+' H0 Z','#ffffffa8');
-  ctx.restore();
-  function tree(x,y,s) {
-    ctx.save();
-    ctx.translate(x,y);
-    ctx.scale(s,s);
-    oval(0,0,24,5,'#d3e5ec');
-    ctx.fillStyle='#835845';
-    ctx.fillRect(-3,-16,6,17);
-    shape('M-23 -9 L-12 -29 L-18 -27 L-8 -45 L-13 -43 L0 -69 L13 -43 L8 -45 L18 -27 L12 -29 L23 -9 Q0 -2 -23 -9','#377f79');
-    shape('M-13 -43 L0 -69 L13 -43 L2 -49 L-2 -44 L-6 -47 Z M-20 -12 L-9 -28 L-14 -16 L-7 -19 L-10 -14 Z','#f9ffff');
-    ctx.restore();
-  }
-  for(let i=0;i<locations.length-1;i+=3) {
-    const point=locations[i];
-    const side=point.x<width*.5?1:-1;
-    const x=side===1?width-30:30;
-    if(point.y<210) continue;
-    tree(x,point.y-28,.76);
-    tree(x+side*21,point.y-15,.56);
-  }
-  // Kleine Berghütte neben dem letzten Anstieg.
-  const top=locations.at(-2);
-  ctx.save();
-  ctx.translate(top.x<width*.5?width-48:48,Math.max(top.y,151));
-  if(width<420) ctx.scale(.8,.8);
-  oval(0,10,44,9,'#cddfe5');
-  ctx.fillStyle='#985332';
-  ctx.fillRect(-30,-21,60,31);
-  ctx.fillStyle='#603e37';
-  ctx.fillRect(15,-47,8,19);
-  shape('M-39 -17 L-5 -48 L39 -17 Z','#b26338');
-  shape('M-39 -17 L-5 -50 L39 -17 L34 -12 L-5 -39 L-36 -11 Z','#fff');
-  ctx.fillStyle='#5a423d';
-  ctx.fillRect(-9,-15,15,25);
-  ctx.fillStyle='#ffd570';
-  for(const x of [-23,12]) ctx.fillRect(x,-12,9,11);
-  oval(21,-54,6,4,'#ffffffa0');
-  oval(26,-63,9,5,'#ffffff80');
-  ctx.restore();
-  for(let i=0;i<locations.length-1;i++) {
-    const a=locations[i],b=locations[i+1];
-    ctx.beginPath();
-    ctx.moveTo(a.x,a.y);
-    const mid=(a.y+b.y)/2;
-    ctx.bezierCurveTo(a.x,mid,b.x,mid,b.x,b.y);
-    ctx.lineCap='round';
-    ctx.strokeStyle=i<solved?'#39ae95':'#c4d7df';
-    ctx.lineWidth=i<solved?10:6;
-    ctx.setLineDash(i<solved?[]:[2,12]);
-    ctx.stroke();
-  }
-}
-let mapObserver;
 function drawClimb(container,station,completed) {
   const size=trails[station.leg].size;
   const map=document.createElement('div');
   map.className='climb';
-  const canvas=document.createElement('canvas');
-  canvas.setAttribute('aria-hidden','true');
-  map.append(canvas);
-  const turns=[0,-18,-22,-4,18,22,4,-16,-20,-5];
+  const turns=[0,-19,-22,0,19,22,0,-19,-20,-18];
   const bends=Array.from({length:size},(_,i)=>turns[i%turns.length]);
-  const spots=[];
+
   const active=Math.min(size-1,completed);
   for(let i=0;i<size;i++) {
     const cleared=i<completed,locked=i>completed;
@@ -1161,33 +1086,23 @@ function drawClimb(container,station,completed) {
     node.innerHTML='<b></b><span>'+ (cleared?'✓ '+(i+1):locked?String(i+1):modes[kind])+'</span>';
     node.firstElementChild.append(lessonSymbol(kind,cleared));
     if(!cleared&&!locked) node.setAttribute('aria-current','step');
-    map.append(node);
-    spots.push(node);
+    const row=document.createElement('div');
+    row.className='pathRow';
+    const x=50+bends[i], nextX=50+(bends[i+1]??0);
+    row.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M'+x+' 0 C'+x+' 45 '+nextX+' 55 '+nextX+' 100"/></svg>';
+    row.append(node);
+    if(i===active) {
+      addPip(row,station.passed?'book':'wave');
+      row.querySelector('.pip').style[bends[i]>0?'left':'right']='3%';
+    }
+    map.append(row);
   }
   const summit=document.createElement('div');
   summit.className='summit'+(station.passed?' reached':'');
   summit.innerHTML='<i></i><span>'+(station.passed?'Geschafft!':'Ziel')+'</span>';
   map.append(summit);
 
-  addPip(map,station.passed?'book':'wave');
-  const pip=map.querySelector('.pip');
-
-  pip.style[bends[active]>0?'left':'right']='7%';
   container.append(map);
-  const focusStep=station.passed?summit:spots[active];
-  const draw=()=>{
-    if(!container.clientHeight) return;
-    const step=88;
-    map.style.height=Math.ceil(size*step+106)+'px';
-    spots.forEach((node,i)=>node.style.bottom=(25+i*step)+'px');
-    pip.style.bottom=(8+active*step)+'px';
-    const center=element=>({x:element.offsetLeft,y:element.offsetTop+element.offsetHeight/2});
-    paintMountain(canvas,[...spots.map(center),center(summit)],completed,station.leg);
-    container.scrollTop=focusStep.offsetTop-container.clientHeight*.65;
-  };
-  draw();
-  mapObserver=new ResizeObserver(draw);
-  mapObserver.observe(container);
 }
 const roundSize=10;
 const passMark=8;
@@ -1271,7 +1186,7 @@ function dashboard() {
   route.className='route';
   route.innerHTML=`
     <article class="journey">
-      <div class="chapter">
+      <div class="pathHead"><div class="chapter">
         <button class="worldMenu">‹ Welten</button>
         <button class="overview">
           <small>${worlds[chapter][1]} · ${trail.name}</small>
@@ -1284,7 +1199,8 @@ function dashboard() {
         <progress aria-label="Schritte geschafft" max="${trail.size}" value="${cleared}"></progress>
         <strong>${cleared} / ${trail.size}</strong>
       </div>
-      <div class="viewport" tabindex="0" aria-label="Bergpfad von unten nach oben"></div>
+      </div>
+      <section class="pathFlow" aria-label="Lernpfad von oben nach unten"></section>
       <div class="launch"></div>
     </article>
     <aside class="rail">
@@ -1308,14 +1224,14 @@ function dashboard() {
   for(const trigger of route.querySelectorAll('.overview,.listButton')) {
     trigger.onclick=()=>lessonPicker(stops,current);
   }
-  drawClimb(route.querySelector('.viewport'),current,cleared);
+  drawClimb(route.querySelector('.pathFlow'),current,cleared);
   const launch=route.querySelector('.launch');
   if(!current.passed) {
     const pending=progress.climbs[current.key]?.attempt;
     const label=modes[modeAt(cleared)]+' · '+(pending?'Weiter ('+pending.results.filter(Boolean).length+' richtig)':'Schritt '+(cleared+1)+' starten');
     launch.append(button(label,()=>start(current.id,current,cleared),'primary go'));
   } else if(next) {
-    launch.append(button('Weiter zu „'+games[next.id][1]+'“ ↑',()=>{
+    launch.append(button('Weiter zu „'+games[next.id][1]+'“ ↓',()=>{
       selectedKey=next.key;
       showPage('start');
     },'primary go'));
@@ -1658,7 +1574,7 @@ for(const tab of document.querySelectorAll('nav button')) tab.onclick=()=>{
 let game,round,position,points,spoken,firstTry;
 const modes={
   book:'Auswählen', pencil:'Eingeben', listen:'Zuhören', mic:'Sprechen',
-  tiles:'Zusammensetzen', star:'Merken'
+  tiles:'Einsetzen', star:'Merken'
 };
 function modeAt(step) {
   if(step===3) return 'mic';
@@ -1751,7 +1667,7 @@ function textAnswer(current,tiles) {
   const controls=$('#module');
   const form=document.createElement('form');
   const input=document.createElement('input');
-  input.placeholder=tiles?'Tippe die Bausteine an':'Deine Antwort';
+  input.placeholder=tiles?'Wähle die passende Antwort':'Deine Antwort';
   input.setAttribute('aria-label','Deine Antwort');
   input.autocomplete='off';
   input.spellcheck=false;
@@ -1765,25 +1681,18 @@ function textAnswer(current,tiles) {
   const expected=String(current.answer);
   if(tiles) {
     const bank=document.createElement('div');
-    bank.className='letters';
-    const used=[];
-    const parts=Array.from(expected);
-    if(parts.length===1) parts.push(...current.options.filter(x=>x!==current.answer).map(String));
-    for(const letter of shuffle(parts)) {
-      const key=button(letter===' '?'␣':letter,()=>{
-        input.value+=letter;
-        used.push(key);
-        key.disabled=true;
+    bank.className='wordBank';
+    for(const option of current.options) {
+      const key=button(String(option),()=>{
+        input.value=String(option);
+        for(const choice of bank.children) choice.setAttribute('aria-pressed',String(choice===key));
         input.oninput();
       });
+      key.type='button';
+      key.setAttribute('aria-pressed','false');
       bank.append(key);
     }
-    form.append(bank,button('Zurücksetzen',()=>{
-      for(const key of used) key.disabled=false;
-      used.length=0;
-      input.value='';
-      input.oninput();
-    }));
+    form.append(bank);
   }
   form.onsubmit=event=>{
     event.preventDefault();
@@ -1819,7 +1728,18 @@ function showModule(current) {
   offer(current);
 }
 // Bei Bildantworten wird das Motiv zur Frage, das Wort zur Antwort.
-function adaptTask(item) {
+function adaptTask(item,id) {
+  if(mode==='tiles') {
+    if(id===67) return games[66][2]();
+    if(id===2) return task('Welches Wort passt in die Lücke?',item.prompt,item.spoken,words.map(pair=>pair[1]),item.spoken);
+    if(id===1) return task('Welches Wort passt zum Bild?',item.prompt,item.spoken,words.map(pair=>pair[1]),item.spoken,'picture');
+    if(id===22) return task('Welches Wort endet auf …',item.answer,item.prompt,words.map(pair=>pair[1]).filter(word=>word.at(-1)!==item.answer));
+    if(id===28 || id===33) {
+      const names={'>':'grösser als','<':'kleiner als','=':'gleich','+':'plus','−':'minus'};
+      return task('Was passt an die Stelle von „?“',item.prompt,names[item.answer],item.options.map(value=>names[value]));
+    }
+    if(/^\d+$/.test(String(item.answer))) return item;
+  }
   if(mode==='book'||mode==='star') return item;
   if(mode==='listen') {
     const sound=String(item.spoken||'');
@@ -1840,13 +1760,9 @@ function adaptTask(item) {
     const [picture,word]=pick(words);
     return task('Wie heisst das Bild?',picture,word,words.map(pair=>pair[1]),word,'picture');
   }
-  if(mode==='tiles' && answer.length===1) {
-    if(typeof item.answer==='number') {
-      const word=digits[item.answer];
-      return task('Lege das Zahlwort.',item.answer,word,digits);
-    }
+  if(mode==='tiles' && (answer.length===1 || item.options.some(value=>/\p{Extended_Pictographic}/u.test(String(value))))) {
     const [picture,word]=pick(words);
-    return task('Lege das passende Wort.',picture,word,words.map(pair=>pair[1]),word,'picture');
+    return task('Wähle das passende Wort.',picture,word,words.map(pair=>pair[1]),word,'picture');
   }
   return item;
 }
@@ -1887,7 +1803,7 @@ function start(index,station=null,step=null) {
     if(!order.length) order=shuffle(pool);
     const review=station && ((station.leg===1 && i%3===2) || (station.leg===2 && i%2===1));
     const id=index<0 || review?order.pop():index;
-    const generate=()=>adaptTask(games[id][2]());
+    const generate=()=>adaptTask(games[id][2](),id);
     let current=generate();
     for(let retry=0;retry<24 && round.some(old=>old.id===id && old.prompt===current.prompt && old.answer===current.answer);retry++) current=generate();
     round.push({...current,id});
@@ -1962,7 +1878,7 @@ function stepResult(advanced,lastCorrection) {
   else summary.textContent='Schritt '+(clearedCount(activeStop)+1)+' ist frei!';
   feedback.append(summary);
   spoken=title+' '+feedback.innerText;
-  actions.append(button(finished?'Zum Gipfel ↑':'Zum Pfad ↑',menu,'primary'));
+  actions.append(button(finished?'Zum Ziel':'Zum Pfad',menu,'primary'));
   if(advanced && next) {
     actions.append(button(finished?'Nächste Lektion':'Nächster Schritt',()=>start(next.id,next)));
   }
