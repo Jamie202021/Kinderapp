@@ -143,53 +143,81 @@ nav [aria-current] { background:#d9f6e9; color:#046b5c }
 nav button { color:#526967 }
 header { padding:10px 0 }
 .stars { padding:6px 14px }
-.route { display:grid; gap:16px; align-items:start }
-.chapter { background:#116e65; color:white; border-radius:24px; padding:19px; display:flex; gap:8px; align-items:center; justify-content:space-between; box-shadow:0 5px 0 #094d49 }
-.chapter small { color:#b4f6d8; letter-spacing:1.5px; text-transform:uppercase; font-size:12px }
-.chapter h1 { font-size:clamp(23px,5vw,36px); margin:4px 0 }
-.chapter button { color:#11584d; padding:8px 12px }
-.track { position:relative; isolation:isolate; padding:20px 0; overflow:hidden; background:linear-gradient(#f6faf7,#e3f4e8 50%,#f6faf7); border-radius:32px; margin-top:12px }
-.track canvas { position:absolute; inset:0; width:100%; height:100%; z-index:-1 }
-.stop { height:116px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; position:relative }
-.stop button { background:#fff; border-radius:48%; width:76px; min-height:68px; font-size:30px; padding:0; border:4px solid #d7e6e0; box-shadow:0 6px 0 #bad2ca; position:relative }
-.stop .ready { background:#ffcb60; border-color:#ffe399; box-shadow:0 6px 0 #d68a2e,0 0 0 9px #ffda8466 }
-.stop .passed { background:#70ddbb; border-color:#a1f4d9; box-shadow:0 6px 0 #1b9f84 }
-.stop .passed:after { content:'✓'; position:absolute; top:-7px; right:-12px; background:#076a54; color:white; border-radius:50%; width:25px; font-size:17px }
-.stop span { background:#ffffffed; padding:4px 12px; font-size:14px; border-radius:15px; box-shadow:0 2px 0 #143e3f12 }
-.stop:has(.ready) span { background:#193e47; color:white }
-.companion { display:flex; gap:10px; align-items:center; background:#fff1ca; border:2px solid #f7df9e; border-radius:22px; padding:10px 14px }
-.companion canvas { width:26%; max-width:165px }
-.companion div { flex:1 }
-.companion h3 { color:#654315; margin:0 0 6px; font-size:18px }
-.companion progress { --accent:#ef9a24; height:12px }
-.rail .box { margin:12px 0 0; display:none }
-.rail .box h3 { margin:0 0 12px }
-.rail .box button { width:100%; margin:6px 0; background:#e7f6f1; text-align:left; box-shadow:none }
-.rail .box button.primary { background:#087c70 }
-.route .filters { margin:8px 0; justify-content:center }
+.route { display:grid; gap:18px; align-items:start }
+body { background:#f9fcfb }
+.chapter { background:#087f70; color:white; border-radius:24px; padding:19px; box-shadow:0 5px 0 #07584f; position:relative; overflow:hidden; isolation:isolate }
+.chapter:before,.chapter:after { content:""; position:absolute; z-index:-1; width:200px; height:200px; border-radius:50%; background:#ffffff0c; top:-96px; right:-36px }
+.chapter:after { top:36px; right:-106px }
+.chapter .row { justify-content:space-between }
+.chapter small { color:#bdffe3; font-size:12px; letter-spacing:1.5px; text-transform:uppercase }
+.chapter h1 { font-size:clamp(24px,4vw,36px); margin:6px 0; overflow-wrap:anywhere }
+.chapter button { background:#056b60; color:white; min-height:44px; padding:8px 12px; border:1px solid #ffffff40; box-shadow:none }
+.chapter .go { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:17px; text-align:left; margin-top:14px; background:#ffe381; color:#47350d; box-shadow:0 4px 0 #dda539; width:100%; padding:12px 16px; border:0 }
+.go span { display:block; font-size:13px; font-weight:600 }
+.go b { font-size:22px }
+.route .filters { justify-content:center; margin:10px 0 }
 .route .filters button { flex:1 }
 .route .filters button:disabled { opacity:.55 }
+.track { position:relative; isolation:isolate; padding:20px 0; overflow:hidden; margin-top:10px }
+.track>canvas { position:absolute; inset:0; width:100%; height:100%; z-index:-1 }
+.stop { height:116px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; position:relative }
+.stop button { background:#e9f0f1; border-radius:50%; width:80px; min-height:66px; font-size:30px; padding:0; border:4px solid #f4f8f9; box-shadow:0 7px 0 #bed0d3,0 10px 0 #e3ebeb; position:relative }
+.stop .ready { background:#ffbf42; border-color:#ffda78; box-shadow:0 7px 0 #ce8025,0 0 0 8px #fff,0 0 0 13px #ffeab3 }
+.stop .passed { background:#70ddbb; border-color:#a1f4d9; box-shadow:0 6px 0 #1b9f84 }
+.stop .passed:after { content:'✓'; position:absolute; top:-7px; right:-12px; background:#076a54; color:white; border-radius:50%; width:25px; font-size:17px }
+.stop span { background:#f9fcfb; padding:4px 10px; font-size:14px; border-radius:15px; color:#475f68 }
+.stop:has(.ready) span { background:#193e47; color:white; z-index:1 }
+.stop .buddy { position:absolute; width:clamp(85px,26%,158px); right:0; pointer-events:none; top:-40px }
+.rail { display:none }
 .mobileQuick { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
 .mobileQuick button { flex:1; padding:8px }
+.goal { display:flex; align-items:center; gap:8px; margin-left:auto; color:#076e63; font-size:14px; padding-right:10px }
+.goal progress { width:60px; background:#d8eae2; --accent:#22b486 }
+.goal progress::-webkit-progress-bar,.rail progress::-webkit-progress-bar { background:#e2eee9 }
+.goal small { color:#146958 }
+.stars { padding:6px 10px; gap:5px }
+@media(max-width:420px) { .goal progress { display:none } .logo { gap:1px } }
+@media(min-width:800px) {
+ .route { grid-template-columns:minmax(0,1fr) 288px; gap:30px }
+ .rail { display:block; grid-column:2; grid-row:1; position:sticky; top:24px }
+ .rail .box { margin:0 0 20px; padding:20px; border:2px solid #e3ecea; border-radius:24px }
+ .rail h3 { margin:0 0 14px; font-size:22px }
+ .rail button { display:flex; gap:12px; align-items:center; text-align:left; background:transparent; width:100%; padding:10px 0; box-shadow:none; color:#305059 }
+ .rail button+button { border-top:1px solid #e3ecea; border-radius:0 }
+ .rail button:after { content:'›'; color:#287d70; margin-left:auto; font-size:24px }
+ .rail button span { font-size:26px }
+ .rail .companion { background:#fff7df; border-color:#ffe5a1 }
+ .companion .row { justify-content:space-between }
+ .companion canvas { display:block; width:135px; margin:6px auto 14px }
+ .companion progress { --accent:#ffab21; height:14px; margin:10px 0 4px }
+ .companion h3 { margin:0; color:#72511f }
+ .companion small { color:#72511f }
+ .mobileQuick { display:none }
+ .chapter { padding:24px }
+ .route article { grid-column:1; grid-row:1 }
+ .stop span { font-size:16px }
+}
+@media(min-width:1020px) {
+ body { padding:0 0 50px 222px }
+ main { width:min(94%,1030px); margin:32px auto }
+ header { position:fixed; inset:0 auto 0 0; flex-direction:column; align-items:stretch; justify-content:flex-start; width:222px; padding:30px 16px; background:white; border-right:2px solid #e4eeeb }
+ .logo { margin:0 0 26px 12px; font-size:36px; gap:10px }
+ nav { flex-direction:column; gap:12px; padding:0 }
+ nav button { display:flex; align-items:center; text-align:left; gap:12px; padding:13px; font-size:17px; border:2px solid transparent }
+ nav button span { font-size:24px; margin:0 }
+ nav [aria-current] { border-color:#a5e5cf; background:#e1f8ef }
+ .goal { margin:auto 0 0; padding:12px 8px; justify-content:center }
+ body:has(#home:not([hidden]) .companion) .goal { display:none }
+ body:has(#home:not([hidden]) .companion) .stars { margin-top:auto }
+ .stars { justify-content:center; border-radius:16px; padding:12px; background:#fff9e6 }
+ .stars:after { content:'Sterne'; font-size:15px }
+}
 #panel { background:white; border-color:#dcece6; box-shadow:0 6px 0 #dcece6 }
 #choices button { border-color:#dcece6; background:#f6faf7 }
 #dots i { background:#e4f0ec }
 #dots .filled { background:#19b38c }
 #actions button { border:1px solid #d7e8e4 }
 #actions .primary { border:0; min-width:160px }
-@media(min-width:800px) {
- .route { grid-template-columns:minmax(0,1fr) 310px; gap:32px }
- .rail { grid-column:2; grid-row:1; position:sticky; top:22px }
- .rail .box { display:block; padding:20px }
- .companion { flex-direction:column; padding:20px; text-align:center }
- .companion canvas { width:65% }
- .companion div { width:100% }
- .companion h3 { font-size:24px }
- .mobileQuick { display:none }
- .chapter { padding:24px }
- .route article { grid-column:1; grid-row:1 }
- .stop span { font-size:16px }
-}
 </style>
 </head>
 <body>
@@ -201,6 +229,7 @@ header { padding:10px 0 }
     <button data-page="likes"><span>💗</span>Lieblinge</button>
     <button data-page="awards"><span>🏆</span>Erfolge</button>
   </nav>
+  <div class="goal" aria-label="Tagesziel">🎯 <progress max="10" value="0" aria-label="Heute gelöst"></progress><small></small></div>
   <div class="stars"><span>★</span><strong id="stars">0</strong></div>
 </header>
 <main>
@@ -259,6 +288,38 @@ function koala(canvas) {
   ctx.stroke(new Path2D('M97 120 Q110 136 123 120'));
   ctx.fillStyle='#159c76';
   ctx.fill(new Path2D('M111 24 Q110 -1 77 4 Q80 29 111 24 M109 25 Q120 -3 144 7 Q137 32 109 25'));
+}
+function drawBuddy(canvas) {
+  const ctx=canvas.getContext('2d');
+  function oval(x,y,w,h,color,angle=0) {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.ellipse(x,y,w,h,angle,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.scale(2,2);
+  oval(120,246,105,16,'#d9efe1');
+  oval(119,193,64,59,'#779dae');
+  oval(119,204,47,44,'#fff5db');
+  oval(48,160,19,44,'#789fae',-.78);
+  oval(22,134,20,22,'#93b5bf');
+  oval(20,134,11,12,'#ffd0bd');
+  oval(175,191,19,36,'#93b5bf',-.46);
+  oval(75,233,27,23,'#7198aa',.3);
+  oval(158,233,27,23,'#7198aa',-.3);
+  oval(75,234,16,13,'#ffd0bd');
+  oval(158,234,16,13,'#ffd0bd');
+  oval(117,165,59,16,'#e9892e');
+  oval(150,182,12,26,'#ffba42',-.6);
+  oval(117,158,62,16,'#ffba42');
+  ctx.fillStyle='#ffbd36';
+  ctx.fill(new Path2D('M26 51 L30 62 L42 66 L30 70 L26 81 L22 70 L10 66 L22 62 Z M206 6 L211 22 L227 27 L211 32 L206 48 L201 32 L185 27 L201 22 Z'));
+  ctx.translate(10,21);
+  ctx.rotate(-.1);
+  ctx.scale(.47,.47);
+  koala(canvas);
+  ctx.restore();
 }
 koala($('.logo canvas'));
 const words = [
@@ -510,6 +571,8 @@ try {
 } catch {}
 function save() {
   $('#stars').textContent=progress.stars;
+  $('.goal progress').value=Math.min(progress.daily,10);
+  $('.goal small').textContent=Math.min(progress.daily,10)+' / 10';
   try { localStorage.setItem('lernfuchs-v1',JSON.stringify(progress)); } catch {}
 }
 function button(text,action,style='') {
@@ -559,6 +622,7 @@ function showPage(target,restore=false) {
   window.speechSynthesis?.cancel();
   page=target;
   updateDay();
+  save();
   $('#home').hidden=false;
   $('#play').hidden=true;
   
@@ -599,8 +663,8 @@ function drawPath(canvas,offsets) {
     ctx.bezierCurveTo(300+offsets[i-1]*6,y-57,300+offsets[i]*6,y-57,300+offsets[i]*6,y);
   }
   ctx.lineCap='round';
-  ctx.lineWidth=34;
-  ctx.strokeStyle='#cce7d8';
+  ctx.lineWidth=24;
+  ctx.strokeStyle='#dceddf';
   ctx.stroke();
   ctx.strokeStyle='white';
   ctx.lineWidth=5;
@@ -612,7 +676,7 @@ function drawPath(canvas,offsets) {
     ctx.fillStyle=colour;
     ctx.fill();
   }
-  for(let i=0;i<offsets.length;i+=2) {
+  for(let i=2;i<offsets.length;i+=2) {
     const x=offsets[i]+(offsets[i+1]||0)<=0?492:108;
     const y=142+i*116;
     oval(x,y,71,17,'#c2e4ce');
@@ -638,10 +702,39 @@ function dashboard() {
   const next=list.find(id=>!progress.played.includes(id));
   const route=document.createElement('div');
   route.className='route';
-  route.innerHTML='<aside class="rail"><div class="companion"><canvas width="440" height="328" aria-hidden="true"></canvas><div><h3>'+(progress.daily>=10?'Ziel geschafft!':'Dein Tagesziel')+'</h3><progress max="10" value="'+Math.min(progress.daily,10)+'" aria-label="Tagesziel"></progress><small>'+Math.min(progress.daily,10)+' von 10 Aufgaben</small></div></div><div class="box"><h3>Mit Koa üben</h3></div></aside><article><div class="chapter"><div><small>Welt '+(chapter+1)+' von 12</small><h1>'+icon+' '+title+'</h1><small>'+count+' / '+list.length+' Lektionen</small></div></div><div class="track"><canvas aria-hidden="true"></canvas></div><div class="filters"></div><div class="mobileQuick"></div></article>';
+  const daily=Math.min(progress.daily,10);
+  route.innerHTML=`
+    <aside class="rail">
+      <section class="box companion">
+        <div class="row"><h3>Tagesziel</h3><strong>${daily} / 10</strong></div>
+        <canvas width="440" height="328" aria-hidden="true"></canvas>
+        <progress max="10" value="${daily}" aria-label="Tagesziel"></progress>
+        <small>${daily===10?'Geschafft! Gut gemacht.':daily===9?'Noch eine Aufgabe!':'Noch '+(10-daily)+' Aufgaben'}</small>
+      </section>
+      <section class="box training"><h3>Mit Koa üben</h3></section>
+    </aside>
+    <article>
+      <div class="chapter">
+        <div class="row">
+          <div>
+            <small>Welt ${chapter+1} von 12</small>
+            <h1>${icon} ${title}</h1>
+            <div>${count} von ${list.length} Lektionen</div>
+          </div>
+          <button class="worldMenu">Welten ▾</button>
+        </div>
+      </div>
+      <div class="track"><canvas aria-hidden="true"></canvas></div>
+      <div class="filters"></div>
+      <div class="mobileQuick"></div>
+    </article>`;
   content.append(route);
   koala(route.querySelector('.companion canvas'));
-  route.querySelector('.chapter').append(button('Welten ▾',()=>showPage('worlds')));
+  route.querySelector('.worldMenu').onclick=()=>showPage('worlds');
+  const go=button('',()=>start(next??list[0]),'go');
+  const label=next===undefined?'Welt wiederholen':count?'Weiterlernen':'Los geht’s';
+  go.innerHTML='<div>'+label+'<span>'+games[next??list[0]][1]+' · 5 Aufgaben</span></div><b>➜</b>';
+  route.querySelector('.chapter').append(go);
   const track=route.querySelector('.track');
   const offsets=list.map((_,i)=>[0,-18,-21,0,20,16][i%6]);
   drawPath(track.querySelector('canvas'),offsets);
@@ -655,16 +748,30 @@ function dashboard() {
     name.textContent=(id===next?'▶ ':'')+games[id][1];
     node.setAttribute('aria-label',games[id][1]+(passed?', wiederholen':', starten'));
     stop.append(node,name);
+    if(i===1) {
+      const buddy=document.createElement('canvas');
+      buddy.className='buddy';
+      buddy.width=480;
+      buddy.height=540;
+      buddy.setAttribute('aria-hidden','true');
+      drawBuddy(buddy);
+      stop.append(buddy);
+    }
     track.append(stop);
   });
   const previous=button('‹ Zurück',()=>selectChapter(chapter-1));
   previous.disabled=chapter===0;
   const forward=chapter<worlds.length-1?button('Nächste Welt ›',()=>selectChapter(chapter+1),'primary'):button('Zur Sammlung',()=>showPage('awards'),'primary');
   route.querySelector('.filters').append(previous,forward);
-  for(const box of route.querySelectorAll('.rail .box,.mobileQuick')) {
-    box.append(button('🎲 Mischrunde',()=>start(-1)));
-    if(progress.errors.length) box.append(button('🔁 Nochmal üben ('+progress.errors.length+')',()=>start(-2)));
-    box.append(button('🌱 '+done(ids)+' / 72 geschafft',()=>showPage('awards')));
+  for(const box of route.querySelectorAll('.training,.mobileQuick')) {
+    function shortcut(icon,title,action) {
+      const item=button('',action);
+      item.innerHTML='<span>'+icon+'</span>'+title;
+      box.append(item);
+    }
+    shortcut('🎲','Mischrunde',()=>start(-1));
+    if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2));
+    shortcut('🏆',done(ids)+' / 72 geschafft',()=>showPage('awards'));
   }
 }
 function worldMenu() {
