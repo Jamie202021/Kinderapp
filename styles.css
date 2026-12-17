@@ -1301,6 +1301,8 @@ b { font-weight: 800; }
 }
 .pattern-row.tight .seq-tile { width: 42px; height: 42px; font-size: 1.45rem; border-radius: 12px; }
 .pattern-row.odd-row .seq-tile { width: 58px; height: 58px; font-size: 2rem; }
+.such-target { display: flex; justify-content: center; margin: 2px 0 10px; }
+.such-target .seq-tile { width: 56px; height: 56px; font-size: 2rem; border-radius: 16px; }
 .seq-unknown {
   border: 2px dashed var(--primary);
   color: var(--primary);

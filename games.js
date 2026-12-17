@@ -276,7 +276,7 @@
     desc: "Mit welchem Buchstaben beginnt das Wort?",
     make() {
       const [emoji, word] = pick(D.WORDS);
-      return task("Mit welchem Buchstaben beginnt das Wort?", emoji, word[0], D.WORDS.map(w => w[1][0]), { promptClass: "picture", spoken: "" });
+      return task("Mit welchem Buchstaben beginnt das Wort?", emoji, word[0], D.WORDS.map(w => w[1][0]), { promptClass: "picture", spoken: "Das Wort heisst " + word + ".", key: word });
     }
   });
 
@@ -470,7 +470,7 @@
       const promptHTML = '<div class="count-grid" aria-hidden="true">' + Array.from({ length: amount }, () => "<span>" + emoji + "</span>").join("") + "</div>";
       return numberTask("Wie viele " + plural + " siehst du?", "", amount, {
         min: 1, max: 12, deltas: [1, -1, 2, -2, 3, -3], promptHTML, promptClass: "count",
-        spoken: "Wie viele " + plural + " siehst du?"
+        spoken: "", key: plural + amount
       });
     }
   });
@@ -628,7 +628,7 @@
     desc: "Setze das richtige Zeichen: <, > oder =.",
     make() {
       const a = random(0, 20);
-      const b = random(0, 4) === 0 ? (random(0, 20)) : random(0, 20);
+      const b = random(0, 3) === 0 ? a : random(0, 20);
       const answer = a > b ? ">" : a < b ? "<" : "=";
       return {
         question: "Welches Zeichen passt?",
@@ -717,7 +717,7 @@
       const story = cap(chosen[0][1]) + " kostet " + a + " Franken und " + chosen[1][1] + " kostet " + b + " Franken.";
       return numberTask("Wie viel zahlst du zusammen?", "", a + b, {
         min: 0, max: 20, deltas: [1, -1, 2, -2, 3, -3], promptHTML, promptClass: "shop",
-        spoken: story + " Wie viel zahlst du zusammen?"
+        spoken: story, key: chosen[0][1] + a + chosen[1][1] + b
       });
     }
   });
@@ -785,8 +785,18 @@
     ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]);
   addCalendar("monate", "🗓️", "Monate", "Welcher Monat folgt?", 6, "Welcher Monat folgt darauf?",
     ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]);
-  addCalendar("jahreszeiten", "🍂", "Jahreszeiten", "Welche Jahreszeit kommt danach?", 5, "Welche Jahreszeit folgt darauf?",
-    ["Frühling", "Sommer", "Herbst", "Winter"]);
+  add({
+    id: "jahreszeiten", icon: "🍂", title: "Jahreszeiten", cat: "zahlen", minAge: 5,
+    desc: "Welche Jahreszeit kommt danach?",
+    make() {
+      const seasons = ["Frühling", "Sommer", "Herbst", "Winter"];
+      const i = random(0, 3);
+      if (random(0, 4) === 0) {
+        return task("Welche Jahreszeit war vor dem " + seasons[i] + "?", seasons[i], seasons[(i + 3) % 4], seasons, { promptClass: "word", spoken: "", key: "vor-" + i });
+      }
+      return task("Welche Jahreszeit kommt danach?", seasons[i], seasons[(i + 1) % 4], seasons, { promptClass: "word", key: "nach-" + i });
+    }
+  });
 
   /* ================= NATUR & WISSEN ================= */
 
@@ -937,7 +947,7 @@
 
   addPair("en-animals", "🐕", "Tiere auf Englisch", "welt", 6, "Tiere auf Englisch.",
     "Wie sagst du das auf Englisch?",
-    "Hund:Dog|Katze:Cat|Vogel:Bird|Maus:Mouse|Pferd:Horse|Hase:Hare|Fisch:Fish|Affe:Monkey|Löwe:Lion|Bär:Bear",
+    "Hund:Dog|Katze:Cat|Vogel:Bird|Maus:Mouse|Pferd:Horse|Hase:Rabbit|Fisch:Fish|Affe:Monkey|Löwe:Lion|Bär:Bear",
     { promptClass: "word" });
 
   addPair("en-colours", "🎨", "Farben auf Englisch", "welt", 6, "Farben auf Englisch.",
@@ -1048,12 +1058,14 @@
       const [a, b] = shuffle(D.PATTERN_POOL).slice(0, 2);
       const n = random(1, 7);
       const row = shuffle([...Array(n).fill(a[0]), ...Array(8 - n).fill(b[0])]);
-      const promptHTML = '<div class="pattern-row tight">' + row.map(emoji => {
+      const promptHTML = '<div class="such-target"><span class="seq-tile" aria-label="Gesuchtes Symbol: ' + a[1] + '">' + a[0] + "</span></div>" +
+        '<div class="pattern-row tight">' + row.map(emoji => {
         const pair = emoji === a[0] ? a : b;
         return '<span class="seq-tile" aria-label="' + pair[1] + '">' + emoji + "</span>";
       }).join("") + "</div>";
-      return numberTask("Wie oft siehst du " + a[1] + "?", "", n, {
-        min: 0, max: 8, deltas: [1, -1, 2, -2, 3, -3, 4, -4], promptHTML, promptClass: "pattern", spoken: ""
+      return numberTask("Wie oft siehst du das gesuchte Symbol?", "", n, {
+        min: 0, max: 8, deltas: [1, -1, 2, -2, 3, -3, 4, -4], promptHTML, promptClass: "pattern",
+        spoken: "Zähle, wie oft du das gesuchte Symbol siehst.", key: a[1] + n
       });
     }
   });

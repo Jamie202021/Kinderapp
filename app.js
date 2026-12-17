@@ -174,7 +174,7 @@
   }
 
   function speakText(text) {
-    if (!speechOK || !text) return;
+    if (!speechOK || !text || !state.sound) return;
     cancelSpeech();
     try {
       const u = new window.SpeechSynthesisUtterance(text);
@@ -1377,11 +1377,7 @@
       return;
     }
     if (e.target.closest("#mixBtn")) {
-      const ids = GAMES.map(g => g.id);
-      const current = session ? session.game.id : null;
-      let id = pick(ids);
-      for (let i = 0; i < 6 && id === current; i += 1) id = pick(ids);
-      startGame(id);
+      startGame(pick(GAMES).id);
       return;
     }
     if (e.target.closest("#heroThemeBtn")) {
@@ -1472,6 +1468,10 @@
 
   function readCurrent() {
     if (!speechOK) return;
+    if (!state.sound) {
+      showToast("🔇 Ton ist aus – schalte ihn oben ein, um vorzulesen.");
+      return;
+    }
     if (!session) return;
     if (session.speak) speakText(session.speak);
   }
