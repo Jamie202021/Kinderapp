@@ -399,6 +399,9 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
 .rail .flagLink:after { display:none }
 .rail .flagLink { justify-content:space-between }
 .mobileQuick .flagLink { flex:1 0 100%; padding:10px 16px }
+#score { font-size:16px; font-weight:800; color:#245b56 }
+#dots .miss { background:#ed7855 }
+#score:not([hidden]) + #dots { margin-top:7px }
 </style>
 </head>
 <body>
@@ -429,6 +432,7 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
         <label id="range" hidden>Zahlen bis<select id="limit"><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label>
       </div>
       <h1 id="name" tabindex="-1"></h1>
+      <div id="score" hidden></div>
       <div id="dots"></div>
       <div id="question"></div>
       <div id="prompt"></div>
@@ -988,7 +992,7 @@ function drawClimb(container,station,completed) {
   for(let i=0;i<size;i++) {
     const cleared=i<completed,locked=i>completed;
     const node=button('',()=>start(station.id,station,i),cleared?'passed':locked?'locked':'ready');
-    const name='Aufgabe '+(i+1);
+    const name='Schritt '+(i+1);
     node.disabled=locked;
     node.setAttribute('aria-label',name+(cleared?' wiederholen':locked?' gesperrt':' starten'));
     node.classList.add('stone');
@@ -1036,6 +1040,9 @@ if(!progress.climbs) {
   }
   save();
 }
+const roundSize=10;
+const passMark=8;
+let attempt=null;
 let activeStop=null;
 let selectedKey=null;
 function stations(worldIndex=chapter) {
@@ -1122,7 +1129,7 @@ function dashboard() {
       </div>
       <div class="lessonProgress">
         <span>Lektion ${stops.indexOf(current)+1} von ${stops.length}</span>
-        <progress aria-label="Aufgaben gelöst" max="${trail.size}" value="${cleared}"></progress>
+        <progress aria-label="Schritte geschafft" max="${trail.size}" value="${cleared}"></progress>
         <strong>${cleared} / ${trail.size}</strong>
       </div>
       <div class="viewport" tabindex="0" aria-label="Bergpfad von unten nach oben"></div>
@@ -1152,7 +1159,9 @@ function dashboard() {
   drawClimb(route.querySelector('.viewport'),current,cleared);
   const launch=route.querySelector('.launch');
   if(!current.passed) {
-    launch.append(button('Aufgabe '+(cleared+1)+' starten ↑',()=>start(current.id,current,cleared),'primary go'));
+    const pending=progress.climbs[current.key]?.attempt;
+    const label=pending?'Runde fortsetzen · '+pending.results.filter(Boolean).length+' richtig':'Schritt '+(cleared+1)+' starten · '+passMark+' von '+roundSize;
+    launch.append(button(label,()=>start(current.id,current,cleared),'primary go'));
   } else if(next) {
     launch.append(button('Weiter zu „'+games[next.id][1]+'“ ↑',()=>{
       selectedKey=next.key;
@@ -1182,7 +1191,7 @@ function worldMenu() {
   heading('Deine Lernwelten');
   const path=stations();
   const next=path.find(stop=>!stop.passed);
-  if(next && (clearedCount(next)>0 || path.some(stop=>stop.passed))) {
+  if(next && (progress.climbs[next.key]?.attempt || clearedCount(next)>0 || path.some(stop=>stop.passed))) {
     const resume=button('',()=>{
       selectedKey=next.key;
       showPage('start');
@@ -1371,13 +1380,15 @@ function start(index,station=null,step=null) {
   const world=index>=0?worldOf(index):null;
   paint($('#panel'),world?.[2]??0);
   $('#name').textContent=index===-2?'Knifflige Aufgaben':index===-1?'Mischrunde':games[index][1];
-  const size=station?trails[station.leg].size:Number($('#length').value);
+  const size=station?roundSize:Number($('#length').value);
   const pool=station?world[3].filter(id=>id!==index):ids;
   if(station) $('#name').textContent=trails[station.leg].name+' · '+games[index][1];
-  const saved=station && progress.climbs[station.key];
+  const onPath=station && step===clearedCount(station);
+  const saved=onPath && progress.climbs[station.key];
+  attempt=saved?.attempt??null;
   round=[];
   let order=[];
-  if(saved) round=saved.round;
+  if(attempt) round=attempt.round;
   else if(index===-2) round=shuffle(progress.errors);
   else for(let i=0;i<size;i++) {
     if(!order.length) order=shuffle(pool);
@@ -1388,12 +1399,20 @@ function start(index,station=null,step=null) {
     for(let retry=0;retry<24 && round.some(old=>old.id===id && old.prompt===current.prompt && old.answer===current.answer);retry++) current=generate();
     round.push({...current,id});
   }
-  if(station && !station.passed && !saved) {
-    progress.climbs[station.key]={round,cleared:0,points:0,missed:false};
-    save();
+  if(station && !attempt) {
+    attempt={
+      round,
+      results:Array(roundSize).fill(null),
+      pending:round.map((_,i)=>i)
+    };
+    if(onPath) {
+      // Bereits freigeschaltete Schritte aus der alten Version bleiben erhalten.
+      progress.climbs[station.key]={cleared:step,points:saved?.points??0,attempt};
+      save();
+    }
   }
-  position=step??0;
-  points=saved?.points??0;
+  position=attempt?attempt.pending[0]:0;
+  points=attempt?attempt.results.filter(Boolean).length:0;
   show();
   window.scrollTo(0,0);
 }
@@ -1409,48 +1428,108 @@ function markRound(id,score,length) {
 }
 function completeStep() {
   const state=progress.climbs[activeStop.key];
-  if(!state || state.cleared!==position || activeStop.passed) return false;
+  if(!state || state.attempt!==attempt || activeStop.passed) return false;
   state.cleared++;
-  state.missed=false;
-  state.points+=firstTry?1:0;
-  if(state.cleared===round.length) {
+  state.points+=points;
+  delete state.attempt;
+  const size=trails[activeStop.leg].size;
+  if(state.cleared===size) {
     progress.trails.push(activeStop.key);
-    markRound(activeStop.leg===0?game:-1,state.points,round.length);
+    markRound(activeStop.leg===0?game:-1,state.points,size*roundSize);
     delete progress.climbs[activeStop.key];
     activeStop.passed=true;
   }
   return true;
 }
-function stepResult(advanced) {
-  $('#dots').children[position].classList.add('filled');
+function stepResult(advanced,lastCorrection) {
   const actions=$('#actions');
   const feedback=$('#feedback');
   const finished=advanced && activeStop.passed;
   const next=stations().find(stop=>!stop.passed);
-  if(advanced) {
-    const wonFlag=finished && activeStop.index===worlds[chapter][3].length-1;
-    const message=finished?(next?'Lektion geschafft!':'Welt geschafft!'):'Aufgabe '+(position+2)+' ist frei!';
-    feedback.innerHTML=toy(finished?4:5)+(firstTry?'Richtig! ':'Gut gemacht! ')+message;
-    if(finished) {
-      if(wonFlag) {
-        const trophy=document.createElement('div');
-        trophy.className='earnedFlag';
-        trophy.append(flags(stations()),'Gipfelfahne für „'+trails[activeStop.leg].name+'“!');
-        feedback.append(trophy);
-      }
-      const summary=document.createElement('p');
-      summary.className='summary';
-      summary.textContent=points+' von '+round.length+' Sternen'+(next?' · Neu: '+games[next.id][1]:'');
-      feedback.append(summary);
-    }
-  } else {
-    feedback.textContent='Richtig! Gut wiederholt.';
+  const title=finished?(next?'Lektion geschafft!':'Welt geschafft!'):'Runde geschafft!';
+  $('#question').textContent=title;
+  $('#choices').replaceChildren();
+  $('#prompt').className='';
+  $('#prompt').innerHTML=toy(finished?4:5);
+  feedback.textContent=points+' von '+roundSize+' richtig';
+  if(lastCorrection) {
+    const correction=document.createElement('p');
+    correction.textContent=lastCorrection;
+    feedback.append(correction);
   }
+  const summary=document.createElement('p');
+  if(finished && activeStop.index===worlds[chapter][3].length-1) {
+    const trophy=document.createElement('div');
+    trophy.className='earnedFlag';
+    trophy.append(flags(stations()),'Gipfelfahne für „'+trails[activeStop.leg].name+'“!');
+    feedback.append(trophy);
+  }
+  if(!advanced) summary.textContent='Gut wiederholt!';
+  else if(finished) summary.textContent=next?'Neu: '+games[next.id][1]:'Alle Lektionen dieser Welt sind geschafft.';
+  else summary.textContent='Schritt '+(clearedCount(activeStop)+1)+' ist frei!';
+  feedback.append(summary);
+  spoken=title+' '+feedback.innerText;
   actions.append(button(finished?'Zum Gipfel ↑':'Zum Pfad ↑',menu,'primary'));
   if(advanced && next) {
-    actions.append(button(finished?'Nächste Lektion':'Weiter üben',()=>start(next.id,next)));
+    actions.append(button(finished?'Nächste Lektion':'Nächster Schritt',()=>start(next.id,next)));
   }
   if(finished && !next) actions.append(button('Meine Sammlung',()=>showPage('awards')));
+}
+function showScore() {
+  $('#score').hidden=!attempt;
+  if(!attempt) return;
+  $('#score').textContent=points+' / '+roundSize+' richtig · Ziel: '+passMark;
+  const dots=$('#dots').children;
+  attempt.results.forEach((result,i)=>{
+    dots[i].className=result===true?'filled':result===false?'miss':'';
+  });
+}
+function checkPathAnswer(current,choice,option) {
+  if(choice.disabled || position!==attempt.pending[0]) return;
+  const right=option===current.answer;
+  const retry=attempt.results[position]===false;
+  const same=item=>item.id===current.id && item.prompt===current.prompt && item.answer===current.answer;
+  for(const item of $('#choices').children) {
+    item.disabled=true;
+    if(item.textContent===String(current.answer)) item.className='right';
+  }
+  // Jede Aufgabe hat einen festen Platz in der Runde. Fehler wandern ans Ende.
+  attempt.pending.shift();
+  attempt.results[position]=right;
+  if(right) {
+    points++;
+    if(!retry) progress.stars++;
+    progress.errors=progress.errors.filter(item=>!same(item));
+    updateDay();
+    progress.daily++;
+  } else {
+    choice.className='wrong';
+    attempt.pending.push(position);
+    if(!progress.errors.some(same)) progress.errors=[current,...progress.errors].slice(0,20);
+  }
+  showScore();
+  const allAnswered=!attempt.results.includes(null);
+  if(allAnswered && points>=passMark) {
+    const advanced=completeStep();
+    save();
+    stepResult(advanced,right?'':'Bei der letzten Aufgabe war „'+current.answer+'“ richtig.');
+  } else {
+    save();
+    let message=right?(retry?'Jetzt stimmt es!':'Richtig!'):'Richtig ist „'+current.answer+'“.';
+    if(allAnswered) {
+      const missing=passMark-points;
+      message+=missing===1?' Noch eine richtige Antwort.':' Noch '+missing+' richtige Antworten.';
+    } else if(!right) message+=' '+hintFor(current);
+    $('#feedback').textContent=message;
+    $('#actions').append(button(allAnswered?'Fehler üben →':'Weiter →',()=>{
+      position=attempt.pending[0];
+      show();
+      window.scrollTo(0,0);
+    },'primary'));
+  }
+  const action=$('#actions button');
+  action.focus({preventScroll:true});
+  action.scrollIntoView({block:'nearest'});
 }
 function finish() {
   markRound(game,points,round.length);
@@ -1469,18 +1548,19 @@ function show() {
   $('#dots').replaceChildren();
   for(let i=0;i<round.length;i++) {
     const dot=document.createElement('i');
-    if(i<(activeStop?clearedCount(activeStop):position)) dot.className='filled';
+    if(!attempt && i<position) dot.className='filled';
     $('#dots').append(dot);
   }
+  showScore();
   $('#choices').replaceChildren();
   $('#actions').replaceChildren();
   $('#feedback').textContent='';
   $('#prompt').className='';
   $('#name').focus({preventScroll:true});
   if(!current) return finish();
-  const saved=activeStop && progress.climbs[activeStop.key];
-  firstTry=!(saved && position===saved.cleared && saved.missed);
-  $('#question').textContent=(position+1)+' / '+round.length+' · '+current.question;
+  firstTry=true;
+  const prefix=attempt?.results[position]===false?'Wiederholung':(position+1)+' / '+round.length;
+  $('#question').textContent=prefix+' · '+current.question;
   $('#prompt').className=String(current.prompt).length>13?'long':current.style;
   if(current.style==='count') {
     $('#prompt').replaceChildren();
@@ -1539,13 +1619,12 @@ function hintFor(current) {
   }
 }
 function check(current,choice,option) {
+  if(attempt) return checkPathAnswer(current,choice,option);
   const same=item=>item.id===current.id && item.prompt===current.prompt && item.answer===current.answer;
   if(option!==current.answer) {
     choice.className='wrong';
     choice.disabled=true;
     firstTry=false;
-    const saved=activeStop && progress.climbs[activeStop.key];
-    if(saved && position===saved.cleared) saved.missed=true;
     if(!progress.errors.some(same)) progress.errors=[current,...progress.errors].slice(0,20);
     save();
     $('#feedback').textContent=hintFor(current);
@@ -1560,15 +1639,7 @@ function check(current,choice,option) {
   }
   updateDay();
   progress.daily++;
-  const advanced=activeStop && completeStep();
   save();
-  if(activeStop) {
-    stepResult(advanced);
-    const action=$('#actions button');
-    action.focus({preventScroll:true});
-    action.scrollIntoView({block:'nearest'});
-    return;
-  }
   $('#feedback').innerHTML=firstTry?toy(5)+'Richtig! Ein Stern für dich.':'Richtig! Gut weitergemacht.';
   const next=button(position===round.length-1?'Ergebnis ansehen':'Weiter →',()=>{
     position++;
