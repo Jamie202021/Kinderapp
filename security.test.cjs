@@ -215,3 +215,21 @@ test('Alle drei Pfade führen abwärts und springen zum aktuellen Schritt zurüc
     assert.ok(active.y>0&&active.y<400);
   }
 });
+
+test('Auf breiten Bildschirmen bleiben Tagesziel und Rücksprung neben dem Pfad',async t=>{
+  const page=await openApp(t);
+  await page.setViewportSize({width:1360,height:820});
+  await page.locator('.world').first().click();
+  assert.ok(await page.locator('.scenery.bridge').count()>0);
+  assert.equal(await page.locator('.scenery.lift').count(),0);
+  await page.evaluate(()=>window.scrollTo(0,1650));
+  await page.waitForSelector('.rail .returnStep:visible');
+  const side=await page.locator('.rail').boundingBox();
+  const path=await page.locator('.pathFlow').boundingBox();
+  assert.ok(side.x>=path.x+path.width && side.y>=0 && side.y+side.height<=820);
+  await page.click('.rail .returnStep');
+  const active=await page.locator('.ready').boundingBox();
+  assert.ok(active.y>0 && active.y<410);
+  await page.click('.rail .coinLink');
+  assert.equal(await page.locator('.shelves article').count(),4);
+});

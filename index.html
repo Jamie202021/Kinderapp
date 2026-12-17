@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-ftuZMcj7D50q+AjJ3UR/qqmMXNS+FVXUaLGTXAQ8dcI='; style-src 'sha256-hMVEpThPuR76PzJ054hxiVN8YhKxNZKqgj9QVce8Ehs='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-e1V+NoSE61x+kzZB6kQ4QgjW6JDbSP3kcZ1m64Y4ZBM='; style-src 'sha256-hZnc5eDMsUkKbeYZLpsvgO2lq78AYA44RZ2wi8ZMO3w='">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pip – Spielen und lernen</title>
 <style>
@@ -160,27 +160,29 @@ body { background:#fffefa }
 .lessonProgress { display:flex; align-items:center; gap:14px; font-size:14px; color:#38546a; margin:16px 4px 12px; white-space:nowrap }
 .lessonProgress progress { background:#e2eae7; --accent:#12997f; height:11px }
 .lessonProgress progress::-webkit-progress-bar { background:#e2eae7 }
-.stone { display:grid; place-items:center; width:68px; height:58px; min-height:0; position:absolute; transform:translateX(-50%); padding:0; border-radius:50%; background:#f99a13; box-shadow:0 6px #c66808; transition:scale .15s }
-.stone:enabled:hover { transform:translateX(-50%) translateY(-2px) }
-.stone:enabled:active { transform:translateX(-50%) translateY(3px) }
-.stone b { display:grid; place-items:center }
-.stone canvas { width:31px; height:31px; filter:drop-shadow(0 3px 0 #8f4e1e40) }
-.stone span { position:absolute; top:50%; left:calc(100% + 9px); transform:translateY(-50%); background:white; border-radius:14px; color:#52677a; font-size:13px; padding:3px 8px; box-shadow:0 2px #cbdde6; white-space:nowrap }
-.stone.ready { outline:3px solid #ffbd46; outline-offset:6px; animation:arrive .42s ease-out }
-.stone.ready span { left:calc(100% + 14px); color:#984604; font-size:15px }
-.stone.leftLabel span { left:auto; right:calc(100% + 13px) }
-.stone.passed { background:#14a58d; box-shadow:0 6px #087e6b }
-.stone.passed span { color:#087e6b }
-.stone.locked { background:#c7d6df; box-shadow:0 5px #9bafbd; width:56px; height:49px; margin-bottom:4px; opacity:1 }
-.padlock { position:relative; background:white; border-radius:4px; height:16px; width:21px; margin-top:8px }
-.padlock:before { position:absolute; content:''; border:3px solid white; border-bottom:0; height:10px; width:10px; top:-10px; border-radius:12px 12px 0 0 }
-.padlock:after { content:''; width:4px; height:7px; border-radius:4px; background:#9bafbd }
+.stone {
+ --face:#ffb029; --rim:#ed8706; --base:#b95909;
+ position:absolute; display:grid; place-items:center; min-height:0; padding:0; border-radius:50%; transform:translateX(-50%);
+ background:linear-gradient(165deg,var(--face) 28%,var(--rim));
+ box-shadow:inset 0 3px 1px #ffffff8f,inset 0 -3px 1px #0000000d,0 6px var(--base),0 10px 6px #22436825;
+ transition:transform .14s,box-shadow .14s;
+}
+.stone:before { content:''; position:absolute; inset:6px 7px; border-radius:50%; border:2px solid #ffffff62; box-shadow:0 -1px 0 #0000000d }
+.stone:enabled:hover { transform:translate(-50%,-2px); filter:brightness(1.05) }
+.stone:enabled:active { transform:translate(-50%,4px); box-shadow:inset 0 2px 2px #0001,0 2px var(--base),0 4px 4px #22436820 }
+.stone b { display:grid; place-items:center; position:relative }
+.stone canvas { width:29px; height:29px; filter:drop-shadow(0 2px 0 #58381042) }
+.stone.ready { outline:3px solid #ffbe43; outline-offset:6px; animation:arrive .42s ease-out }
+.stone:focus-visible { outline:3px solid #2856a4; outline-offset:6px }
+.stone.passed { --face:#26c2a6; --rim:#059078; --base:#076f62 }
+.stone.locked { --face:#e2edf2; --rim:#c3d6df; --base:#90aab8; opacity:1; color:#506f83; text-shadow:0 1px white; font-size:20px; font-variant-numeric:tabular-nums }
+.launch button { width:100%; margin-top:12px; background:linear-gradient(#128b76,#07755f); border:1px solid #076d5c; box-shadow:inset 0 2px #ffffff40,0 5px #055043,0 8px 6px #133b3922; font-size:17px }
+.launch button:active { transform:translateY(4px); box-shadow:0 1px #055043 }
 .summit { position:absolute; top:21px; left:50%; transform:translateX(-50%); width:74px; height:68px; display:grid; justify-items:center; color:#244960; font-weight:900 }
 .summit i { width:4px; height:41px; background:#40506c; position:relative; border-radius:4px }
 .summit i:after { content:''; position:absolute; top:1px; left:4px; background:#ff704f; width:34px; height:22px; clip-path:polygon(0 0,100% 0,74% 50%,100% 100%,0 100%) }
 .summit.reached i:after { background:#09886e }
 .summit span { padding:3px 12px; font-size:14px; border-radius:18px; background:#fffffff2 }
-.launch button { width:100%; margin-top:12px; background:#097761; font-size:17px }
 .lessons { padding:0 18px 16px; color:var(--ink); border:0; border-radius:22px; width:min(92vw,460px); max-height:80dvh; background:#fffefa }
 .lessons::backdrop { background:#0e283a70 }
 .lessons .row { position:sticky; top:0; background:#fffefa; justify-content:space-between; padding:10px 0; z-index:1 }
@@ -202,8 +204,6 @@ body { background:#fffefa }
   .chapter strong { font-size:17px }
   .chapter small { font-size:11px }
   .stone { width:58px; height:50px }
-  .stone span { font-size:12px; padding:3px 6px }
-  .stone.ready span { font-size:13px }
   .lessonProgress { gap:10px; font-size:13px }
 }
 .rail { display:none }
@@ -492,10 +492,43 @@ body:has(#home:not([hidden]) .route) { background:#f5fbfe }
 .earnings .gold { width:19px; height:19px; font-size:11px }
 .wallet { margin:0 auto 12px; width:fit-content; font-style:normal }
 .arcade .wallet { margin-left:0 }
-@media(min-width:800px) { .route .rail { position:static } }
+@media(min-width:800px) {
+ .route { grid-template-columns:minmax(0,1fr) clamp(256px,24vw,324px); gap:clamp(22px,3vw,46px) }
+ .route .rail { align-self:start; top:20px }
+ .rail .box { margin-bottom:16px }
+ .route .rail .coinLink { padding:12px; gap:7px; background:#fff; border:2px solid #dceae8; border-radius:18px; box-shadow:0 3px #dfe9ec; color:#14534e }
+ .rail .coinLink .gold { font-size:15px }
+ .rail .coinLink strong { margin-left:auto; white-space:nowrap; color:#86540c }
+ .rail .coinLink:after { margin-left:0 }
+ .climb { max-width:760px }
+}
+@media(min-width:1020px) {
+ body:has(#home:not([hidden]) .route) main { width:min(93%,1240px); margin:20px auto }
+}
+@media(min-width:800px) and (max-height:815px) {
+ .route .rail { top:12px }
+ .rail .box { margin-bottom:12px; padding:15px 18px }
+ .rail button { padding:6px 0 }
+ .rail h3 { margin-bottom:6px; font-size:20px }
+ .rail .companion .pip { width:92px; margin-bottom:0 }
+}
+@media(min-width:800px) and (max-height:680px) {
+ .rail .mascot { display:none }
+ .rail .box { padding:12px 16px }
+ .rail button { padding:4px 0 }
+}
+@media(min-width:800px) and (max-height:560px) {
+ .route .rail { position:static }
+}
 @media(max-width:799px){ .route:has(.jumpStep) .mobileQuick { padding-bottom:72px } }
 .jumpStep { position:fixed; bottom:calc(90px + env(safe-area-inset-bottom)); right:12px; z-index:3; background:white; border:2px solid #c6dce6; color:#195d7a; padding:10px 14px; font-size:15px; box-shadow:0 3px #b2cbd7 }
-@media(min-width:900px){ .jumpStep { bottom:24px; right:26px } }
+@media(min-width:800px) and (min-height:561px) {
+ .jumpStep { display:none }
+ .rail .returnStep { margin-top:12px; padding:10px 16px; border-radius:16px; background:#0b7463; color:white; box-shadow:0 4px #045449 }
+ .rail .returnStep:after { display:none }
+}
+@media(max-height:560px) { .returnStep { display:none!important } }
+@media(min-width:800px) and (max-height:560px) { .jumpStep { bottom:12px } }
 </style>
 </head>
 <body>
@@ -1199,18 +1232,15 @@ function alpineScene(kind,east){
       <circle cx="81" cy="97" r="1.8" fill="#ffd762"/>
       <g fill="#d4e5ec"><circle cx="101" cy="21" r="5"/><circle cx="109" cy="12" r="7"/></g>
       <path fill="#fff" d="M35 111Q50 102 65 111T105 110L122 115H35Z"/>`+pine(134,113,.69);
-  }else if(kind==='lift'){
-    art+=pine(35,106,.56,'#569a93')+pine(132,110,.93)+pine(111,115,.59,'#579e96')+`
-      <path fill="#6d899e" d="M120 23h6l4 84H116Z M16 55h5l4 53H13Z"/>
-      <path stroke="#416077" stroke-width="4" d="M7 59 149 12"/>
-      <path stroke="#416077" stroke-width="7" d="M110 25 136 16M10 57 27 52"/>
-      <path stroke="#39556e" stroke-width="5" d="M61 41 78 35M70 38l5 10-10 11"/>
-      <rect x="40" y="56" width="53" height="42" rx="13" fill="#cc493c"/>
-      <rect x="40" y="53" width="53" height="41" rx="12" fill="#ff7653"/>
-      <rect x="44" y="59" width="45" height="22" rx="6" fill="#295673"/>
-      <path fill="#9bddea" d="M47 75V64Q47 62 50 62H62L50 77Z M72 77 84 62H87V67L79 77Z"/>
-      <path stroke="#ff7653" stroke-width="4" d="M66 58V81"/>
-      <path stroke="#fff5d8" stroke-width="3" d="M43 86h47"/>`;
+  }else if(kind==='bridge'){
+    art+=pine(35,79,.91,'#579f97')+pine(126,80,1.05)+pine(143,86,.56)+`
+      <path fill="#9ad4e9" d="M52 74Q107 88 62 99T47 124H107Q81 115 105 106T93 74Z"/>
+      <path fill="none" stroke="#fff" stroke-width="3" d="M81 96h13m-30 9h15m6 9h9"/>
+      <path stroke="#784434" stroke-width="11" d="M18 92Q80 69 142 92"/>
+      <path stroke="#bf7949" stroke-width="7" d="M18 88Q80 65 142 88"/>
+      <path stroke="#955737" stroke-width="6" d="M25 89V64M53 80V56M80 78V53M107 80V56M135 89V64M38 90V104M122 90V104"/>
+      <path stroke="#bc7541" stroke-width="7" d="M19 66Q80 40 141 66"/>
+      <path stroke="#fff" stroke-width="5" d="M19 62Q80 36 141 62"/>`;
   }else if(kind==='snowman'){
     art+=pine(40,105,1.13)+pine(17,113,.55,'#65a49a')+`
       <path stroke="#885338" stroke-width="5" d="M96 88 56 67M98 88 138 59M128 66V55"/>
@@ -1244,11 +1274,10 @@ function drawClimb(container,station,completed) {
     node.setAttribute('aria-label',name+(cleared?' wiederholen':locked?' gesperrt':' starten'));
     node.classList.add('stone');
     node.style.left=(50+bends[i])+'%';
-    if(bends[i]>=0) node.classList.add('leftLabel');
-
-    node.innerHTML='<b></b><span>'+ (cleared?'✓ '+(i+1):locked?String(i+1):'Los!')+'</span>';
-    if(locked) node.querySelector('b').className='padlock';
-    else node.firstElementChild.append(lessonSymbol(station.id,cleared));
+    const face=document.createElement('b');
+    if(locked) face.textContent=String(i+1);
+    else face.append(lessonSymbol(station.id,cleared));
+    node.append(face);
     if(!cleared&&!locked) node.setAttribute('aria-current','step');
     const row=document.createElement('div');
     row.className='trailRow'+(cleared?' done':locked?'':' active');
@@ -1258,7 +1287,7 @@ function drawClimb(container,station,completed) {
       addPip(row,'wave');
       row.querySelector('.pip').style[bends[i]>0?'left':'right']='4%';
     }else if(i%3===1 || (i%3===2 && i===completed+1)){
-      const scenes=['chalet','lift','forest','snowman','lift','chalet','forest'];
+      const scenes=['chalet','bridge','forest','snowman','bridge','chalet','forest'];
       const kind=scenes[Math.floor(i/3)%scenes.length];
       row.insertAdjacentHTML('beforeend',alpineScene(kind,bends[i]<0));
       if(i%3===2 || i+1===completed) row.lastElementChild.classList.add('shift');
@@ -1388,6 +1417,9 @@ function dashboard() {
     <div class="mobileQuick"></div>`;
   content.append(route);
   addPip(route.querySelector('.mascot'),'book');
+  const coins=button('',()=>showPage('arcade'),'coinLink');
+  coins.innerHTML='<i class="gold" aria-hidden="true">★</i> Spielhalle <strong>'+progress.coins+' Münzen</strong>';
+  route.querySelector('.rail').append(coins);
   route.querySelector('.worldMenu').onclick=()=>{
     showPage('worlds');
     const tile=document.querySelectorAll('.world')[worldOrder.indexOf(chapter)];
@@ -1415,8 +1447,12 @@ function dashboard() {
     },'jumpStep');
     jump.hidden=true;
     route.append(jump);
+    const backToStep=button('',jump.onclick,'returnStep');
+    backToStep.hidden=true;
+    route.querySelector('.rail').append(backToStep);
     stepObserver=new IntersectionObserver(([entry])=>{
-      jump.hidden=entry.isIntersecting;
+      jump.hidden=backToStep.hidden=entry.isIntersecting;
+      backToStep.textContent=(entry.boundingClientRect.top<0?'↑ ':'↓ ')+'Zurück zu Schritt '+(cleared+1);
       jump.textContent=(entry.boundingClientRect.top<0?'↑ ':'↓ ')+'Schritt '+(cleared+1);
     },{rootMargin:'0px 0px -90px 0px'});
     stepObserver.observe(currentNode);
