@@ -1,0 +1,89 @@
+name: Lernfuchs Korrekturen
+on:
+  push:
+    paths:
+      - "deploy/fix.ok"
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Geschuetzte Dateien pruefen
+        run: |
+          set -euo pipefail
+          check(){ test "$(sha256sum "$1" | cut -d' ' -f1)" = "$2" || { echo "GESCHUETZT GEAENDERT: $1"; exit 1; }; }
+          check "pip.html" "47e53a94358632c87b0cc08bf8a7fe68feac18a9ef3a43345b1686667cc6dadc"
+          check "pip-modern.html" "adc03f40e877ec8ba1b17f78d412f050cd9f28cf8851f24aad213e0a8f3338b5"
+          check "koa-3d.png" "795d0b4a8f1563087b652511697f009f5840634156a708192f6ac9e37e718ec4"
+          check "README.md" "efc403782825eb4e42132656beb2437f9ed7a832e90d0198297b48815298a8a7"
+          check ".gitignore" "d33773fdfad42a028e53d81fd98c7dc24fa425d96d8ad2deaa70c5c9bd8e8cf4"
+          check "wanderwege.png" "232f0ec3ba0eab459bf3c2f36e2356ebf09b7a0f34980d46650b153cc8b94dd3"
+          check ".github/workflows/uptime.yml" "1ed2ea5fb79f109d154c40f94dbf279c0133ce003fb4568cfc21055b04c68967"
+          echo "Geschuetzte Dateien unveraendert"
+      - name: Paket zusammensetzen und pruefen
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs=require("fs"), zlib=require("zlib"), crypto=require("crypto");
+          const dir="parts/fix";
+          const files=fs.readdirSync(dir).filter(f=>f.endsWith(".b64")).sort();
+          if(files.length!==6){ console.error("Teile unvollstaendig:",files.length); process.exit(1); }
+          const b64=files.map(f=>fs.readFileSync(dir+"/"+f,"utf8").trim()).join("");
+          if(b64.length!==9512){ console.error("Laenge falsch:",b64.length); process.exit(1); }
+          const tar=zlib.brotliDecompressSync(Buffer.from(b64,"base64"));
+          const h=crypto.createHash("sha256").update(tar).digest("hex");
+          if(h!=="32b434faee2aa5567c114a9be091c40a7c42252b508924390f6058c1084bbd86"){ console.error("TAR HASH MISMATCH",h); process.exit(1); }
+          fs.writeFileSync("payload.tar",tar);
+          console.log("Payload OK",h.slice(0,12));
+          NODE
+          rm -rf payload
+          mkdir -p payload
+          tar -xf payload.tar -C payload
+          (cd payload && sha256sum -c SHA256SUMS.txt)
+      - name: Patches anwenden, pruefen und committen
+        run: |
+          set -euo pipefail
+          check(){ test "$(sha256sum "$1" | cut -d' ' -f1)" = "$2" || { echo "BASIS GEAENDERT: $1"; exit 1; }; }
+          check app.js "c6ff77f57073a4e4674c8a86c86ba575005def4481850ccaaeb7d056f18a356d"
+          check styles.css "7ae614c0290d2102c1fa61ba07e0c70bb360e29f649bfc0304ff34a65ffa103b"
+          check index.html "e760241bcea75e408d977133bc02ced20adfca9429221a1595b6dca0a92af1cc"
+          check sw.js "200e62efce4e89e2641eebef6ea47f02bdb5cc02a85737657c7a4a9bfaa38e64"
+          git apply --verbose payload/app.patch
+          git apply --verbose payload/styles.patch
+          cp payload/index.html payload/sw.js .
+          node <<'NODE'
+          const fs=require("fs"), crypto=require("crypto");
+          const expect={"index.html":"8960a9e9f734002e19e4c576532af78255aee2edc262dab6f015caca39b8c18c","styles.css":"5dde2141642e6cde31fd5b295d32dedfee913f18406461cd67f5a6852cb8fd7f","app.js":"fb6c57bb891b59d8a8c4ea5cf24dadb0b29dd7bcd5bf5832f5f8f78701bfe403","sw.js":"461328fc0346d74376cb4b74e7c9202967ea11ea7214969db9cd0723d11a0ea2"};
+          for(const [f,h] of Object.entries(expect)){
+            const got=crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+            if(got!==h){ console.error("ZIEL HASH MISMATCH",f,got); process.exit(1); }
+            console.log("OK",f,got.slice(0,12));
+          }
+          NODE
+          check "pip.html" "47e53a94358632c87b0cc08bf8a7fe68feac18a9ef3a43345b1686667cc6dadc"
+          check "pip-modern.html" "adc03f40e877ec8ba1b17f78d412f050cd9f28cf8851f24aad213e0a8f3338b5"
+          check "koa-3d.png" "795d0b4a8f1563087b652511697f009f5840634156a708192f6ac9e37e718ec4"
+          check "README.md" "efc403782825eb4e42132656beb2437f9ed7a832e90d0198297b48815298a8a7"
+          check ".gitignore" "d33773fdfad42a028e53d81fd98c7dc24fa425d96d8ad2deaa70c5c9bd8e8cf4"
+          check "wanderwege.png" "232f0ec3ba0eab459bf3c2f36e2356ebf09b7a0f34980d46650b153cc8b94dd3"
+          check ".github/workflows/uptime.yml" "1ed2ea5fb79f109d154c40f94dbf279c0133ce003fb4568cfc21055b04c68967"
+          echo "Geschuetzte Dateien auch danach unveraendert"
+          rm -rf payload payload.tar
+          git config user.name "Lernfuchs"
+          git config user.email "lernfuchs@users.noreply.github.com"
+          git rm -r -q parts deploy .github/workflows/deploy-fix.yml
+          git add index.html styles.css app.js sw.js
+          git status --short | head -20
+          git commit -q -m "Lernfuchs: Klassik-Uebernahme retten, Profilkarte zeigt Bergpfad, Cache v4.1.0"
+          for i in 1 2 3 4; do
+            if git push origin HEAD:main; then echo "Push erfolgreich"; exit 0; fi
+            echo "Erneuter Versuch $i ..."
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; }
+            sleep 3
+          done
+          echo "Push fehlgeschlagen"; exit 1
