@@ -145,51 +145,70 @@ header { padding:10px 0 }
 .stars { padding:6px 14px }
 .route { display:grid; gap:18px; align-items:start }
 body { background:#fffefa }
-.chapter { display:flex; align-items:stretch; color:white; border-radius:18px; background:#ed8108; box-shadow:0 4px #be6004; overflow:hidden }
-.chapter button { background:transparent; box-shadow:none; color:white; border-radius:0; transform:none!important }
-.chapter .go { flex:1; text-align:left; padding:14px 16px; line-height:1.25 }
-.chapter .go small { display:block; font-size:13px; color:#fff9eb; letter-spacing:.4px; text-transform:uppercase; margin-bottom:5px }
-.chapter .go strong { display:block; font-size:19px }
-.chapter .worldMenu { border-left:2px solid #ca690a; font-size:15px; padding:8px 12px }
+.journey { min-width:0 }
+.chapter { display:flex; align-items:stretch; border-radius:18px; background:#e97e08; box-shadow:0 4px #b55707; overflow:hidden }
+.chapter button { background:transparent; box-shadow:none; color:white; border-radius:0; transform:none!important; padding:12px; font-size:15px }
+.chapter .overview { flex:1; text-align:left; line-height:1.3 }
+.chapter small { display:block; font-size:12px; color:#fff9eb; text-transform:uppercase; letter-spacing:.6px }
+.chapter strong { display:block; font-size:20px }
+.chapter .worldMenu { border-right:2px solid #cc6907 }
+.chapter .listButton { border-left:2px solid #cc6907; font-size:23px; min-width:52px }
 .chapter button:focus-visible { outline-offset:-4px }
-.chapter button:hover { background:#d77209 }
-.route .filters { justify-content:center; margin:12px 0 }
-.route .filters button { flex:1 }
-.route .filters button:disabled { opacity:.55 }
-.track { overflow:hidden }
-.legHeader { display:flex; align-items:center; gap:12px; margin:16px auto 4px; max-width:480px; color:#626d78 }
-.legHeader h2 { margin:0; font-size:16px; letter-spacing:0 }
-.legHeader:before,.legHeader:after { content:''; flex:1; height:2px; background:#ebeae6 }
-.legHeader strong { font-size:14px }
-.leg { position:relative; max-width:460px; margin:auto; padding:3px 0 }
-.stop { position:relative; display:flex; justify-content:center; align-items:center; height:96px }
-.stop button { width:51%; padding:0; box-shadow:none; background:transparent; display:flex; flex-direction:column; align-items:center; gap:8px; color:#505e67; font-weight:700 }
-.stop b { width:66px; height:54px; display:grid; place-items:center; border-radius:50%; background:#ff9e15; box-shadow:0 6px #ce6a00; position:relative }
-.stop b:before { content:''; position:absolute; top:6px; left:12px; width:22px; height:8px; border-radius:50%; background:#ffc352; transform:rotate(-22deg) }
-.stop canvas { width:30px; height:30px; position:relative; filter:drop-shadow(0 3px 0 #c66500aa) }
-.stop span { font-size:13px; line-height:1.1; max-width:100%; overflow-wrap:anywhere }
-.stop .ready b { outline:3px solid #ffc75b; outline-offset:6px }
-.stop .ready span { color:#9a4b00; font-weight:900; margin-top:4px }
-.stop .passed b { background:#14a58d; box-shadow:0 6px #047b6b }
-.stop .passed b:before { background:#6bd3b9 }
-.stop .passed canvas { filter:none }
-.stop button:active b { transform:translateY(4px) }
+.chapter button:hover { background:#ce6606 }
+.lessonProgress { display:flex; align-items:center; gap:14px; font-size:14px; color:#38546a; margin:16px 4px 12px; white-space:nowrap }
+.lessonProgress progress { background:#e2eae7; --accent:#12997f; height:11px }
+.lessonProgress progress::-webkit-progress-bar { background:#e2eae7 }
+.viewport { height:clamp(312px,calc(100dvh - 345px),710px); overflow:auto; border-radius:24px; scrollbar-width:thin; scrollbar-color:#759eb4 transparent; border:1px solid #cedfe6; position:relative }
+.climb { position:relative; isolation:isolate; overflow:hidden }
+.climb>canvas:first-child { position:absolute; inset:0; width:100%; height:100%; z-index:-2 }
+.climb .pip { position:absolute; width:clamp(76px,26%,128px); z-index:-1 }
+.stone { display:grid; place-items:center; width:68px; height:58px; min-height:0; position:absolute; transform:translateX(-50%); padding:0; border-radius:50%; background:#f99a13; box-shadow:0 6px #c66808; transition:scale .15s }
+.stone:enabled:hover { transform:translateX(-50%) translateY(-2px) }
+.stone:enabled:active { transform:translateX(-50%) translateY(3px) }
+.stone b { display:grid; place-items:center }
+.stone canvas { width:31px; height:31px; filter:drop-shadow(0 3px 0 #8f4e1e40) }
+.stone span { position:absolute; top:50%; left:calc(100% + 9px); transform:translateY(-50%); background:white; border-radius:14px; color:#52677a; font-size:13px; padding:3px 8px; box-shadow:0 2px #cbdde6; white-space:nowrap }
+.stone.ready { outline:3px solid #ffbd46; outline-offset:6px; animation:arrive .42s ease-out }
+.stone.ready span { left:calc(100% + 14px); color:#984604; font-size:15px }
+.stone.leftLabel span { left:auto; right:calc(100% + 13px) }
+.stone.passed { background:#14a58d; box-shadow:0 6px #087e6b }
+.stone.passed span { color:#087e6b }
+.stone.locked { background:#c7d6df; box-shadow:0 5px #9bafbd; width:56px; height:49px; margin-bottom:4px; opacity:1 }
+.padlock { position:relative; background:white; border-radius:4px; height:16px; width:21px; margin-top:8px }
+.padlock:before { position:absolute; content:''; border:3px solid white; border-bottom:0; height:10px; width:10px; top:-10px; border-radius:12px 12px 0 0 }
+.padlock:after { content:''; width:4px; height:7px; border-radius:4px; background:#9bafbd }
+.summit { position:absolute; top:21px; left:50%; transform:translateX(-50%); width:74px; height:68px; display:grid; justify-items:center; color:#244960; font-weight:900 }
+.summit i { width:4px; height:41px; background:#40506c; position:relative; border-radius:4px }
+.summit i:after { content:''; position:absolute; top:1px; left:4px; background:#ff704f; width:34px; height:22px; clip-path:polygon(0 0,100% 0,74% 50%,100% 100%,0 100%) }
+.summit.reached i:after { background:#09886e }
+.summit span { padding:3px 12px; font-size:14px; border-radius:18px; background:#fffffff2 }
+.launch button { width:100%; margin-top:12px; background:#097761; font-size:17px }
+.lessons { padding:0 18px 16px; color:var(--ink); border:0; border-radius:22px; width:min(92vw,460px); max-height:80dvh; background:#fffefa }
+.lessons::backdrop { background:#0e283a70 }
+.lessons .row { position:sticky; top:0; background:#fffefa; justify-content:space-between; padding:10px 0; z-index:1 }
+.lessons h2 { margin:0; font-size:22px }
+.lessons h3 { margin:18px 0 6px; font-size:18px }
+.lessons>button { display:flex; text-align:left; align-items:center; justify-content:space-between; gap:8px; width:100%; box-shadow:none; border-radius:10px; padding:10px }
+.lessons button[aria-current] { background:#ffedcc }
+.lessons button:disabled,.lessons button:disabled small { color:#687580; background:#eef2f5 }
+.lessons small { font-size:12px; white-space:nowrap }
 .pip { display:block; width:120px; height:auto; pointer-events:none }
-.leg .pip { position:absolute; width:32%; max-width:138px }
-.leg .book { left:2%; top:70px }
-.leg .wave { right:2%; top:365px }
-.trailNav { display:flex; gap:8px; margin:14px auto 0; max-width:460px }
-.trailNav button { flex:1; padding:6px 2px; font-size:14px; color:#704419; background:#fff4df; box-shadow:none; border-radius:12px; min-height:44px }
-.trailNav button:hover { background:#ffe4b1 }
 .logo .pip { width:46px }
 .companion .pip { width:140px; margin:0 auto 12px }
 .toy[data-art="0"] { background:none; filter:none }
 .toy[data-art="0"] .pip { width:100% }
-@media(max-width:420px) {
- .chapter .go strong { font-size:17px }
- .chapter .go small { font-size:12px }
- .stop span { font-size:12px }
+@keyframes arrive { from {outline-offset:14px} to {outline-offset:6px} }
+@media(prefers-reduced-motion:reduce) { .stone.ready { animation:none } }
+@media(max-width:480px) {
+  .chapter button { padding:10px 8px; font-size:14px }
+  .chapter strong { font-size:17px }
+  .chapter small { font-size:11px }
+  .stone { width:58px; height:50px }
+  .stone span { font-size:12px; padding:3px 6px }
+  .stone.ready span { font-size:13px }
+  .lessonProgress { gap:10px; font-size:13px }
 }
+@media(min-width:900px) { .viewport { height:clamp(400px,calc(100dvh - 236px),780px) } }
 .rail { display:none }
 .mobileQuick { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
 .mobileQuick button { flex:1; padding:8px }
@@ -367,6 +386,19 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
   .departments .world { padding:11px 9px }
   .departments .world small { font-size:12px }
 }
+.passport { background:#fff; border:1px solid #dae4ec; border-radius:18px; padding:12px 16px; margin:0 0 20px }
+.passport summary { font-size:18px; font-weight:800; cursor:pointer; padding:8px 0 }
+.passport>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:8px; padding-top:10px }
+.passport button,.flagLink { display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; background:#f4f8fa; box-shadow:none; font-size:15px }
+.flags { display:inline-flex; gap:6px; align-items:center; flex:none }
+.flags i { width:18px; height:24px; background:#c6d2db; clip-path:polygon(0 0,100% 0,75% 30%,100% 60%,16% 60%,16% 100%,0 100%) }
+.flags .won { background:#ef7c27 }
+.flags .won:nth-child(2) { background:#088f78 }
+.flags .won:nth-child(3) { background:#7654ce }
+.earnedFlag { display:flex; flex-direction:column; align-items:center; gap:6px; border-radius:18px; background:#fff1cd; padding:12px; color:#714312; margin-top:10px }
+.rail .flagLink:after { display:none }
+.rail .flagLink { justify-content:space-between }
+.mobileQuick .flagLink { flex:1 0 100%; padding:10px 16px }
 </style>
 </head>
 <body>
@@ -697,9 +729,6 @@ const subjects=[
   {title:'Denken & Gestalten',worlds:[9,11]}
 ];
 const worldOrder=subjects.flatMap(subject=>subject.worlds);
-function nextWorld() {
-  return worldOrder[worldOrder.indexOf(chapter)+1];
-}
 const palettes=[
  ['#ebe4ff','#dbceff','#57339f'],['#d8f6ea','#b4e8d3','#11664d'],
  ['#ffe5cd','#facdab','#98441a'],['#dcefff','#beddf9','#225681'],
@@ -724,6 +753,7 @@ updateDay();
 let page='start',search='',expanded=-1,scrollPosition=0;
 function showPage(target,restore=false) {
   window.speechSynthesis?.cancel();
+  mapObserver?.disconnect();
   page=target;
   updateDay();
   save();
@@ -748,6 +778,7 @@ function heading(text) {
 }
 let chapter=Number.isInteger(progress.chapter)?progress.chapter:0;
 function selectChapter(i) {
+  selectedKey=null;
   chapter=i;
   progress.chapter=i;
   save();
@@ -758,14 +789,6 @@ const trails=[
   {name:'Üben',size:7},
   {name:'Meistern',size:10}
 ];
-let activeStop=null;
-function stations(worldIndex=chapter) {
-  const list=worlds[worldIndex][3];
-  return trails.flatMap((trail,leg)=>list.map((id,index)=>({
-    id,leg,index,key:leg+'-'+id,
-    passed:leg===0?progress.played.includes(id):progress.trails.includes(leg+'-'+id)
-  })));
-}
 function drawPip(canvas,pose) {
   canvas.width=320;
   canvas.height=340;
@@ -856,45 +879,255 @@ function lessonSymbol(id,passed) {
   ctx.fill(new Path2D(shapes[symbol]));
   return canvas;
 }
-function renderMap(route,stops,next) {
-  const track=route.querySelector('.track');
-  const nav=route.querySelector('.trailNav');
-  trails.forEach((trail,leg)=>{
-    const group=stops.filter(stop=>stop.leg===leg);
-    const header=document.createElement('div');
-    header.className='legHeader';
-    header.innerHTML='<h2>'+trail.name+'</h2><strong>'+group.filter(stop=>stop.passed).length+' / '+group.length+'</strong>';
-    const map=document.createElement('div');
-    map.className='leg';
-    track.append(header,map);
-    nav.append(button(trail.name,()=>header.scrollIntoView({block:'start'})));
-    const bends=[0,17,21,6,-14,-21,-6,13,20,5];
-    const offsets=group.map((_,i)=>bends[i%bends.length]);
-    for(const stop of group) {
-      const marker=document.createElement('div');
-      marker.className='stop';
-      marker.style.left=offsets[stop.index]+'%';
-      const number=leg*group.length+stop.index+1;
-      const node=button('',()=>start(stop.id,stop),stop.passed?'passed':stop===next?'ready':'');
-      node.innerHTML='<b></b><span>'+games[stop.id][1]+'</span>';
-      node.firstElementChild.append(lessonSymbol(stop.id,stop.passed));
-      node.setAttribute('aria-label','Station '+number+', '+games[stop.id][1]+(stop.passed?', wiederholen':', starten'));
-      marker.append(node);
-      map.append(marker);
+// Die Szene wird an die Breite des Pfads angepasst. Die Markierungen und
+// die Weglinie verwenden dieselben Koordinaten, auch nach einer Drehung.
+function paintMountain(canvas,locations,solved,leg) {
+  const width=canvas.clientWidth, height=canvas.clientHeight;
+  if(!width || !height) return;
+  const scale=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  function shape(path,color) {
+    ctx.fillStyle=color;
+    ctx.fill(new Path2D(path));
+  }
+  function oval(x,y,rx,ry,color) {
+    ctx.beginPath();
+    ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+    ctx.fillStyle=color;
+    ctx.fill();
+  }
+  const colors=[
+    ['#aedff2','#89bbd3','#5896b7','#e6f5fb'],
+    ['#f9d4a7','#c4aac6','#858eb7','#f2eff9'],
+    ['#8b9bda','#777dbc','#53669e','#e5ecff']
+  ][leg];
+  const sky=ctx.createLinearGradient(0,0,0,215);
+  sky.addColorStop(0,colors[0]);
+  sky.addColorStop(1,'#fff9dc');
+  ctx.fillStyle=sky;
+  ctx.fillRect(0,0,width,height);
+  ctx.save();
+  ctx.scale(width/500,1);
+  oval(389,52,30*500/width,30,'#fff4bd');
+  for(const [x,y] of [[56,34],[422,80],[253,48]]) {
+    oval(x,y,39,6,'#ffffffa8');
+    oval(x-10,y-5,16,9,'#ffffffa8');
+  }
+  shape('M0 130 L96 38 L168 109 L235 65 L306 117 L359 81 L414 122 L500 68 V240 H0 Z',colors[1]);
+  shape('M50 82 L96 38 L141 82 L111 71 L100 83 L86 67 Z M199 89 L235 65 L267 89 L236 80 L223 87 Z','#fffdf8');
+  shape('M0 104 L76 135 L173 86 L285 148 L384 74 L500 165 V260 H0 Z',colors[2]);
+  shape('M335 111 L384 74 L427 108 L400 101 L390 112 L375 96 Z M136 105 L173 86 L213 108 L170 99 Z','#fcffff');
+  shape('M0 141 Q94 121 240 160 Q385 104 500 138 V'+height+' H0 Z',colors[3]);
+  shape('M0 175 Q146 123 322 167 Q430 197 500 150 V'+height+' H0 Z','#ffffffa8');
+  ctx.restore();
+  function tree(x,y,s) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(s,s);
+    oval(0,0,24,5,'#d3e5ec');
+    ctx.fillStyle='#835845';
+    ctx.fillRect(-3,-16,6,17);
+    shape('M-23 -9 L-12 -29 L-18 -27 L-8 -45 L-13 -43 L0 -69 L13 -43 L8 -45 L18 -27 L12 -29 L23 -9 Q0 -2 -23 -9','#377f79');
+    shape('M-13 -43 L0 -69 L13 -43 L2 -49 L-2 -44 L-6 -47 Z M-20 -12 L-9 -28 L-14 -16 L-7 -19 L-10 -14 Z','#f9ffff');
+    ctx.restore();
+  }
+  for(let i=0;i<locations.length-1;i+=3) {
+    const point=locations[i];
+    const side=point.x<width*.5?1:-1;
+    const x=side===1?width-30:30;
+    if(point.y<210) continue;
+    tree(x,point.y-28,.76);
+    tree(x+side*21,point.y-15,.56);
+  }
+  // Kleine Berghütte neben dem letzten Anstieg.
+  const top=locations.at(-2);
+  ctx.save();
+  ctx.translate(top.x<width*.5?width-48:48,Math.max(top.y,151));
+  if(width<420) ctx.scale(.8,.8);
+  oval(0,10,44,9,'#cddfe5');
+  ctx.fillStyle='#985332';
+  ctx.fillRect(-30,-21,60,31);
+  ctx.fillStyle='#603e37';
+  ctx.fillRect(15,-47,8,19);
+  shape('M-39 -17 L-5 -48 L39 -17 Z','#b26338');
+  shape('M-39 -17 L-5 -50 L39 -17 L34 -12 L-5 -39 L-36 -11 Z','#fff');
+  ctx.fillStyle='#5a423d';
+  ctx.fillRect(-9,-15,15,25);
+  ctx.fillStyle='#ffd570';
+  for(const x of [-23,12]) ctx.fillRect(x,-12,9,11);
+  oval(21,-54,6,4,'#ffffffa0');
+  oval(26,-63,9,5,'#ffffff80');
+  ctx.restore();
+  for(let i=0;i<locations.length-1;i++) {
+    const a=locations[i],b=locations[i+1];
+    ctx.beginPath();
+    ctx.moveTo(a.x,a.y);
+    const mid=(a.y+b.y)/2;
+    ctx.bezierCurveTo(a.x,mid,b.x,mid,b.x,b.y);
+    ctx.lineCap='round';
+    ctx.strokeStyle=i<solved?'#39ae95':'#c4d7df';
+    ctx.lineWidth=i<solved?10:6;
+    ctx.setLineDash(i<solved?[]:[2,12]);
+    ctx.stroke();
+  }
+}
+let mapObserver;
+function drawClimb(container,station,completed) {
+  const size=trails[station.leg].size;
+  const map=document.createElement('div');
+  map.className='climb';
+  const canvas=document.createElement('canvas');
+  canvas.setAttribute('aria-hidden','true');
+  map.append(canvas);
+  const bends=[0,-18,-22,-4,18,22,4,-16,-22,-5];
+  const spots=[];
+  const active=Math.min(size-1,completed);
+  for(let i=0;i<size;i++) {
+    const cleared=i<completed,locked=i>completed;
+    const node=button('',()=>start(station.id,station,i),cleared?'passed':locked?'locked':'ready');
+    const name='Aufgabe '+(i+1);
+    node.disabled=locked;
+    node.setAttribute('aria-label',name+(cleared?' wiederholen':locked?' gesperrt':' starten'));
+    node.classList.add('stone');
+    node.style.left=(50+bends[i])+'%';
+    if(bends[i]>=0) node.classList.add('leftLabel');
+
+    node.innerHTML='<b></b><span>'+ (cleared?'✓ '+(i+1):locked?String(i+1):'Los!')+'</span>';
+    if(locked) node.querySelector('b').className='padlock';
+    else node.firstElementChild.append(lessonSymbol(station.id,cleared));
+    if(!cleared&&!locked) node.setAttribute('aria-current','step');
+    map.append(node);
+    spots.push(node);
+  }
+  const summit=document.createElement('div');
+  summit.className='summit'+(station.passed?' reached':'');
+  summit.innerHTML='<i></i><span>'+(station.passed?'Geschafft!':'Ziel')+'</span>';
+  map.append(summit);
+
+  addPip(map,station.passed?'book':'wave');
+  const pip=map.querySelector('.pip');
+
+  pip.style[bends[active]>0?'left':'right']='7%';
+  container.append(map);
+  const focusStep=station.passed?summit:spots[active];
+  const draw=()=>{
+    if(!container.clientHeight) return;
+    const step=Math.max(70,(container.clientHeight-106)/size);
+    map.style.height=Math.ceil(size*step+106)+'px';
+    spots.forEach((node,i)=>node.style.bottom=(25+i*step)+'px');
+    pip.style.bottom=(8+active*step)+'px';
+    const center=element=>({x:element.offsetLeft,y:element.offsetTop+element.offsetHeight/2});
+    paintMountain(canvas,[...spots.map(center),center(summit)],completed,station.leg);
+    container.scrollTop=focusStep.offsetTop-container.clientHeight*.65;
+  };
+  draw();
+  mapObserver=new ResizeObserver(draw);
+  mapObserver.observe(container);
+}
+// Alte Spielstände haben die erste Etappe unter "played" gespeichert.
+if(!progress.climbs) {
+  progress.climbs={};
+  for(const id of progress.played) {
+    const key='0-'+id;
+    if(!progress.trails.includes(key)) progress.trails.push(key);
+  }
+  save();
+}
+let activeStop=null;
+let selectedKey=null;
+function stations(worldIndex=chapter) {
+  const list=worlds[worldIndex][3];
+  let open=true;
+  return trails.flatMap((trail,leg)=>list.map((id,index)=>{
+    const key=leg+'-'+id;
+    const passed=progress.trails.includes(key);
+    const station={id,leg,index,key,passed,open};
+    if(!passed) open=false;
+    return station;
+  }));
+}
+function clearedCount(station) {
+  return station.passed?trails[station.leg].size:progress.climbs[station.key]?.cleared??0;
+}
+function summits(stops) {
+  return trails.filter((trail,leg)=>stops.every(stop=>stop.leg!==leg||stop.passed)).length;
+}
+function flags(stops) {
+  const earned=summits(stops);
+  const row=document.createElement('span');
+  row.className='flags';
+  row.setAttribute('role','img');
+  row.setAttribute('aria-label',earned+' von drei Gipfelfahnen');
+  for(const [index,trail] of trails.entries()) {
+    const flag=document.createElement('i');
+    flag.title=trail.name;
+    flag.className=index<earned?'won':'';
+    row.append(flag);
+  }
+  return row;
+}
+function lessonPicker(stops,current) {
+  const dialog=document.createElement('dialog');
+  dialog.className='lessons';
+  dialog.setAttribute('aria-label','Lektionen in '+worlds[chapter][1]);
+  const top=document.createElement('div');
+  top.className='row';
+  const title=document.createElement('h2');
+  title.textContent=worlds[chapter][1];
+  top.append(title,button('Schliessen',()=>dialog.close()));
+  dialog.append(top);
+  for(const [leg,trail] of trails.entries()) {
+    const label=document.createElement('h3');
+    label.textContent=(leg+1)+'. '+trail.name+(leg<summits(stops)?' ✓':'');
+    dialog.append(label);
+    for(const stop of stops.filter(item=>item.leg===leg)) {
+      const item=button('',()=>{
+        if(!stop.open) return;
+        dialog.close();
+        selectedKey=stop.key;
+        showPage('start');
+      });
+      item.disabled=!stop.open;
+      if(stop.key===current.key) item.setAttribute('aria-current','step');
+      const status=stop.passed?'Geschafft':stop.open?clearedCount(stop)+' / '+trail.size:'Gesperrt';
+      item.innerHTML='<span>'+games[stop.id][1]+'</span><small>'+status+'</small>';
+      dialog.append(item);
     }
-    addPip(map,'book');
-    if(group.length>=6) addPip(map,'wave');
-  });
+  }
+  content.append(dialog);
+  dialog.showModal();
+  dialog.querySelector('[aria-current]').scrollIntoView({block:'center'});
 }
 function dashboard() {
-  const title=worlds[chapter][1];
   const stops=stations();
-  const count=stops.filter(stop=>stop.passed).length;
   const next=stops.find(stop=>!stop.passed);
+  const current=stops.find(stop=>stop.key===selectedKey && stop.open)??next??stops.at(-1);
+  const trail=trails[current.leg];
+  const cleared=clearedCount(current);
+  const daily=Math.min(progress.daily,10);
   const route=document.createElement('div');
   route.className='route';
-  const daily=Math.min(progress.daily,10);
   route.innerHTML=`
+    <article class="journey">
+      <div class="chapter">
+        <button class="worldMenu">‹ Welten</button>
+        <button class="overview">
+          <small>${worlds[chapter][1]} · ${trail.name}</small>
+          <strong>${games[current.id][1]}</strong>
+        </button>
+        <button class="listButton" aria-label="Alle Lektionen">☰</button>
+      </div>
+      <div class="lessonProgress">
+        <span>Lektion ${stops.indexOf(current)+1} von ${stops.length}</span>
+        <progress aria-label="Aufgaben gelöst" max="${trail.size}" value="${cleared}"></progress>
+        <strong>${cleared} / ${trail.size}</strong>
+      </div>
+      <div class="viewport" tabindex="0" aria-label="Bergpfad von unten nach oben"></div>
+      <div class="launch"></div>
+    </article>
     <aside class="rail">
       <section class="box companion">
         <div class="row"><h3>Tagesziel</h3><strong>${daily} / 10</strong></div>
@@ -904,51 +1137,54 @@ function dashboard() {
       </section>
       <section class="box training"><h3>Mit Pip üben</h3></section>
     </aside>
-    <article>
-      <div class="chapter"><button class="worldMenu">‹ Welten</button></div>
-      <div class="trailNav"></div><div class="track"></div>
-      <div class="filters"></div>
-      <div class="mobileQuick"></div>
-    </article>`;
+    <div class="mobileQuick"></div>`;
   content.append(route);
-  addPip(route.querySelector('.mascot'),'wave');
-
+  addPip(route.querySelector('.mascot'),'book');
   route.querySelector('.worldMenu').onclick=()=>{
     showPage('worlds');
     const tile=document.querySelectorAll('.world')[worldOrder.indexOf(chapter)];
     tile.focus({preventScroll:true});
     tile.scrollIntoView({block:'nearest'});
   };
-  const target=next??stops[0];
-  const trail=trails[target.leg];
-  const go=button('',()=>start(target.id,target),'go');
-  const label=next?games[target.id][1]:'Wiederholen';
-  go.innerHTML='<small>Welt '+(worldOrder.indexOf(chapter)+1)+' · '+count+' / '+stops.length+' geschafft</small><strong>'+title+' · '+label+' ›</strong>';
-  go.setAttribute('aria-label',title+', '+label+', '+trail.size+' Aufgaben');
-  route.querySelector('.chapter').prepend(go);
-  renderMap(route,stops,next);
-  const prior=worldOrder[worldOrder.indexOf(chapter)-1];
-  const previous=button('‹ Vorige Welt',()=>selectChapter(prior));
-  previous.disabled=prior===undefined;
-  const forward=nextWorld()!==undefined?button('Nächste Welt ›',()=>selectChapter(nextWorld()),'primary'):button('Zur Sammlung',()=>showPage('awards'),'primary');
-  route.querySelector('.filters').append(previous,forward);
+  for(const trigger of route.querySelectorAll('.overview,.listButton')) {
+    trigger.onclick=()=>lessonPicker(stops,current);
+  }
+  drawClimb(route.querySelector('.viewport'),current,cleared);
+  const launch=route.querySelector('.launch');
+  if(!current.passed) {
+    launch.append(button('Aufgabe '+(cleared+1)+' starten ↑',()=>start(current.id,current,cleared),'primary go'));
+  } else if(next) {
+    launch.append(button('Weiter zu „'+games[next.id][1]+'“ ↑',()=>{
+      selectedKey=next.key;
+      showPage('start');
+    },'primary go'));
+  } else {
+    launch.append(button('Welt geschafft · Zur Sammlung',()=>showPage('awards'),'primary go'));
+  }
   for(const box of route.querySelectorAll('.training,.mobileQuick')) {
     function shortcut(icon,title,action) {
       const item=button('',action);
       item.innerHTML=toy(artIndex[icon])+title;
       box.append(item);
     }
+    const collection=button('Gipfelfahnen',()=>{
+      showPage('awards');
+      $('.passport').open=true;
+    },'flagLink');
+    collection.append(flags(stops));
+    box.append(collection);
     shortcut('🎲','Mischrunde',()=>start(-1));
     if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2));
-    shortcut('🏆',done(ids)+' / 72 geschafft',()=>showPage('awards'));
+    shortcut('🏆',done(ids)+' / 72 Spiele',()=>showPage('awards'));
   }
 }
 function worldMenu() {
   heading('Deine Lernwelten');
   const path=stations();
   const next=path.find(stop=>!stop.passed);
-  if(next && path.some(stop=>stop.passed)) {
+  if(next && (clearedCount(next)>0 || path.some(stop=>stop.passed))) {
     const resume=button('',()=>{
+      selectedKey=next.key;
       showPage('start');
       start(next.id,next);
     },'resume');
@@ -970,7 +1206,9 @@ function worldMenu() {
       paint(tile,theme);
       const list=stations(i);
       const count=list.filter(stop=>stop.passed).length;
-      tile.innerHTML=toy(artIndex[icon])+name+'<small>'+count+' von '+list.length+' Stationen</small><progress aria-label="'+name+'" value="'+count+'" max="'+list.length+'"></progress>';
+      const current=list.find(item=>!item.passed);
+      const fraction=current?clearedCount(current)/trails[current.leg].size:0;
+      tile.innerHTML=toy(artIndex[icon])+name+'<small>'+count+' von '+list.length+' Lektionen</small><progress aria-label="'+name+'" value="'+(count+fraction)+'" max="'+list.length+'"></progress>';
       tiles.append(tile);
     }
     section.append(title,tiles);
@@ -1073,6 +1311,18 @@ function catalog() {
 }
 function awards() {
   heading('Meine Sammlung');
+  const record=document.createElement('details');
+  record.className='passport';
+  const total=worlds.reduce((sum,world,i)=>sum+summits(stations(i)),0);
+  record.innerHTML='<summary>Gipfelfahnen · '+total+' / 36</summary>';
+  const table=document.createElement('div');
+  for(const i of worldOrder) {
+    const item=button(worlds[i][1],()=>selectChapter(i));
+    item.append(flags(stations(i)));
+    table.append(item);
+  }
+  record.append(table);
+  content.append(record);
   const badges=[
     ['🐣','Erste Runde',progress.rounds,1,'Runde'],
     ['⭐','Sternfänger',progress.stars,25,'Sterne'],
@@ -1100,7 +1350,15 @@ for(const tab of document.querySelectorAll('nav button')) tab.onclick=()=>{
   showPage(tab.dataset.page);
 };
 let game,round,position,points,spoken,firstTry;
-function start(index,station=null) {
+function start(index,station=null,step=null) {
+  if(station) {
+    station=stations().find(item=>item.key===station.key && item.id===index);
+    if(!station?.open) return;
+    const cleared=clearedCount(station);
+    step=step??Math.min(cleared,trails[station.leg].size-1);
+    if(!Number.isInteger(step)||step<0||step>cleared||step>=trails[station.leg].size) return;
+    selectedKey=station.key;
+  }
   activeStop=station;
   if(!$('#home').hidden) scrollPosition=window.scrollY;
   game=index;
@@ -1116,9 +1374,11 @@ function start(index,station=null) {
   const size=station?trails[station.leg].size:Number($('#length').value);
   const pool=station?world[3].filter(id=>id!==index):ids;
   if(station) $('#name').textContent=trails[station.leg].name+' · '+games[index][1];
+  const saved=station && progress.climbs[station.key];
   round=[];
   let order=[];
-  if(index===-2) round=shuffle(progress.errors);
+  if(saved) round=saved.round;
+  else if(index===-2) round=shuffle(progress.errors);
   else for(let i=0;i<size;i++) {
     if(!order.length) order=shuffle(pool);
     const review=station && ((station.leg===1 && i%3===2) || (station.leg===2 && i%2===1));
@@ -1128,38 +1388,78 @@ function start(index,station=null) {
     for(let retry=0;retry<24 && round.some(old=>old.id===id && old.prompt===current.prompt && old.answer===current.answer);retry++) current=generate();
     round.push({...current,id});
   }
-  position=0;
-  points=0;
+  if(station && !station.passed && !saved) {
+    progress.climbs[station.key]={round,cleared:0,points:0,missed:false};
+    save();
+  }
+  position=step??0;
+  points=saved?.points??0;
   show();
   window.scrollTo(0,0);
 }
 function menu() {
-  showPage(page,true);
-  if(page==='start' && activeStop) {
-    const map=document.querySelectorAll('.leg')[activeStop.leg];
-    map.querySelectorAll('.stop')[activeStop.index].scrollIntoView({block:'center'});
+  showPage(page,page!=='start');
+}
+function markRound(id,score,length) {
+  progress.rounds++;
+  if(score===length) progress.perfect++;
+  if(id<0) return;
+  if(!progress.played.includes(id)) progress.played.push(id);
+  progress.best[id]=Math.max(progress.best[id]||0,Math.round(score*100/length));
+}
+function completeStep() {
+  const state=progress.climbs[activeStop.key];
+  if(!state || state.cleared!==position || activeStop.passed) return false;
+  state.cleared++;
+  state.missed=false;
+  state.points+=firstTry?1:0;
+  if(state.cleared===round.length) {
+    progress.trails.push(activeStop.key);
+    markRound(activeStop.leg===0?game:-1,state.points,round.length);
+    delete progress.climbs[activeStop.key];
+    activeStop.passed=true;
   }
+  return true;
+}
+function stepResult(advanced) {
+  $('#dots').children[position].classList.add('filled');
+  const actions=$('#actions');
+  const feedback=$('#feedback');
+  const finished=advanced && activeStop.passed;
+  const next=stations().find(stop=>!stop.passed);
+  if(advanced) {
+    const wonFlag=finished && activeStop.index===worlds[chapter][3].length-1;
+    const message=finished?(next?'Lektion geschafft!':'Welt geschafft!'):'Aufgabe '+(position+2)+' ist frei!';
+    feedback.innerHTML=toy(finished?4:5)+(firstTry?'Richtig! ':'Gut gemacht! ')+message;
+    if(finished) {
+      if(wonFlag) {
+        const trophy=document.createElement('div');
+        trophy.className='earnedFlag';
+        trophy.append(flags(stations()),'Gipfelfahne für „'+trails[activeStop.leg].name+'“!');
+        feedback.append(trophy);
+      }
+      const summary=document.createElement('p');
+      summary.className='summary';
+      summary.textContent=points+' von '+round.length+' Sternen'+(next?' · Neu: '+games[next.id][1]:'');
+      feedback.append(summary);
+    }
+  } else {
+    feedback.textContent='Richtig! Gut wiederholt.';
+  }
+  actions.append(button(finished?'Zum Gipfel ↑':'Zum Pfad ↑',menu,'primary'));
+  if(advanced && next) {
+    actions.append(button(finished?'Nächste Lektion':'Weiter üben',()=>start(next.id,next)));
+  }
+  if(finished && !next) actions.append(button('Meine Sammlung',()=>showPage('awards')));
 }
 function finish() {
-  progress.rounds++;
-  if(points===round.length) progress.perfect++;
-  if(activeStop && activeStop.leg>0) {
-    if(!progress.trails.includes(activeStop.key)) progress.trails.push(activeStop.key);
-  } else if(game>=0) {
-    if(!progress.played.includes(game)) progress.played.push(game);
-    progress.best[game]=Math.max(progress.best[game]||0,Math.round(points*100/round.length));
-  }
+  markRound(game,points,round.length);
   save();
   $('#question').textContent='Geschafft! Alle '+round.length+' Aufgaben gelöst.';
   $('#prompt').innerHTML=toy(4);
   spoken=$('#question').textContent+' Du hast '+points+' Sterne gesammelt.';
   $('#feedback').textContent=points+' von '+round.length+' Sternen beim ersten Versuch';
-  if(activeStop) {
-    const next=stations().find(stop=>!stop.passed);
-    if(next) $('#actions').append(button('Weiterlernen →',()=>start(next.id,next),'primary'));
-    else if(nextWorld()!==undefined) $('#actions').append(button('Nächste Welt →',()=>selectChapter(nextWorld()),'primary'));
-  }
-  if(game!==-2) $('#actions').append(button('Nochmal spielen',()=>start(game,activeStop)));
+  if(game!==-2) $('#actions').append(button('Nochmal spielen',()=>start(game),'primary'));
   if(progress.errors.length) $('#actions').append(button('Kniffliges üben',()=>start(-2)));
   $('#actions').append(button('Zurück',menu));
 }
@@ -1169,7 +1469,7 @@ function show() {
   $('#dots').replaceChildren();
   for(let i=0;i<round.length;i++) {
     const dot=document.createElement('i');
-    if(i<position) dot.className='filled';
+    if(i<(activeStop?clearedCount(activeStop):position)) dot.className='filled';
     $('#dots').append(dot);
   }
   $('#choices').replaceChildren();
@@ -1178,7 +1478,8 @@ function show() {
   $('#prompt').className='';
   $('#name').focus({preventScroll:true});
   if(!current) return finish();
-  firstTry=true;
+  const saved=activeStop && progress.climbs[activeStop.key];
+  firstTry=!(saved && position===saved.cleared && saved.missed);
   $('#question').textContent=(position+1)+' / '+round.length+' · '+current.question;
   $('#prompt').className=String(current.prompt).length>13?'long':current.style;
   if(current.style==='count') {
@@ -1210,15 +1511,44 @@ function offer(current) {
     $('#choices').append(choice);
   }
 }
+function hintFor(current) {
+  const numbers=String(current.prompt).match(/\d+/g)?.map(Number);
+  switch(current.id) {
+    case 4: return 'Zähle von links nach rechts. Eine volle Reihe hat fünf Beeren.';
+    case 6: return 'Starte bei '+numbers[0]+' und zähle '+numbers[1]+' weiter.';
+    case 7: return 'Starte bei '+numbers[0]+' und zähle '+numbers[1]+' zurück.';
+    case 8: return 'Zähle '+numbers[0]+' Mal die '+numbers[1]+' dazu.';
+    case 9: return 'Zähle in '+numbers[0]+'er-Schritten bis '+numbers[1]+'. Wie viele Schritte brauchst du?';
+    case 10: return 'Verteile '+numbers[0]+' Dinge auf '+numbers[1]+' gleich grosse Gruppen.';
+    case 11: return 'Schau auf den Abstand zwischen den ersten zwei Zahlen.';
+    case 3: return 'Sprich beide Wörter laut. Klingen die Enden gleich?';
+    case 1: return 'Sprich das Wort langsam. Was hörst du ganz am Anfang?';
+    case 2: return 'Lies die Buchstaben vor und nach der Lücke.';
+    case 24: return 'Zähle von der gezeigten Zahl einen Schritt rückwärts.';
+    case 25: return 'Zähle von der gezeigten Zahl einen Schritt vorwärts.';
+    case 26: return 'Welche Zahl liegt auf dem Zahlenstrahl am weitesten rechts?';
+    case 27: return 'Welche Zahl liegt auf dem Zahlenstrahl am weitesten links?';
+    case 28: return 'Die offene Seite zeigt zur grösseren Zahl. Sind beide gleich, nimm das Gleichheitszeichen.';
+    case 29: return 'Welche Zahl lässt sich ohne Rest in Zweiergruppen aufteilen?';
+    case 30: return 'Zähle die Zahl zu sich selbst dazu.';
+    case 31: return 'Teile die Zahl in zwei gleich grosse Gruppen.';
+    case 32: return 'Zähle von der ersten Zahl bis zur Zielzahl. Wie viele Schritte brauchst du?';
+    case 34: return 'Zähle beide Preise zusammen.';
+    case 35: return 'Ziehe die weggeflogenen Ballons von der Anfangszahl ab.';
+    default: return 'Probier es noch einmal. Du schaffst das!';
+  }
+}
 function check(current,choice,option) {
   const same=item=>item.id===current.id && item.prompt===current.prompt && item.answer===current.answer;
   if(option!==current.answer) {
     choice.className='wrong';
     choice.disabled=true;
     firstTry=false;
+    const saved=activeStop && progress.climbs[activeStop.key];
+    if(saved && position===saved.cleared) saved.missed=true;
     if(!progress.errors.some(same)) progress.errors=[current,...progress.errors].slice(0,20);
     save();
-    $('#feedback').textContent='Fast! Probier es noch einmal.';
+    $('#feedback').textContent=hintFor(current);
     return;
   }
   choice.className='right';
@@ -1230,7 +1560,15 @@ function check(current,choice,option) {
   }
   updateDay();
   progress.daily++;
+  const advanced=activeStop && completeStep();
   save();
+  if(activeStop) {
+    stepResult(advanced);
+    const action=$('#actions button');
+    action.focus({preventScroll:true});
+    action.scrollIntoView({block:'nearest'});
+    return;
+  }
   $('#feedback').innerHTML=firstTry?toy(5)+'Richtig! Ein Stern für dich.':'Richtig! Gut weitergemacht.';
   const next=button(position===round.length-1?'Ergebnis ansehen':'Weiter →',()=>{
     position++;
