@@ -1,0 +1,92 @@
+name: Lernfuchs Designwelten
+on:
+  push:
+    paths:
+      - "deploy/v2.ok"
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Geschuetzte Dateien pruefen
+        run: |
+          set -euo pipefail
+          check(){ test "$(sha256sum "$1" | cut -d' ' -f1)" = "$2" || { echo "GESCHUETZT GEAENDERT: $1"; exit 1; }; }
+          check "pip.html" "7d0fbe290df6f7aec184ea8375ad619af1fc4b3e57dd20db1507ae63f95937a2"
+          check "pip-modern.html" "adc03f40e877ec8ba1b17f78d412f050cd9f28cf8851f24aad213e0a8f3338b5"
+          check "koa-3d.png" "795d0b4a8f1563087b652511697f009f5840634156a708192f6ac9e37e718ec4"
+          check "README.md" "efc403782825eb4e42132656beb2437f9ed7a832e90d0198297b48815298a8a7"
+          check ".gitignore" "d33773fdfad42a028e53d81fd98c7dc24fa425d96d8ad2deaa70c5c9bd8e8cf4"
+          check "wanderwege.png" "232f0ec3ba0eab459bf3c2f36e2356ebf09b7a0f34980d46650b153cc8b94dd3"
+          check ".github/workflows/uptime.yml" "9e392907332f74d81b856452935cb1572c559b22830d80108e2fe0bf6a1a3ba2"
+          echo "Geschuetzte Dateien unveraendert"
+      - name: Paket laden und pruefen
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -A "Mozilla/5.0" "https://tmpfiles.org/wCAoGxjvgifn/dep-patches.b64" -o page.html
+          DL=$(grep -o 'https://tmpfiles.org/dl/[^"]*dep-patches.b64' page.html | head -1)
+          test -n "$DL"
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -A "Mozilla/5.0" "$DL" -o payload.b64
+          check(){ test "$(sha256sum "$1" | cut -d' ' -f1)" = "$2" || { echo "PAKET HASH FALSCH: $1"; exit 1; }; }
+          check payload.b64 "dc5880502bab550e5b77e733a2033b6b05912f2d44dc829bb4b76ab68b8c8e41"
+          base64 -d payload.b64 > payload.tar.br
+          node -e 'const fs=require("fs"),z=require("zlib"); fs.writeFileSync("payload.tar", z.brotliDecompressSync(fs.readFileSync("payload.tar.br")));'
+          check payload.tar "cc8f9ced86ec018f98ec4fe9c6c43c5d6bdbc8b37754263e0b286e30b1557088"
+          rm -rf payload
+          mkdir -p payload
+          tar -xf payload.tar -C payload
+          (cd payload && sha256sum -c SHA256SUMS.txt)
+          echo "Payload OK"
+      - name: Patches anwenden, pruefen und committen
+        run: |
+          set -euo pipefail
+          check(){ test "$(sha256sum "$1" | cut -d' ' -f1)" = "$2" || { echo "BASIS GEAENDERT: $1"; exit 1; }; }
+          check app.js "fffc11b19b1870590dc22084fc39ff475d6b5f18dc5cc48d653540308b290936"
+          check styles.css "4094f88ae32979fcabd0d00ccaeed580e71d1441713c158409288c7c299d9e8b"
+          check index.html "31feffdc178dcb493b10a56b4a84652843dd2890759248b89688d6a83fd2a9ba"
+          check pip-app.js "b59e9f8f6a786805ddcf35491ab221af3aa7ff94524b28467d2adacf08c01ad2"
+          check sw.js "6c2e2caa68912a24cb016968446bd09b622cacb4fd323b01a37937d4cd30e88a"
+          check security.test.cjs "625237ebab696f42256d5ad82acb255bdba7ee2573db0873cf337c2d5aea343f"
+          git apply --verbose payload/app.js.patch
+          git apply --verbose payload/pip-app.js.patch
+          git apply --verbose payload/index.html.patch
+          git apply --verbose payload/styles.css.patch
+          git apply --verbose payload/security.test.cjs.patch
+          cp payload/sw.js sw.js
+          node <<'NODEJS'
+          const fs=require("fs"), crypto=require("crypto");
+          const expect={"index.html":"e79017b68930d00c2af25226f24e0b152916eb913cd74c53bb177c3605a667c2","styles.css":"8339a53cf13b412616f2e6a2b5dc40900f549aeb2a88f8a3d90bb3a351f08e5c","app.js":"d0dfd35fa2b62d61ed19b2442b115870a9597cac09ad3da0c33239f7de9879d7","pip-app.js":"7cc2ef7528af17e949d89c2849bcff9fd998eec4f8e55b8ad04daecf50db445b","sw.js":"15042a16da69e70d882b1d7f4dcc3d1744387d454f14ccff93be239f998b50b3","security.test.cjs":"cce968967dd11c98668684b8e5a0d23f2b7f0aa8add75332dd1b93cbd2b583cc"};
+          for(const [f,h] of Object.entries(expect)){
+            const got=crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+            if(got!==h){ console.error("ZIEL HASH MISMATCH",f,got); process.exit(1); }
+            console.log("OK",f,got.slice(0,12));
+          }
+          NODEJS
+          check "pip.html" "7d0fbe290df6f7aec184ea8375ad619af1fc4b3e57dd20db1507ae63f95937a2"
+          check "pip-modern.html" "adc03f40e877ec8ba1b17f78d412f050cd9f28cf8851f24aad213e0a8f3338b5"
+          check "koa-3d.png" "795d0b4a8f1563087b652511697f009f5840634156a708192f6ac9e37e718ec4"
+          check "README.md" "efc403782825eb4e42132656beb2437f9ed7a832e90d0198297b48815298a8a7"
+          check ".gitignore" "d33773fdfad42a028e53d81fd98c7dc24fa425d96d8ad2deaa70c5c9bd8e8cf4"
+          check "wanderwege.png" "232f0ec3ba0eab459bf3c2f36e2356ebf09b7a0f34980d46650b153cc8b94dd3"
+          check ".github/workflows/uptime.yml" "9e392907332f74d81b856452935cb1572c559b22830d80108e2fe0bf6a1a3ba2"
+          echo "Geschuetzte Dateien auch danach unveraendert"
+          rm -rf payload payload.tar payload.tar.br payload.b64
+          git config user.name "Lernfuchs"
+          git config user.email "lernfuchs@users.noreply.github.com"
+          git rm -r -q deploy .github/workflows/deploy-v2.yml
+          if [ -d parts ]; then git rm -r -q parts; fi
+          git add index.html styles.css app.js pip-app.js sw.js security.test.cjs
+          git status --short | head -20
+          git commit -q -m "Lernfuchs: 9 Designwelten mit bewegten Szenen und uebersichtlichere Oberflaeche, Cache v4.2.0"
+          for i in 1 2 3 4; do
+            if git push origin HEAD:main; then echo "Push erfolgreich"; exit 0; fi
+            echo "Erneuter Versuch $i ..."
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; }
+            sleep 3
+          done
+          echo "Push fehlgeschlagen"; exit 1
