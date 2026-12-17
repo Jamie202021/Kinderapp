@@ -1,235 +1,653 @@
-// Benötigt Node.js und Playwright. Ausführen mit node --test security.test.cjs
-const {test, before, after} = require('node:test');
+// Lernfuchs – Schutztests (weitergeführt aus security.test.cjs von Luis)
+// Benötigt Node.js und Playwright. Ausführen mit: node --test security.test.cjs
+const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const {readFileSync} = require('node:fs');
-const {join} = require('node:path');
-const {pathToFileURL} = require('node:url');
-const {createHash} = require('node:crypto');
-const {chromium} = require('playwright');
+const { readFileSync, existsSync } = require('node:fs');
+const { join, extname, normalize } = require('node:path');
+const { createHash } = require('node:crypto');
+const http = require('node:http');
+const { chromium } = require('playwright');
 
-const file = join(__dirname, 'index.html');
-const url = pathToFileURL(file).href;
-const storageKey = 'lernfuchs-classic-v1';
+const root = __dirname;
+const APP_KEY = 'lernwelt-v2';
+const CHILD_PREFIX = 'lernwelt-v2:child:';
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.cjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.png': 'image/png',
+  '.json': 'application/json; charset=utf-8'
+};
+const now = new Date();
+const Y = now.getFullYear();
+const birthForAge = age => (Y - age) + '-01-01';
+
+let server;
+let base;
 let browser;
 
 before(async () => {
-  browser = await chromium.launch(process.platform === 'win32' ? {channel:'msedge'} : {});
+  server = http.createServer((req, res) => {
+    let pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
+    if (pathname === '/') pathname = '/index.html';
+    const file = normalize(join(root, pathname));
+    if (!file.startsWith(root) || !existsSync(file)) {
+      res.writeHead(404, { 'content-type': 'text/plain' });
+      res.end('not found');
+      return;
+    }
+    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(readFileSync(file));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  base = 'http://127.0.0.1:' + server.address().port + '/';
+  browser = await chromium.launch(process.platform === 'win32' ? { channel: 'msedge' } : {});
 });
-after(async () => { await browser?.close(); });
 
-test('Browserregeln erlauben nur die vorgesehenen Skripte, Stile und lokalen Bilder', () => {
-  const html = readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
+after(async () => {
+  if (browser) await browser.close();
+  await new Promise(resolve => server.close(resolve));
+});
+
+/* ================= STATISCHE PRÜFUNGEN ================= */
+
+test('Browserregeln erlauben nur eigene Skripte, Stile und lokale Bilder', () => {
+  const html = readFileSync(join(root, 'index.html'), 'utf8').replace(/\r\n?/g, '\n');
   const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   const directives = policy.split(';').map(part => part.trim());
-  for (const name of ['default-src','base-uri','form-action','object-src','connect-src']) {
-    assert.ok(directives.includes(name+" 'none'"), name);
+  for (const name of ['default-src', 'object-src']) {
+    assert.ok(directives.includes(name + " 'none'"), name + " 'none'");
   }
-  assert.ok(directives.includes("img-src 'self'"));
-  assert.ok(directives.includes("media-src blob:"));
-  for (const tag of ['script','style']) {
-    const body = html.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
-    const hash = createHash('sha256').update(body).digest('base64');
-    const rule = directives.find(item => item.startsWith(tag+'-src '));
-    assert.equal(rule, tag+"-src 'sha256-"+hash+"'");
+  for (const name of ['base-uri', 'form-action', 'connect-src', 'font-src', 'manifest-src', 'worker-src']) {
+    assert.ok(directives.includes(name + " 'self'"), name + " 'self'");
+  }
+  const img = directives.find(item => item.startsWith('img-src '));
+  assert.ok(img.includes("'self'") && img.includes('data:'), 'img-src erlaubt lokal und data:');
+  const style = directives.find(item => item.startsWith('style-src '));
+  assert.ok(style.includes("'self'"), 'style-src self');
+
+  const inline = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(inline, 'Inline-Skript für das frühe Design');
+  const hash = createHash('sha256').update(inline[1], 'utf8').digest('base64');
+  assert.equal(html.split('<script>').length - 1, 1, 'genau ein Inline-Skript');
+  const scriptSrc = directives.find(item => item.startsWith('script-src '));
+  assert.equal(scriptSrc, "script-src 'self' 'sha256-" + hash + "'");
+  assert.ok(!/\son[a-z]+\s*=/i.test(html), 'keine Inline-Event-Handler');
+  assert.ok(!/<script[^>]+src="https?:/i.test(html), 'keine externen Skripte');
+  assert.ok(!/<link[^>]+href="https?:/i.test(html), 'keine externen Styles oder Schriften');
+});
+
+test('Keine externen Ressourcen und alle lokalen Dateien vorhanden', () => {
+  const files = ['index.html', 'styles.css', 'app.js', 'games.js', 'data.js', 'sw.js', 'manifest.webmanifest'];
+  for (const name of files) {
+    const text = readFileSync(join(root, name), 'utf8');
+    const urls = (text.match(/https?:\/\/[^\s"'<>)]+/g) || []).filter(url => !/^https?:\/\/www\.w3\.org\//.test(url));
+    assert.deepEqual(urls, [], name + ' enthält keine externen URLs');
+  }
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const localRefs = ['styles.css', 'data.js', 'games.js', 'app.js', 'manifest.webmanifest', 'icons/icon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+  for (const ref of localRefs) {
+    assert.ok(html.includes(ref), 'index.html verweist auf ' + ref);
+    assert.ok(existsSync(join(root, ref)), ref + ' existiert');
+  }
+  const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  for (const icon of manifest.icons) {
+    const iconPath = icon.src.replace(/^\.\//, '');
+    assert.ok(existsSync(join(root, iconPath)), iconPath + ' existiert');
+  }
+  const sw = readFileSync(join(root, 'sw.js'), 'utf8');
+  for (const ref of files.concat(['icons/icon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'])) {
+    assert.ok(sw.includes('"./' + ref + '"'), 'Service Worker lädt ' + ref + ' vor');
   }
 });
 
-async function openApp(t, saved) {
+test('PWA-Manifest ist vollständig und installierbar', () => {
+  const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.name, 'Lernfuchs – Lernwelt');
+  assert.equal(manifest.short_name, 'Lernfuchs');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.lang, 'de-CH');
+  assert.ok(manifest.start_url === './' || manifest.start_url === './index.html');
+  assert.equal(manifest.scope, './');
+  assert.ok(/^#[0-9a-f]{6}$/i.test(manifest.theme_color));
+  assert.ok(/^#[0-9a-f]{6}$/i.test(manifest.background_color));
+  const sizes = manifest.icons.map(icon => icon.sizes);
+  for (const needed of ['32x32', '180x180', '192x192', '512x512']) {
+    assert.ok(sizes.includes(needed), 'Icon ' + needed);
+  }
+  assert.ok(manifest.icons.some(icon => icon.purpose === 'maskable' && icon.sizes === '512x512'), 'mindestens ein maskable Icon');
+  const sw = readFileSync(join(root, 'sw.js'), 'utf8');
+  assert.match(sw, /const CACHE_VERSION = "lernfuchs-v\d+\.\d+\.\d+"/);
+  assert.ok(sw.includes('caches.keys()') && sw.includes('caches.delete('), 'alte Caches werden gelöscht');
+  assert.ok(sw.includes('self.skipWaiting()') && sw.includes('self.clients.claim()'));
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.ok(html.includes('name="theme-color"') && html.includes('name="apple-touch-icon"') && html.includes('rel="manifest"'));
+  assert.ok(html.includes('apple-mobile-web-app-capable'));
+  assert.ok(html.includes('name="viewport"') && html.includes('viewport-fit=cover'));
+});
+
+/* ================= BROWSER-HILFEN ================= */
+
+async function openApp(t, opts = {}) {
   const context = await browser.newContext();
   t.after(() => context.close());
-  const page = await context.newPage();
-  page.setDefaultTimeout(5000);
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => {
-    if (message.type()==='error') errors.push(message.text());
-  });
-  const requests = [];
-  page.on('request', request => requests.push(request.url()));
-  await page.goto(url);
-  if (saved!==undefined) {
-    await page.evaluate(([key,value]) => localStorage.setItem(key,value), [storageKey,saved]);
-    await page.reload();
+  for (const [key, value] of Object.entries(opts.storage || {})) {
+    await context.addInitScript(([k, v]) => {
+      try { localStorage.setItem(k, v); } catch (e) { /* ignore */ }
+    }, [key, value]);
   }
-  assert.equal(await page.locator('.world').count(),12);
-  t.after(() => {
-    assert.deepEqual(errors,[]);
-    const allowed = [url,new URL('koa-3d.png',url).href];
-    assert.ok(requests.every(request => allowed.includes(request)));
-  });
-  return page;
+  const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  const errors = [];
+  const requests = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('request', request => requests.push(request.url()));
+  await page.goto(base + 'index.html', { waitUntil: 'load' });
+  await page.waitForSelector('#profileView:not([hidden])');
+  if (!opts.ownAssertions) {
+    t.after(() => {
+      assert.deepEqual(errors, [], 'keine Fehler in der Konsole');
+      assert.deepEqual(requests.filter(url => !url.startsWith(base)), [], 'keine externen Anfragen');
+    });
+  }
+  return { page, context, errors, requests };
 }
 
-test('Alte Fortschritte bleiben erhalten, unvollständige Felder erhalten Standardwerte', async t => {
-  const page = await openApp(t, JSON.stringify({
-    stars:7, played:[0], likes:[0,0,999], best:{0:90,1:120}, chapter:99, errors:[null]
-  }));
-  const data = await page.evaluate(key => JSON.parse(localStorage.getItem(key)),storageKey);
-  assert.equal(data.stars,7);
-  assert.deepEqual(data.likes,[0]);
-  assert.deepEqual(data.best,{0:90});
-  assert.equal(data.chapter,0);
-  assert.deepEqual(data.trails,['0-0']);
-  assert.deepEqual(data.errors,[]);
+async function adminLogin(page) {
+  await page.waitForSelector('#adminLoginForm');
+  await page.fill('#adminUser', 'admin');
+  await page.fill('#adminPin', '1234');
+  await page.click('#adminLoginForm button[type=submit]');
+  await page.waitForSelector('#adminPanel:not([hidden])');
+}
+
+async function openAdminFromProfile(page) {
+  if (await page.locator('#firstChildBtn').count()) await page.click('#firstChildBtn');
+  else await page.click('#pickAdminBtn');
+  await page.waitForSelector('#adminGate:not([hidden]), #adminPanel:not([hidden])');
+  if (await page.locator('#adminLoginForm').count()) await adminLogin(page);
+}
+
+async function addChild(page, name, age) {
+  if (!(await page.locator('#adminPanel:not([hidden])').count())) await openAdminFromProfile(page);
+  if (!(await page.locator('#childForm').count())) {
+    await page.click('#newChildBtn');
+    await page.waitForSelector('#childForm');
+  }
+  await page.fill('#childName', name);
+  await page.fill('#childBirth', birthForAge(age));
+  await page.click('#childSaveBtn');
+  await page.waitForSelector('#childForm', { state: 'detached' });
+}
+
+async function backToProfile(page) {
+  if (await page.locator('#adminView:not([hidden])').count()) await page.click('#adminBackBtn');
+  else if (await page.locator('#playView:not([hidden])').count()) { await page.click('#backBtn'); await page.click('#profileBtn'); }
+  else if (await page.locator('#homeView:not([hidden])').count()) await page.click('#profileBtn');
+  await page.waitForSelector('#profileView:not([hidden])');
+}
+
+async function enterChild(page, name) {
+  if (!(await page.locator('#profileView:not([hidden])').count())) await backToProfile(page);
+  await page.locator('.profile-card', { hasText: name }).click();
+  await page.waitForTimeout(350);
+}
+
+async function readState(page, name) {
+  return page.evaluate(([appKey, prefix, childName]) => {
+    const app = JSON.parse(localStorage.getItem(appKey));
+    const child = app.children.find(c => c.name === childName);
+    const raw = child ? localStorage.getItem(prefix + child.id) : null;
+    return { app, child, state: raw ? JSON.parse(raw) : null, raw };
+  }, [APP_KEY, CHILD_PREFIX, name]);
+}
+
+async function currentAnswer(page, name) {
+  const info = await readState(page, name);
+  const resume = info.state.resume;
+  assert.ok(resume && Array.isArray(resume.tasks), 'Runde hat einen Resume-Stand');
+  return String(resume.tasks[resume.index].answer);
+}
+
+async function clickOption(page, value, wrong) {
+  const idx = await page.evaluate(([val, wantWrong]) => {
+    const els = [...document.querySelectorAll('.option')];
+    const right = els.findIndex(el => el.getAttribute('aria-label') === val || el.textContent.trim() === val);
+    if (wantWrong) return els.findIndex((el, i) => i !== right);
+    return right;
+  }, [String(value), !!wrong]);
+  assert.ok(idx >= 0, 'Antwortoption gefunden: ' + value);
+  await page.locator('.option[data-opt="' + idx + '"]').click();
+  await page.waitForTimeout(70);
+}
+
+/* ================= TESTS ================= */
+
+test('Start zeigt die Profilauswahl, lädt offline-fähig und bleibt fehlerfrei', async t => {
+  const { page, context, requests } = await openApp(t);
+  assert.match(await page.title(), /Lernfuchs/);
+  assert.equal(await page.locator('#profileView').isVisible(), true);
+  assert.equal(await page.locator('#firstChildBtn').count(), 1);
+  assert.equal(await page.locator('#storageNotice').isVisible(), false);
+  assert.equal(await page.locator('#foxCompanion').isVisible(), true);
+
+  // Service Worker aktiv, Cache versioniert und vollständig
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  for (let i = 0; i < 30; i += 1) {
+    const keys = await page.evaluate(() => caches.keys());
+    if (keys.length) break;
+    await page.waitForTimeout(100);
+  }
+  const swInfo = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const cache = keys.length ? await caches.open(keys[0]) : null;
+    const urls = cache ? (await cache.keys()).map(r => new URL(r.url).pathname) : [];
+    const reg = await navigator.serviceWorker.getRegistration();
+    return { keys, urls, active: !!(reg && reg.active) };
+  });
+  assert.equal(swInfo.keys.length, 1);
+  assert.match(swInfo.keys[0], /^lernfuchs-v\d+\.\d+\.\d+$/);
+  assert.equal(swInfo.active, true);
+  assert.ok(swInfo.urls.includes('/index.html') && swInfo.urls.includes('/app.js') && swInfo.urls.includes('/manifest.webmanifest'));
+  assert.ok(swInfo.urls.some(url => url.endsWith('/icons/icon-maskable-512.png')));
+  for (let i = 0; i < 30; i += 1) {
+    if (await page.evaluate(() => !!navigator.serviceWorker.controller)) break;
+    await page.waitForTimeout(100);
+  }
+  assert.equal(await page.evaluate(() => !!navigator.serviceWorker.controller), true);
+
+  // Manifest und Icons sind abrufbar
+  const manifest = await page.evaluate(async () => {
+    const res = await fetch('manifest.webmanifest');
+    return { status: res.status, json: await res.json() };
+  });
+  assert.equal(manifest.status, 200);
+  assert.equal(manifest.json.display, 'standalone');
+  for (const icon of manifest.json.icons) {
+    const status = await page.evaluate(async src => (await fetch(src)).status, icon.src);
+    assert.equal(status, 200, icon.src);
+  }
+
+  // Offline-Neustart liefert die App aus dem Cache
+  const errorMark = errors.length;
+  await context.setOffline(true);
+  try {
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('#profileView:not([hidden])');
+    assert.match(await page.title(), /Lernfuchs/);
+    assert.equal(await page.locator('#firstChildBtn').count(), 1);
+  } finally {
+    await context.setOffline(false);
+  }
+  // Offline darf der Browser fehlgeschlagene Netzanfragen (z. B. Manifest) melden; echte Skriptfehler nicht.
+  const offlineNoise = errors.splice(errorMark).filter(message => !/ERR_INTERNET_DISCONNECTED|Failed to load resource|Manifest fetch/i.test(message));
+  errors.push(...offlineNoise);
+  assert.ok(requests.every(url => url.startsWith(base)));
+});
+
+test('Alte Lernfuchs-Fortschritte werden in ein Kinderprofil übernommen', async t => {
+  const legacy = {
+    stars: 7,
+    theme: 'weltraum',
+    sound: false,
+    stickers: ['bilder', 'gibt-es-nicht'],
+    played: { bilder: { runs: 2, best: 3, last: 5 } },
+    favorites: ['bilder', 'unbekannt'],
+    daily: { date: now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), count: 4 }
+  };
+  const { page } = await openApp(t, { storage: { 'lernwelt-v1': JSON.stringify(legacy) } });
+  const card = await page.locator('.profile-card').innerText();
+  assert.ok(card.includes('Mein Kind'));
+  assert.ok(card.includes('⭐ 7'));
+  const info = await readState(page, 'Mein Kind');
+  assert.equal(info.child.avatar, '🦊');
+  assert.equal(info.state.stars, 7);
+  assert.equal(info.state.theme, 'weltraum');
+  assert.equal(info.state.sound, false);
+  assert.deepEqual(info.state.stickers, ['bilder']);
+  assert.deepEqual(info.state.favorites, ['bilder']);
+  assert.equal(info.state.played.bilder.runs, 2);
 });
 
 test('Nicht lesbare Spielstände werden beim Start nicht überschrieben', async t => {
-  const saved = '{"stars":';
-  const page = await openApp(t,saved);
-  assert.ok(await page.locator('#storageNotice').isVisible());
-  assert.equal(await page.evaluate(key => localStorage.getItem(key),storageKey),saved);
+  const saved = '{"children":';
+  const { page } = await openApp(t, { storage: { [APP_KEY]: saved } });
+  assert.equal(await page.locator('#storageNotice').isVisible(), true);
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), APP_KEY), saved);
+  assert.equal(await page.locator('.profile-card').count(), 0);
+  await page.waitForTimeout(900);
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), APP_KEY), saved);
 });
 
-test('Eine unvollständige Runde wird ohne Verlust fertiger Schritte neu begonnen', async t => {
-  const page = await openApp(t,JSON.stringify({
-    climbs:{'0-0':{cleared:1,points:8,attempt:{round:[],pending:[]}}}
-  }));
-  await page.locator('.world').first().click();
-  assert.equal(await page.locator('.stone.passed').count(),1);
-  assert.equal(await page.locator('.stone.locked:disabled').count(),23);
-  await page.click('.go');
-  assert.match(await page.innerText('#score'),/^0 \/ 10/);
+test('Kinder anlegen: Standard-PIN erklärt, falsche PIN abgelehnt, Alter passt Spiele an', async t => {
+  const { page } = await openApp(t);
+  await page.click('#firstChildBtn');
+  await page.waitForSelector('#adminLoginForm');
+  // Hinweis auf Standard-PIN ist sichtbar, bevor man angemeldet ist
+  const hint = await page.locator('.admin-hint').innerText();
+  assert.match(hint, /admin/);
+  assert.match(hint, /1234/);
+  // Falsche PIN wird abgelehnt
+  await page.fill('#adminUser', 'admin');
+  await page.fill('#adminPin', '0000');
+  await page.click('#adminLoginForm button[type=submit]');
+  await page.waitForTimeout(120);
+  assert.equal(await page.locator('#adminError').isVisible(), true);
+  assert.equal(await page.locator('#adminPanel').isVisible(), false);
+  await page.fill('#adminUser', 'admin');
+  await page.fill('#adminPin', '1234');
+  await page.click('#adminLoginForm button[type=submit]');
+  await page.waitForSelector('#adminPanel:not([hidden])');
+
+  await addChild(page, 'Lina', 5);
+  await addChild(page, 'Noah', 9);
+  await addChild(page, 'Mia', 4);
+  const list = await page.locator('#adminContent').innerText();
+  assert.match(list, /Schlauer Fuchs \(5–6 Jahre\)/);
+  assert.match(list, /Lernprofi \(9\+ Jahre\)/);
+  assert.match(list, /Kleiner Fuchs \(3–4 Jahre\)/);
+
+  await backToProfile(page);
+  const cards = await page.locator('.profile-card').allInnerTexts();
+  assert.equal(cards.length, 3);
+  assert.ok(cards.some(text => text.includes('Lina') && text.includes('5 Jahre') && text.includes('Schlauer Fuchs')));
+  assert.ok(cards.some(text => text.includes('Noah') && text.includes('9 Jahre') && text.includes('Lernprofi')));
+  assert.ok(cards.some(text => text.includes('Mia') && text.includes('4 Jahre') && text.includes('Kleiner Fuchs')));
+
+  const expected = await page.evaluate(() => {
+    const games = window.LERN_APP.GAMES;
+    return {
+      total: games.length,
+      mini: games.filter(g => g.minAge <= 5).length,
+      schlau: games.filter(g => g.minAge <= 6).length,
+      gross: games.filter(g => g.minAge <= 8).length
+    };
+  });
+  assert.equal(expected.total, 83);
+
+  // Lina (5): gefilterte Spiele, 3 Antwortoptionen
+  await enterChild(page, 'Lina');
+  await page.waitForSelector('#homeView:not([hidden])');
+  assert.match(await page.locator('#heroAge').innerText(), /Schlauer Fuchs \(5–6 Jahre\)/);
+  assert.equal(await page.locator('.game-card').count(), expected.schlau);
+  await page.locator('.game-main[data-play="bilder"]').click();
+  await page.waitForSelector('.quiz-question');
+  assert.equal(await page.locator('.option').count(), 3);
+  await page.click('#backBtn');
+
+  // Mia (4): weniger Spiele, nur 2 Antwortoptionen
+  await enterChild(page, 'Mia');
+  await page.waitForSelector('#homeView:not([hidden])');
+  assert.match(await page.locator('#heroAge').innerText(), /Kleiner Fuchs \(3–4 Jahre\)/);
+  assert.equal(await page.locator('.game-card').count(), expected.mini);
+  await page.locator('.game-main[data-play="bilder"]').click();
+  await page.waitForSelector('.quiz-question');
+  assert.equal(await page.locator('.option').count(), 2);
+  await page.click('#backBtn');
+
+  // Noah (9): alle Spiele, eigener leerer Fortschritt
+  await enterChild(page, 'Noah');
+  await page.waitForSelector('#homeView:not([hidden])');
+  assert.match(await page.locator('#heroAge').innerText(), /Lernprofi \(9\+ Jahre\)/);
+  assert.equal(await page.locator('.game-card').count(), expected.gross);
+  assert.equal((await page.locator('#starCount').innerText()).trim(), '0');
+  const noah = await readState(page, 'Noah');
+  assert.equal(noah.state.stars, 0);
+  assert.equal(noah.state.mistakes.length, 0);
 });
 
-test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen', async t => {
-  const page = await openApp(t);
-  await page.locator('.world').first().click();
-  assert.equal(await page.locator('.stone.locked:disabled').count(),24);
-  await page.click('.go');
-  async function answer(correct) {
-    const expected = await page.evaluate(() => String(round[position].answer));
-    const options = page.locator('#choices button');
-    const labels = await options.allTextContents();
-    await options.nth(labels.findIndex(label => (label===expected)===correct)).click();
+test('Aufgabe lösen, falsche Antwort, Sterne, Fehler wiederholen, Resume und Fortschritt nach Reload', async t => {
+  const { page } = await openApp(t);
+  await openAdminFromProfile(page);
+  await addChild(page, 'Lina', 5);
+  await backToProfile(page);
+  await enterChild(page, 'Lina');
+  await page.waitForSelector('#homeView:not([hidden])');
+
+  // Runde starten: Aufgabe 1 absichtlich falsch, danach richtig; Rest richtig
+  await page.locator('.game-main[data-play="bilder"]').click();
+  await page.waitForSelector('.quiz-question');
+  const firstAnswer = await currentAnswer(page, 'Lina');
+  await clickOption(page, firstAnswer, true);
+  assert.match(await page.locator('#feedback').getAttribute('class'), /bad/);
+  let mid = await readState(page, 'Lina');
+  assert.equal(mid.state.mistakes.length, 1, 'falsche Antwort landet im Übungsbereich');
+  await clickOption(page, firstAnswer, false);
+  assert.match(await page.locator('#feedback').getAttribute('class'), /good/);
+  await page.click('#nextBtn');
+  for (let i = 1; i < 5; i += 1) {
+    const answer = await currentAnswer(page, 'Lina');
+    await clickOption(page, answer, false);
+    await page.waitForSelector('#nextBtn');
+    await page.click('#nextBtn');
+    await page.waitForTimeout(120);
   }
-  for (let i=0; i<10; i++) {
-    await answer(i<7);
-    await page.click('#actions .primary');
-  }
-  const missed = await page.innerText('#prompt');
-  await page.reload();
-  await page.click('.resume');
-  assert.ok(await page.locator('#play').isHidden());
-  await page.click('.go');
-  assert.equal(await page.innerText('#prompt'),missed);
-  assert.match(await page.innerText('#score'),/^7 \/ 10/);
-  await answer(true);
-  await page.click('#actions .primary');
-  assert.equal(await page.locator('.stone.passed').count(),1);
-  await page.click('.go');
-  for (let i=0; i<8; i++) {
-    await answer(true);
-    await page.click('#actions .primary');
-  }
-  await page.click('#back');
-  assert.equal(await page.locator('.stone.passed').count(),1);
-  await page.click('.go');
-  for (let i=0; i<2; i++) {
-    await answer(false);
-    await page.click('#actions .primary');
-  }
-  assert.equal(await page.locator('.stone.passed').count(),2);
-  await page.locator('.stone.passed').first().click();
-  for(let i=0;i<10;i++){
-    await answer(true);
-    await page.click('#actions .primary');
-  }
-  await page.click('[data-page=arcade]');
-  assert.equal(await page.innerText('.arcade .coinCount'),'8');
+  await page.waitForSelector('.result');
+  assert.match(await page.locator('.result-text').innerText(), /4 von 5/);
+  let after = await readState(page, 'Lina');
+  assert.equal(after.state.stars, 4);
+  assert.equal(after.state.mistakes.length, 1);
+  assert.equal(after.state.played.bilder.runs, 1);
+  assert.deepEqual(after.state.stickers, ['bilder']);
+  assert.equal(after.state.resume, null);
+
+  // Zurück zu Home: Fehler wiederholen ist sichtbar
+  await page.click('[data-action="home"]');
+  await page.waitForSelector('#homeView:not([hidden])');
+  assert.equal(await page.locator('#reviewBtn').isVisible(), true);
+  assert.match(await page.locator('#reviewBtn').innerText(), /1/);
+
+  // Fortschritt übersteht das Neuladen
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#profileView:not([hidden])');
+  await enterChild(page, 'Lina');
+  await page.waitForSelector('#homeView:not([hidden])');
+  assert.equal((await page.locator('#starCount').innerText()).trim(), '4');
+  assert.equal(await page.locator('#reviewBtn').isVisible(), true);
+
+  // Fehler gezielt wiederholen: richtig gelöst → Fehler verschwindet
+  await page.click('#reviewBtn');
+  await page.waitForSelector('.quiz-question');
+  const mistakeAnswer = await page.evaluate(([appKey, prefix]) => {
+    const app = JSON.parse(localStorage.getItem(appKey));
+    const child = app.children.find(c => c.name === 'Lina');
+    const st = JSON.parse(localStorage.getItem(prefix + child.id));
+    return String(st.mistakes[0].task.answer);
+  }, [APP_KEY, CHILD_PREFIX]);
+  await clickOption(page, mistakeAnswer, false);
+  await page.waitForSelector('#nextBtn');
+  await page.click('#nextBtn');
+  await page.waitForSelector('.result');
+  assert.match(await page.locator('.result h2').innerText(), /geübt/);
+  await page.click('[data-action="home"]');
+  await page.waitForSelector('#homeView:not([hidden])');
+  after = await readState(page, 'Lina');
+  assert.equal(after.state.mistakes.length, 0);
+  assert.equal(await page.locator('#reviewBtn').isVisible(), false);
+
+  // Mitten in einer Runde aufhören → beim nächsten Öffnen geht es dort weiter
+  await page.locator('.game-main[data-play="bilder"]').click();
+  await page.waitForSelector('.quiz-question');
+  const a1 = await currentAnswer(page, 'Lina');
+  await clickOption(page, a1, false);
+  await page.waitForSelector('#nextBtn');
+  await page.click('#nextBtn');
+  await page.waitForTimeout(150);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#profileView:not([hidden])');
+  await enterChild(page, 'Lina');
+  await page.waitForSelector('#playView:not([hidden])');
+  assert.equal(await page.locator('#playTitle').innerText(), 'Bilder lesen');
+  assert.match(await page.locator('#toast').innerText(), /Willkommen zurück/);
+  // Zurück-Knopf bricht die Runde ab und löscht den Resume-Stand
+  await page.click('#backBtn');
+  await page.waitForSelector('#homeView:not([hidden])');
+  const aborted = await readState(page, 'Lina');
+  assert.equal(aborted.state.resume, null);
 });
 
-test('Der klassische Pfad übernimmt Fortschritt und erhält den neueren Spielstand', async t=>{
-  const page=await openApp(t);
-  const original=JSON.stringify({stars:25,coins:12,climbs:{'0-0':{cleared:7,points:62}}});
-  await page.evaluate(([key,data])=>{
-    localStorage.removeItem(key);
-    localStorage.setItem('lernfuchs-v1',data);
-  },[storageKey,original]);
-  await page.reload();
-  assert.equal(await page.innerText('#stars'),'25');
-  await page.locator('.world').first().click();
-  assert.equal(await page.locator('.stone').count(),25);
-  assert.equal(await page.locator('.stone.passed').count(),7);
-  assert.equal(await page.locator('.ready').count(),1);
-  assert.equal(await page.evaluate(()=>localStorage.getItem('lernfuchs-v1')),original);
+test('Gipfelfahnen: 10 Aufgaben mit 8 richtigen hissen die erste Fahne', async t => {
+  const childId = 'ktestfahne';
+  const app = {
+    version: 2,
+    children: [{ id: childId, name: 'Fina', birthdate: birthForAge(6), avatar: '🦊', createdAt: 1 }],
+    activeChildId: '',
+    lastTheme: 'fuchs',
+    admin: { username: 'admin', pin: '1234', speech: true, lockedThemes: [] }
+  };
+  const childState = {
+    version: 2,
+    stars: 2,
+    catStats: { sprache: { answered: 10, correct: 8 } },
+    totals: { answered: 10, correct: 8 }
+  };
+  const { page } = await openApp(t, {
+    storage: {
+      [APP_KEY]: JSON.stringify(app),
+      [CHILD_PREFIX + childId]: JSON.stringify(childState)
+    }
+  });
+  await enterChild(page, 'Fina');
+  await page.waitForSelector('#homeView:not([hidden])');
+  assert.equal((await page.locator('#summitCount').innerText()).trim(), '1 von 21 Gipfelfahnen');
+  assert.equal(await page.locator('.summit-flag.won').count(), 1);
+  const card = page.locator('[data-summit-cat="sprache"]');
+  assert.equal(await card.locator('.summit-flag.won').count(), 1);
+  assert.match(await card.getAttribute('aria-label'), /1 von 3 Gipfelfahnen/);
+  assert.match(await card.innerText(), /Noch 20 Aufgaben bis Fahne 2/);
 });
 
-test('Nur die ausgewählte Welt zeigt den abwärts laufenden Pfad im Dokument', async t=>{
-  const page=await openApp(t);
-  assert.equal(await page.locator('.pathFlow').count(),0);
-  for(const width of [320,375,1024]){
-    await page.setViewportSize({width,height:680});
-    await page.locator('.world').first().click();
-    const positions=await page.locator('.stone').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
-    assert.ok(positions.every((y,i)=>!i||y>positions[i-1]));
-    await page.evaluate(()=>window.scrollBy(0,320));
-    assert.equal(await page.evaluate(()=>window.scrollY),320);
-    assert.equal(Math.round(positions[0]-(await page.locator('.ready').boundingBox()).y),320);
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await page.click('.worldMenu');
+test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, PIN ändern', async t => {
+  const { page } = await openApp(t);
+  await openAdminFromProfile(page);
+  await addChild(page, 'Lina', 5);
+  await addChild(page, 'Noah', 9);
+  await backToProfile(page);
+
+  // Lina spielt eine Runde Bilder lesen
+  await enterChild(page, 'Lina');
+  await page.waitForSelector('#homeView:not([hidden])');
+  await page.locator('.game-main[data-play="bilder"]').click();
+  await page.waitForSelector('.quiz-question');
+  for (let i = 0; i < 5; i += 1) {
+    const answer = await currentAnswer(page, 'Lina');
+    await clickOption(page, answer, false);
+    await page.waitForSelector('#nextBtn');
+    await page.click('#nextBtn');
+    await page.waitForTimeout(110);
   }
+  await page.waitForSelector('.result');
+  await page.click('[data-action="home"]');
+  await page.waitForSelector('#homeView:not([hidden])');
+
+  // Admin: Fortschritt pro Kind
+  await page.click('#profileBtn');
+  await page.waitForSelector('#profileView:not([hidden])');
+  await page.click('#pickAdminBtn');
+  await adminLogin(page);
+  await page.click('[data-admin-tab="fortschritt"]');
+  await page.locator('[data-progress-child]', { hasText: 'Lina' }).click();
+  await page.waitForTimeout(120);
+  const linaStats = await page.locator('.admin-stats').innerText();
+  assert.match(linaStats, /5\s+Sterne/);
+  assert.match(linaStats, /1\/83\s+Gespielte Spiele/);
+  assert.match(await page.locator('.admin-row.done').innerText(), /Bilder lesen/);
+  await page.locator('[data-progress-child]', { hasText: 'Noah' }).click();
+  await page.waitForTimeout(120);
+  const noahStats = await page.locator('.admin-stats').innerText();
+  assert.match(noahStats, /0\s+Sterne/);
+
+  // Einstellungen: Design sperren, Vorlesen aus, PIN ändern
+  await page.click('[data-admin-tab="einstellungen"]');
+  await page.click('[data-toggle-theme="weltraum"]');
+  await page.waitForTimeout(100);
+  assert.match(await page.locator('[data-toggle-theme="weltraum"]').innerText(), /Gesperrt/);
+  await page.uncheck('#setSpeech');
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#setSpeech').isChecked(), false);
+
+  await page.fill('#credPinCur', '9999');
+  await page.fill('#credPinNew', '5678');
+  await page.fill('#credPinRep', '5678');
+  await page.click('#credsForm button[type=submit]');
+  await page.waitForTimeout(100);
+  assert.match(await page.locator('#credsMsg').innerText(), /aktuelle PIN/);
+  await page.fill('#credPinCur', '1234');
+  await page.fill('#credPinNew', '5678');
+  await page.fill('#credPinRep', '5678');
+  await page.click('#credsForm button[type=submit]');
+  await page.waitForTimeout(150);
+
+  await page.click('#adminLogoutBtn');
+  await page.waitForSelector('#adminLoginForm');
+  assert.doesNotMatch(await page.locator('.admin-hint').innerText(), /1234/);
+  await page.fill('#adminUser', 'admin');
+  await page.fill('#adminPin', '1234');
+  await page.click('#adminLoginForm button[type=submit]');
+  await page.waitForTimeout(120);
+  assert.equal(await page.locator('#adminError').isVisible(), true);
+  await page.fill('#adminUser', 'admin');
+  await page.fill('#adminPin', '5678');
+  await page.click('#adminLoginForm button[type=submit]');
+  await page.waitForSelector('#adminPanel:not([hidden])');
+  await page.click('#adminBackBtn');
+  await page.waitForSelector('#profileView:not([hidden])');
+
+  // Kind merkt die Einstellungen: gesperrtes Design fehlt, Lernfuchs bleibt stumm
+  await enterChild(page, 'Lina');
+  await page.waitForSelector('#homeView:not([hidden])');
+  await page.click('#themeBtn');
+  await page.waitForSelector('#themeModal[open]');
+  assert.equal(await page.locator('[data-theme-pick="weltraum"]').count(), 0);
+  assert.equal(await page.locator('[data-theme-pick]').count(), 8);
+  await page.click('#themeModal [data-close]');
+  await page.waitForTimeout(150);
+  await page.click('#foxBtn');
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#foxBubble').isVisible(), true);
+  assert.equal(await page.locator('#foxSpeakBtn').evaluate(el => getComputedStyle(el).display), 'none');
+  assert.equal(await page.locator('#readBtn').isHidden(), true);
 });
 
-test('Spiele kosten eine Münze erst beim Start, Pausen sind kostenlos',async t=>{
-  const page=await openApp(t);
-  await page.click('[data-page=arcade]');
-  const cards=page.locator('.shelves button');
-  assert.equal(await cards.count(),4);
-  await cards.first().click();
-  assert.equal(await page.innerText('#catchBalance .coinCount'),'4');
-  for(let i=0;i<3;i++){
-    await page.click('#catchToggle');
-    assert.equal(await page.innerText('#catchBalance .coinCount'),'3');
-  }
-  await page.click('#exitCatch');
-  for(let i=1;i<4;i++){
-    await cards.nth(i).click();
-    await page.click('.mini .primary');
-    assert.ok(await page.locator('.board button').count()>0);
-    assert.equal(await page.innerText('.mini .coinCount'),String(3-i));
-    await page.click('[data-page=arcade]');
-  }
-  await page.reload();
-  await page.click('[data-page=arcade]');
-  assert.equal(await page.innerText('.arcade .coinCount'),'0');
-  await cards.nth(1).click();
-  await page.click('.mini .primary');
-  assert.ok(await page.locator('.ready').isVisible());
-});
+test('Namen werden sicher dargestellt und Löschen entfernt auch den Fortschritt', async t => {
+  const { page } = await openApp(t);
+  await openAdminFromProfile(page);
+  await addChild(page, '<b>X</b>', 10);
+  const adminInfo = await page.locator('.admin-child', { hasText: '<b>X</b>' }).locator('.ac-info').innerHTML();
+  assert.ok(adminInfo.includes('&lt;b&gt;X&lt;/b&gt;'));
+  assert.equal(await page.locator('.admin-child .ac-info b b').count(), 0);
 
-test('Alle drei Pfade führen abwärts und springen zum aktuellen Schritt zurück', async t=>{
-  const page=await openApp(t);
-  await page.setViewportSize({width:375,height:750});
-  for(const [leg,size] of [25,35,50].entries()){
-    await page.evaluate(leg=>{
-      progress.trails=stations(0).filter(stop=>stop.leg<leg).map(stop=>stop.key);
-      selectChapter(0);
-    },leg);
-    const rows=await page.locator('.stone').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()));
-    assert.equal(rows.length,size);
-    assert.ok(rows.every((r,i)=>r.left>=0&&r.right<=375&&(!i||r.top>rows[i-1].top)));
-    assert.ok((await page.locator('.summit').boundingBox()).y>rows.at(-1).top);
-    await page.locator('.summit').scrollIntoViewIfNeeded();
-    await page.click('.jumpStep');
-    const active=await page.locator('.ready').boundingBox();
-    assert.ok(active.y>0&&active.y<400);
-  }
-});
+  await backToProfile(page);
+  const card = page.locator('.profile-card', { hasText: '<b>X</b>' });
+  assert.equal(await card.count(), 1);
+  assert.equal(await card.locator('.pc-name').innerText(), '<b>X</b>');
+  assert.equal(await page.locator('.pc-name b').count(), 0);
+  assert.equal(await page.evaluate(() => typeof window.__xss), 'undefined');
 
-test('Auf breiten Bildschirmen bleiben Tagesziel und Rücksprung neben dem Pfad',async t=>{
-  const page=await openApp(t);
-  await page.setViewportSize({width:1360,height:820});
-  await page.locator('.world').first().click();
-  assert.ok(await page.locator('.scenery.bridge').count()>0);
-  assert.equal(await page.locator('.scenery.lift').count(),0);
-  await page.evaluate(()=>window.scrollTo(0,1650));
-  await page.waitForSelector('.rail .returnStep:visible');
-  const side=await page.locator('.rail').boundingBox();
-  const path=await page.locator('.pathFlow').boundingBox();
-  assert.ok(side.x>=path.x+path.width && side.y>=0 && side.y+side.height<=820);
-  await page.click('.rail .returnStep');
-  const active=await page.locator('.ready').boundingBox();
-  assert.ok(active.y>0 && active.y<410);
-  await page.click('.rail .coinLink');
-  assert.equal(await page.locator('.shelves article').count(),4);
+  const before = await readState(page, '<b>X</b>');
+  assert.ok(before.child && before.state);
+
+  await page.click('#pickAdminBtn');
+  await adminLogin(page);
+  const row = page.locator('.admin-child', { hasText: '<b>X</b>' });
+  await row.locator('[data-del-child]').click();
+  await page.waitForTimeout(120);
+  assert.match(await page.locator('.admin-confirm').innerText(), /wirklich löschen/);
+  await page.click('[data-cancel-del="1"]');
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('.admin-child').count(), 1);
+  await row.locator('[data-del-child]').click();
+  await page.waitForTimeout(120);
+  await page.click('[data-confirm-del]');
+  await page.waitForTimeout(180);
+  assert.equal(await page.locator('.admin-child').count(), 0);
+  const after = await page.evaluate(([appKey, prefix, id]) => ({
+    app: JSON.parse(localStorage.getItem(appKey)),
+    childRaw: localStorage.getItem(prefix + id)
+  }), [APP_KEY, CHILD_PREFIX, before.child.id]);
+  assert.equal(after.app.children.length, 0);
+  assert.equal(after.childRaw, null);
 });

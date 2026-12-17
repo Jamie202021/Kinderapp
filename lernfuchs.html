@@ -2,25 +2,36 @@
 <html lang="de" data-theme="fuchs">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' 'sha256-JS79qIyU/J2yoeqxJUwdROYxF+piX2mLut0LxhHX/fs='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Lernfuchs – 78 Lernspiele &amp; 9 Designs</title>
-  <meta name="description" content="Lernfuchs: 78 kindgerechte Lernspiele zu Buchstaben, Schreiben, Rechnen, Natur, Welt und Logik – mit 9 Designs zum Auswählen.">
+  <title>Lernfuchs – 83 Lernspiele &amp; 9 Designs</title>
+  <meta name="description" content="Lernfuchs: 83 kindgerechte Lernspiele zu Buchstaben, Schreiben, Rechnen, Alltag, Natur, Welt und Logik – mit Kinderprofilen, Lernfuchs-Begleiter und 9 Designs.">
   <meta name="theme-color" content="#fff8ec">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦊</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Lernfuchs">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=3.0.0">
   <script>
     // Design früh setzen, damit beim Laden nichts kurz aufblitzt.
     try {
-      var saved = JSON.parse(localStorage.getItem("lernwelt-v1") || "null");
       var themes = ["fuchs", "weltraum", "ozean", "dino", "zauber", "bauernhof", "rennbahn", "eis", "regenbogen"];
-      if (saved && saved.theme && themes.indexOf(saved.theme) >= 0) document.documentElement.dataset.theme = saved.theme;
+      var appRaw = localStorage.getItem("lernwelt-v2");
+      var appData = appRaw ? JSON.parse(appRaw) : null;
+      var pick = appData && themes.indexOf(appData.lastTheme) >= 0 ? appData.lastTheme : null;
+      if (!pick) {
+        var old = JSON.parse(localStorage.getItem("lernwelt-v1") || "null");
+        if (old && themes.indexOf(old.theme) >= 0) pick = old.theme;
+      }
+      if (pick) document.documentElement.dataset.theme = pick;
     } catch (e) {}
   </script>
 </head>
-<body>
+<body data-view="profile">
   <header class="site-header">
     <div class="wrap header-inner">
       <button class="brand" id="brandBtn" type="button" aria-label="Lernfuchs – zur Startseite">
@@ -28,6 +39,9 @@
         <span class="brand-text">Lernfuchs<span class="brand-sub">Lernwelt</span></span>
       </button>
       <div class="header-actions">
+        <button class="pill-btn profile-pill" id="profileBtn" type="button" hidden aria-label="Profil wechseln">
+          <span id="profileAvatar" aria-hidden="true">🦊</span><span class="hide-sm" id="profileBtnName">Profil</span>
+        </button>
         <button class="pill-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Ton an oder aus" title="Ton an oder aus">
           <span id="soundIcon" aria-hidden="true">🔊</span><span class="hide-sm" id="soundLabel">Ton an</span>
         </button>
@@ -42,14 +56,38 @@
   </header>
 
   <main class="wrap">
-    <section id="homeView" class="view" aria-label="Startseite">
+    <section id="profileView" class="view profile-view" hidden aria-label="Kinderprofile">
+      <div class="profile-head">
+        <span class="hero-eyebrow">✨ Lernfuchs Lernwelt</span>
+        <h1>Wer lernt heute?</h1>
+        <p>Tippe auf dein Bild – dann geht es genau dort weiter, wo du aufgehört hast.</p>
+      </div>
+      <div id="storageNotice" class="storage-notice" role="alert" hidden></div>
+      <div id="profileGrid" class="profile-grid"></div>
+      <div class="profile-actions">
+        <button class="btn btn-primary" id="addChildBtn" type="button">➕ Neues Kind</button>
+        <button class="btn btn-soft" id="pickAdminBtn" type="button">🔒 Für Erwachsene</button>
+      </div>
+      <p class="profile-foot">Kinder tippen einfach auf ihr Profil. Eltern und Lehrpersonen finden im Erwachsenenbereich die Kinderverwaltung, den Fortschritt und die Einstellungen.</p>
+    </section>
+
+    <section id="adminView" class="view admin-view" hidden aria-label="Erwachsenenbereich">
+      <div class="admin-top">
+        <button class="pill-btn" id="adminBackBtn" type="button">← Zurück</button>
+        <h1 class="admin-title">🔒 Erwachsenenbereich</h1>
+      </div>
+      <div id="adminGate"></div>
+      <div id="adminPanel" hidden></div>
+    </section>
+
+    <section id="homeView" class="view" hidden aria-label="Startseite">
       <section class="hero" aria-labelledby="heroGreeting">
         <div class="hero-copy">
           <span class="hero-eyebrow">✨ Deine bunte Lernwelt</span>
           <h1 id="heroGreeting">Hallo, kleiner Lernfuchs!</h1>
-          <p class="hero-text" id="heroText">Schau dich um: 78 Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!</p>
+          <p class="hero-text" id="heroText">Schau dich um: 83 Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!</p>
+          <p class="age-badge" id="heroAge">🎯 Für Kinder ab 4 Jahren</p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="./pip.html">Pips Lernpfad &amp; Spielhalle</a>
             <button class="btn btn-primary" id="mixBtn" type="button">🎲 Zufallsspiel starten</button>
             <button class="btn btn-ghost" id="heroThemeBtn" type="button">🎨 Design wählen</button>
           </div>
@@ -64,6 +102,25 @@
         </div>
       </section>
 
+      <section class="review-card" id="reviewSection" aria-labelledby="reviewTitle">
+        <div class="review-copy">
+          <h2 id="reviewTitle">🔁 Fehler wiederholen</h2>
+          <p id="reviewText">Noch keine Fehler – super gemacht!</p>
+        </div>
+        <button class="btn btn-soft" id="reviewBtn" type="button" hidden>Jetzt üben</button>
+      </section>
+
+      <section class="summit" id="summitSection" aria-labelledby="summitTitle">
+        <div class="summit-head">
+          <div>
+            <h2 id="summitTitle">🚩 Gipfelpfad</h2>
+            <p class="summit-sub">Übe in jedem Bereich und hisse deine Gipfelfahnen: bei 10 Aufgaben mit 8 richtigen, bei 30 mit 24 und bei 60 mit 48.</p>
+          </div>
+          <span class="summit-count" id="summitCount">0 von 21 Gipfelfahnen</span>
+        </div>
+        <div id="summitGrid" class="summit-grid"></div>
+      </section>
+
       <section class="continue" id="continueSection" aria-label="Weiterspielen" hidden>
         <h2 class="continue-title">▶️ Weiterspielen</h2>
         <div class="continue-list" id="continueList"></div>
@@ -72,7 +129,7 @@
       <section class="library" aria-labelledby="libraryTitle">
         <div class="library-head">
           <div>
-            <h2 id="libraryTitle">78 Lernspiele</h2>
+            <h2 id="libraryTitle">83 Lernspiele</h2>
             <p class="library-sub">Für jedes Alter und jeden Geschmack – such dir was aus!</p>
           </div>
           <label class="search-box">
@@ -100,8 +157,19 @@
   </main>
 
   <footer class="site-footer wrap">
-    <p>🦊 Lernfuchs · 78 Lernspiele &amp; 9 Designs · Dein Fortschritt wird nur auf diesem Gerät gespeichert.</p>
+    <p>🦊 Lernfuchs · <span id="footerCount">83 Lernspiele</span> &amp; 9 Designs · Dein Fortschritt wird nur auf diesem Gerät gespeichert. <a class="footer-link" href="./pip.html">Pips Lernpfad &amp; Spielhalle</a></p>
   </footer>
+
+  <div id="foxCompanion" class="fox" hidden>
+    <div id="foxBubble" class="fox-bubble" role="status" aria-live="polite" hidden>
+      <span id="foxBubbleText"></span>
+      <span class="fox-bubble-actions">
+        <button id="foxSpeakBtn" type="button" aria-label="Erklärung vorlesen" title="Erklärung vorlesen">🔊</button>
+        <button id="foxBubbleClose" type="button" aria-label="Sprechblase schliessen" title="Schliessen">✕</button>
+      </span>
+    </div>
+    <button id="foxBtn" class="fox-btn" type="button" aria-label="Lernfuchs fragen – er erklärt dir diese Seite"><span aria-hidden="true">🦊</span></button>
+  </div>
 
   <dialog id="treasureModal" class="modal" aria-labelledby="treasureTitle">
     <div class="modal-card">
@@ -135,8 +203,8 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="confetti" aria-hidden="true"></div>
 
-  <script src="data.js"></script>
-  <script src="games.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=3.0.0"></script>
+  <script src="games.js?v=3.0.0"></script>
+  <script src="app.js?v=3.0.0"></script>
 </body>
 </html>

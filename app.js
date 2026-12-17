@@ -1,14 +1,22 @@
 (function () {
   "use strict";
 
-  const { CATEGORIES, THEMES, GAMES } = window.LERN_APP;
+  const { CATEGORIES, THEMES, GAMES, PUZZLE_PICS } = window.LERN_APP;
   const D = window.LERN_DATA;
 
-  const STORAGE_KEY = "lernwelt-v1";
-  const LEGACY_KEY = "lernfuchs-v1";
+  const APP_KEY = "lernwelt-v2";
+  const CHILD_PREFIX = "lernwelt-v2:child:";
+  const LEGACY_KEY = "lernwelt-v1";
+  const LEGACY_PIP_KEY = "lernfuchs-v1";
   const GOAL = 10;
-  const HOME_TITLE = "Lernfuchs – 78 Lernspiele & 9 Designs";
-  const CAT_COLORS = { sprache: "#ff8a65", schreiben: "#b07cff", zahlen: "#4fa8ff", wissen: "#4fbf7f", welt: "#2fb8b0", denken: "#ffb020" };
+  const GAME_COUNT = GAMES.length;
+  const HOME_TITLE = "Lernfuchs – " + GAME_COUNT + " Lernspiele & 9 Designs";
+  const CAT_COLORS = { sprache: "#ff8a65", schreiben: "#b07cff", zahlen: "#4fa8ff", wissen: "#4fbf7f", welt: "#2fb8b0", denken: "#ffb020", alltag: "#ff6f91" };
+  const AVATARS = ["🦊", "🐼", "🦁", "🐯", "🐰", "🐸", "🐨", "🐙", "🦄", "🚀", "🌈", "⭐", "🐶", "🐱", "🐧", "🦕", "🌸", "⚽", "🎨", "🧸"];
+  const FLAG_STEPS = [{ answered: 10, correct: 8 }, { answered: 30, correct: 24 }, { answered: 60, correct: 48 }];
+  const DEFAULT_ADMIN = { username: "admin", pin: "1234", speech: true, lockedThemes: [] };
+  const RESUME_KINDS = ["quiz", "order", "shop", "puzzle"];
+  const COINS = [500, 200, 100, 50];
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -28,25 +36,110 @@
 
   const speechOK = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
 
-  let stage, homeView, playView, treasureModal, themeModal, treasureBody, themeBody, factorSelect;
+  let stage, homeView, playView, profileView, adminView, treasureModal, themeModal, treasureBody, themeBody, factorSelect;
+  let foxCompanion, foxBubble;
   let audioCtx = null;
   let toastTimer = null;
+  let foxTimer = null;
   let voice = null;
   let lastFocus = null;
+  let storageBroken = false;
 
-  const ui = { filter: "all", query: "", ageFilter: "all" };
+  const ui = { filter: "all", query: "", ageFilter: "all", ageFit: true };
   let session = null;
 
-  /* ================= STATE ================= */
+  /* ================= HELPERS: DATUM & ALTER ================= */
 
   function todayKey() {
     const d = new Date();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
-  function defaultState() {
+  function parseBirthdate(str) {
+    if (typeof str !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+    const parts = str.split("-").map(Number);
+    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (dt.getFullYear() !== parts[0] || dt.getMonth() !== parts[1] - 1 || dt.getDate() !== parts[2]) return null;
+    if (dt.getTime() > Date.now()) return null;
+    if (parts[0] < 2000) return null;
+    return dt;
+  }
+
+  function calcAge(birthdate) {
+    const b = parseBirthdate(birthdate);
+    if (!b) return null;
+    const now = new Date();
+    let age = now.getFullYear() - b.getFullYear();
+    const md = now.getMonth() - b.getMonth();
+    if (md < 0 || (md === 0 && now.getDate() < b.getDate())) age -= 1;
+    return Math.max(0, age);
+  }
+
+  function formatBirthdate(str) {
+    const b = parseBirthdate(str);
+    if (!b) return "";
+    return String(b.getDate()).padStart(2, "0") + "." + String(b.getMonth() + 1).padStart(2, "0") + "." + b.getFullYear();
+  }
+
+  function ageProfile(age) {
+    if (age == null) {
+      return { key: "standard", name: "Schlauer Fuchs", range: "5–6 Jahre", options: 3, autoRead: true, maxAge: 6, catchSpeed: 1 };
+    }
+    if (age <= 4) return { key: "mini", name: "Kleiner Fuchs", range: "3–4 Jahre", options: 2, autoRead: true, maxAge: 5, catchSpeed: 0.85 };
+    if (age <= 6) return { key: "schlau", name: "Schlauer Fuchs", range: "5–6 Jahre", options: 3, autoRead: true, maxAge: 6, catchSpeed: 1 };
+    if (age <= 8) return { key: "gross", name: "Grosser Fuchs", range: "7–8 Jahre", options: 3, autoRead: false, maxAge: 8, catchSpeed: 1.1 };
+    return { key: "profi", name: "Lernprofi", range: "9+ Jahre", options: 3, autoRead: false, maxAge: 8, catchSpeed: 1.25 };
+  }
+
+  /* ================= STORAGE: APP & KINDER ================= */
+
+  function safeParse(raw) {
+    try { return JSON.parse(raw); } catch (e) { return undefined; }
+  }
+
+  function newChildId() {
+    return "k" + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+  }
+
+  function defaultApp() {
     return {
-      version: 1,
+      version: 2,
+      children: [],
+      activeChildId: "",
+      lastTheme: "fuchs",
+      admin: { username: DEFAULT_ADMIN.username, pin: DEFAULT_ADMIN.pin, speech: true, lockedThemes: [] }
+    };
+  }
+
+  function normalizeApp(raw) {
+    const base = defaultApp();
+    if (!raw || typeof raw !== "object") return base;
+    if (Array.isArray(raw.children)) {
+      base.children = raw.children.filter(c => c && typeof c === "object" && typeof c.id === "string").map(c => ({
+        id: String(c.id).slice(0, 40),
+        name: String(c.name == null ? "Kind" : c.name).trim().slice(0, 24) || "Kind",
+        birthdate: parseBirthdate(c.birthdate) ? c.birthdate : "",
+        avatar: AVATARS.includes(c.avatar) ? c.avatar : "🦊",
+        createdAt: Number(c.createdAt) || 0
+      })).slice(0, 12);
+    }
+    const ids = new Set(base.children.map(c => c.id));
+    base.activeChildId = ids.has(raw.activeChildId) ? raw.activeChildId : "";
+    const validThemes = new Set(THEMES.map(t => t.id));
+    base.lastTheme = validThemes.has(raw.lastTheme) ? raw.lastTheme : "fuchs";
+    const a = raw.admin && typeof raw.admin === "object" ? raw.admin : {};
+    base.admin = {
+      username: typeof a.username === "string" && a.username.trim() ? a.username.trim().slice(0, 24) : DEFAULT_ADMIN.username,
+      pin: typeof a.pin === "string" && /^\d{4,8}$/.test(a.pin) ? a.pin : DEFAULT_ADMIN.pin,
+      speech: a.speech !== false,
+      lockedThemes: Array.isArray(a.lockedThemes) ? [...new Set(a.lockedThemes.filter(id => validThemes.has(id) && id !== "fuchs"))] : []
+    };
+    return base;
+  }
+
+  function defaultChildState() {
+    return {
+      version: 2,
       stars: 0,
       theme: "fuchs",
       sound: true,
@@ -55,12 +148,28 @@
       favorites: [],
       daily: { date: todayKey(), count: 0 },
       themesUsed: ["fuchs"],
-      settings: { factor: 0 }
+      settings: { factor: 0 },
+      mistakes: [],
+      catStats: {},
+      totals: { answered: 0, correct: 0 },
+      resume: null
     };
   }
 
-  function normalizeState(raw) {
-    const base = defaultState();
+  function normalizeResume(r, validIds) {
+    if (!r || typeof r !== "object" || !validIds.has(r.gameId)) return null;
+    if (r.restart) return { gameId: r.gameId, restart: true };
+    if (!Array.isArray(r.tasks) || !r.tasks.length || !Number.isFinite(Number(r.index))) return { gameId: r.gameId, restart: true };
+    return {
+      gameId: r.gameId,
+      tasks: r.tasks,
+      index: Math.max(0, Math.min(r.tasks.length - 1, Math.floor(Number(r.index)))),
+      stars: Math.max(0, Math.floor(Number(r.stars) || 0))
+    };
+  }
+
+  function normalizeChildState(raw) {
+    const base = defaultChildState();
     if (!raw || typeof raw !== "object") return base;
     const validIds = new Set(GAMES.map(g => g.id));
     const validThemes = new Set(THEMES.map(t => t.id));
@@ -69,7 +178,6 @@
     base.sound = raw.sound !== false;
     base.stickers = Array.isArray(raw.stickers) ? [...new Set(raw.stickers.filter(id => validIds.has(id)))] : [];
     base.favorites = Array.isArray(raw.favorites) ? [...new Set(raw.favorites.filter(id => validIds.has(id)))] : [];
-    base.played = {};
     if (raw.played && typeof raw.played === "object") {
       for (const id of Object.keys(raw.played)) {
         if (!validIds.has(id)) continue;
@@ -88,35 +196,133 @@
     if (!base.themesUsed.includes(base.theme)) base.themesUsed.push(base.theme);
     if (!base.themesUsed.includes("fuchs")) base.themesUsed.push("fuchs");
     base.settings = { factor: Math.max(0, Math.min(10, Math.floor(Number(raw.settings && raw.settings.factor) || 0))) };
+    base.mistakes = Array.isArray(raw.mistakes)
+      ? raw.mistakes.filter(m => m && typeof m === "object" && m.task && typeof m.task === "object" && validIds.has(m.gameId)).slice(0, 24)
+          .map(m => ({ gameId: m.gameId, task: m.task, key: String(m.key || ""), ts: Number(m.ts) || 0 }))
+      : [];
+    base.catStats = {};
+    if (raw.catStats && typeof raw.catStats === "object") {
+      for (const c of CATEGORIES) {
+        const s = raw.catStats[c.id];
+        if (s && typeof s === "object") {
+          base.catStats[c.id] = {
+            answered: Math.max(0, Math.floor(Number(s.answered) || 0)),
+            correct: Math.max(0, Math.floor(Number(s.correct) || 0))
+          };
+        }
+      }
+    }
+    base.totals = {
+      answered: Math.max(0, Math.floor(Number(raw.totals && raw.totals.answered) || 0)),
+      correct: Math.max(0, Math.floor(Number(raw.totals && raw.totals.correct) || 0))
+    };
+    base.resume = normalizeResume(raw.resume, validIds);
     return base;
   }
 
-  function loadState() {
+  function loadChildState(id) {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) return normalizeState(JSON.parse(raw));
-      const legacy = window.localStorage.getItem(LEGACY_KEY);
-      if (legacy) {
-        const old = JSON.parse(legacy);
-        if (old && Number.isFinite(Number(old.stars)) && Number(old.stars) > 0) {
-          const fresh = defaultState();
-          fresh.stars = Math.floor(Number(old.stars));
-          return fresh;
-        }
+      const raw = window.localStorage.getItem(CHILD_PREFIX + id);
+      if (raw != null) {
+        const parsed = safeParse(raw);
+        if (parsed !== undefined) return normalizeChildState(parsed);
       }
-    } catch (e) { /* storage can be blocked */ }
-    return defaultState();
+    } catch (e) { /* storage blocked */ }
+    return defaultChildState();
+  }
+
+  function saveChildStateTo(id, childState) {
+    try { window.localStorage.setItem(CHILD_PREFIX + id, JSON.stringify(childState)); } catch (e) { /* ignore */ }
+  }
+
+  function migrateLegacy() {
+    let legacy = null;
+    let pip = null;
+    try {
+      const raw = window.localStorage.getItem(LEGACY_KEY);
+      if (raw) {
+        const parsed = safeParse(raw);
+        if (parsed && typeof parsed === "object") legacy = parsed;
+      }
+      const pipRaw = window.localStorage.getItem(LEGACY_PIP_KEY);
+      if (pipRaw) {
+        const parsed = safeParse(pipRaw);
+        if (parsed && typeof parsed === "object") pip = parsed;
+      }
+    } catch (e) { return null; }
+    if (!legacy && !pip) return null;
+    const freshApp = defaultApp();
+    const child = { id: newChildId(), name: "Mein Kind", birthdate: "", avatar: "🦊", createdAt: Date.now() };
+    freshApp.children.push(child);
+    let st = defaultChildState();
+    if (legacy) {
+      const source = {};
+      ["stars", "theme", "sound", "stickers", "played", "favorites", "daily", "themesUsed", "settings"].forEach(k => {
+        if (Object.prototype.hasOwnProperty.call(legacy, k)) source[k] = legacy[k];
+      });
+      st = normalizeChildState(source);
+      if (Number.isFinite(Number(legacy.stars)) && Number(legacy.stars) > st.stars) st.stars = Math.floor(Number(legacy.stars));
+    } else if (pip && Number.isFinite(Number(pip.stars))) {
+      st.stars = Math.max(0, Math.floor(Number(pip.stars)));
+    }
+    freshApp.lastTheme = st.theme;
+    saveChildStateTo(child.id, st);
+    try { window.localStorage.setItem(APP_KEY, JSON.stringify(freshApp)); } catch (e) { /* ignore */ }
+    return freshApp;
+  }
+
+  function loadApp() {
+    let raw = null;
+    try { raw = window.localStorage.getItem(APP_KEY); } catch (e) { return defaultApp(); }
+    if (raw == null) return migrateLegacy() || defaultApp();
+    const parsed = safeParse(raw);
+    if (parsed === undefined) { storageBroken = true; return defaultApp(); }
+    return normalizeApp(parsed);
+  }
+
+  function saveApp() {
+    if (storageBroken) return;
+    try { window.localStorage.setItem(APP_KEY, JSON.stringify(app)); } catch (e) { /* ignore */ }
   }
 
   function saveState() {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) { /* ignore quota / privacy errors */ }
+    if (!activeChild) return;
+    app.lastTheme = state.theme;
+    saveChildStateTo(activeChild.id, state);
+    saveApp();
   }
 
-  const state = loadState();
+  let app = loadApp();
+  let state = defaultChildState();
+  let activeChild = null;
+  let adminAuthed = false;
+  let adminTab = "kinder";
+  let adminReturn = "profile";
+  let pendingNewChild = false;
+  let adminFormOpen = false;
+  let adminEditingId = null;
+  let adminAvatarSel = "🦊";
+  let adminDeleteId = null;
+  let adminProgressId = "";
+  let adminResetConfirm = false;
 
-  /* ================= SOUND ================= */
+  function childById(id) {
+    return app.children.find(c => c.id === id) || null;
+  }
+
+  function currentAge() {
+    return activeChild ? calcAge(activeChild.birthdate) : null;
+  }
+
+  function currentProf() {
+    return ageProfile(currentAge());
+  }
+
+  function isDefaultAdmin() {
+    return app.admin.username === DEFAULT_ADMIN.username && app.admin.pin === DEFAULT_ADMIN.pin;
+  }
+
+  /* ================= SOUND & SPRECHEN ================= */
 
   function audio() {
     if (!state.sound) return null;
@@ -157,7 +363,9 @@
     finish() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, i * 0.11, 0.24, "triangle", 0.1)); }
   };
 
-  /* ================= SPEECH ================= */
+  function speechAllowed() {
+    return speechOK && app.admin.speech !== false;
+  }
 
   function pickVoice() {
     if (!speechOK) return null;
@@ -174,7 +382,7 @@
   }
 
   function speakText(text) {
-    if (!speechOK || !text || !state.sound) return;
+    if (!speechOK || !text || app.admin.speech === false || !state || !state.sound) return;
     cancelSpeech();
     try {
       const u = new window.SpeechSynthesisUtterance(text);
@@ -187,16 +395,108 @@
     } catch (e) { /* ignore */ }
   }
 
-  /* ================= THEME & HEADER ================= */
+  function scheduleAutoRead(text) {
+    if (!session || !text) return;
+    const prof = session.prof || ageProfile(null);
+    if (!prof.autoRead || !speechAllowed() || !state.sound) return;
+    session.timers.push(setTimeout(() => {
+      if (session && !session.done && !session.answered) speakText(text);
+    }, 420));
+  }
+
+  /* ================= LERNFUCHS-BEGLEITER ================= */
+
+  function homeGreeting() {
+    return activeChild ? "Hallo, " + activeChild.name + "!" : "Hallo!";
+  }
+
+  function kindHelp(kind) {
+    const map = {
+      quiz: "Lies die Frage oder tippe auf Vorlesen und wähle dann die richtige Antwort.",
+      trace: "Spure die Punkte mit dem Finger nach. „Zeig mir wie“ zeigt dir ein Beispiel.",
+      build: "Tippe die Buchstaben in der richtigen Reihenfolge an.",
+      memory: "Tippe auf zwei Karten und finde gleiche Bildpaare.",
+      order: "Tippe die Schritte von 1 bis zum Schluss in der richtigen Reihenfolge an.",
+      steps: "Folge den Schritten und tippe bei jedem Schritt auf den leuchtenden Punkt.",
+      shop: "Lege die Produkte vom Einkaufszettel in den Korb und bezahle dann mit Münzen.",
+      puzzle: "Ziehe ein Teil auf ein anderes – oder tippe zwei Teile an, um sie zu tauschen.",
+      catch: "Bewege den Korb mit den Knöpfen oder tippe in die Spur und fange die richtige Antwort."
+    };
+    return map[kind] || "";
+  }
+
+  function foxTipForGame(game) {
+    if (!game) return "";
+    if (game.id === "wiederholen") return "Fehler wiederholen: Hier kommen Aufgaben, die noch nicht geklappt haben. Beim zweiten Mal schaffst du sie bestimmt!";
+    return game.title + ": " + game.desc + " " + kindHelp(game.kind);
+  }
+
+  function foxContextTip() {
+    const view = document.body.dataset.view;
+    if (view === "admin") return "";
+    if (view === "profile") {
+      if (!app.children.length) return "Hallo! Hier ist noch kein Kinderprofil. Eine erwachsene Person kann über „Für Erwachsene“ ein Kind anlegen.";
+      return "Hallo! Tippe auf dein Bild, dann geht es los. Wenn du Hilfe brauchst, tippe jederzeit auf mich!";
+    }
+    if (view === "home") return homeGreeting() + " Wähle ein Spiel oder tippe auf „Zufallsspiel starten“.";
+    if (view === "play" && session) return foxTipForGame(session.game);
+    return "";
+  }
+
+  function foxSay(text, opts) {
+    opts = opts || {};
+    if (!foxBubble || !foxCompanion) return;
+    if (!text || document.body.dataset.view === "admin" || adminAuthed) { foxHide(); return; }
+    const textEl = $("#foxBubbleText");
+    if (textEl) textEl.textContent = text;
+    foxBubble.hidden = false;
+    foxCompanion.classList.add("talking");
+    clearTimeout(foxTimer);
+    foxTimer = setTimeout(foxHide, opts.ms || 9000);
+    if (opts.speak) speakText(text);
+  }
+
+  function foxHide() {
+    if (foxBubble) foxBubble.hidden = true;
+    if (foxCompanion) foxCompanion.classList.remove("talking");
+    clearTimeout(foxTimer);
+    foxTimer = null;
+  }
+
+  function updateFoxVisibility() {
+    if (!foxCompanion) return;
+    const view = document.body.dataset.view || "profile";
+    const hide = view === "admin";
+    foxCompanion.hidden = hide;
+    if (hide) foxHide();
+  }
+
+  function speakBubble() {
+    if (!foxBubble || foxBubble.hidden) return;
+    if (!speechOK) { showToast("Vorlesen wird von diesem Gerät nicht unterstützt."); return; }
+    if (app.admin.speech === false) { showToast("Vorlesen ist im Erwachsenenbereich ausgeschaltet."); return; }
+    if (!state.sound || !activeChild) { showToast("🔇 Ton ist aus – schalte ihn oben ein, um vorzulesen."); return; }
+    const text = $("#foxBubbleText");
+    if (text && text.textContent) speakText(text.textContent);
+  }
+
+  /* ================= THEME, HEADER & TAGESZIEL ================= */
+
+  function themeAllowed(id) {
+    return id === "fuchs" || !app.admin.lockedThemes.includes(id);
+  }
 
   function applyTheme(id, opts) {
     opts = opts || {};
-    const theme = THEMES.find(t => t.id === id) || THEMES[0];
+    let theme = THEMES.find(t => t.id === id && themeAllowed(t.id)) || THEMES[0];
     document.documentElement.dataset.theme = theme.id;
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme.themeColor);
-    state.theme = theme.id;
-    if (!state.themesUsed.includes(theme.id)) state.themesUsed.push(theme.id);
+    if (activeChild) {
+      state.theme = theme.id;
+      if (!state.themesUsed.includes(theme.id)) state.themesUsed.push(theme.id);
+    }
+    app.lastTheme = theme.id;
     const greeting = $("#heroGreeting");
     if (greeting) greeting.textContent = theme.greeting;
     const text = $("#heroText");
@@ -209,14 +509,19 @@
     if (tIcon) tIcon.textContent = theme.emoji;
     const tLabel = $("#themeBtnLabel");
     if (tLabel) tLabel.textContent = "Design";
-    $("#themeBtn").setAttribute("aria-label", "Design wählen. Aktuell: " + theme.name);
-    if (opts.save !== false) saveState();
+    const themeBtn = $("#themeBtn");
+    if (themeBtn) themeBtn.setAttribute("aria-label", "Design wählen. Aktuell: " + theme.name);
+    if (opts.save !== false) {
+      if (activeChild) saveState();
+      else saveApp();
+    }
     if (session && session.game.kind === "trace" && !session.done && session.trace) renderTraceCanvas();
   }
 
   function updateHeader() {
+    const view = document.body.dataset.view || "profile";
     const count = $("#starCount");
-    if (count) count.textContent = state.stars;
+    if (count) count.textContent = activeChild ? state.stars : 0;
     const soundBtn = $("#soundBtn");
     if (soundBtn) {
       soundBtn.setAttribute("aria-pressed", state.sound ? "true" : "false");
@@ -224,10 +529,32 @@
       if (icon) icon.textContent = state.sound ? "🔊" : "🔇";
       const label = $("#soundLabel");
       if (label) label.textContent = state.sound ? "Ton an" : "Ton aus";
+      soundBtn.hidden = !activeChild || view === "admin" || view === "profile";
     }
+    const pbtn = $("#profileBtn");
+    if (pbtn) {
+      pbtn.hidden = !activeChild || view === "profile" || view === "admin";
+      if (activeChild) {
+        const av = $("#profileAvatar");
+        if (av) av.textContent = activeChild.avatar;
+        const nm = $("#profileBtnName");
+        if (nm) nm.textContent = activeChild.name;
+        pbtn.setAttribute("aria-label", "Profil wechseln. Aktuell: " + activeChild.name);
+      }
+    }
+    const themeBtn = $("#themeBtn");
+    if (themeBtn) themeBtn.hidden = !activeChild || view === "admin" || view === "profile";
+    const treasureBtn = $("#treasureBtn");
+    if (treasureBtn) treasureBtn.hidden = !activeChild || view === "admin" || view === "profile";
+    const readBtn = $("#readBtn");
+    if (readBtn) readBtn.hidden = !speechAllowed();
+    const foxSpeak = $("#foxSpeakBtn");
+    if (foxSpeak) foxSpeak.hidden = !speechAllowed();
+    updateFoxVisibility();
   }
 
   function updateDailyUI() {
+    if (!activeChild) return;
     if (!state.daily || state.daily.date !== todayKey()) state.daily = { date: todayKey(), count: 0 };
     const fill = $("#dailyFill");
     const text = $("#dailyText");
@@ -239,6 +566,7 @@
   }
 
   function countDaily(n) {
+    if (!activeChild) return;
     if (!state.daily || state.daily.date !== todayKey()) state.daily = { date: todayKey(), count: 0 };
     state.daily.count += n || 1;
     updateDailyUI();
@@ -246,6 +574,7 @@
   }
 
   function awardStar() {
+    if (!activeChild) return;
     state.stars += 1;
     if (session) session.stars += 1;
     updateHeader();
@@ -268,10 +597,10 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
   }
 
-  /* ================= DIALOGS ================= */
+  /* ================= DIALOGE ================= */
 
   function openDialog(dialog) {
     if (!dialog) return;
@@ -294,6 +623,12 @@
     closeDialog(themeModal);
   }
 
+  /* ================= SCHATZKISTE & DESIGN-MODAL ================= */
+
+  function totalFlags() {
+    return CATEGORIES.reduce((n, c) => n + catFlags(c.id), 0);
+  }
+
   function renderTreasure() {
     if (!treasureBody) return;
     const validIds = new Set(GAMES.map(g => g.id));
@@ -301,11 +636,14 @@
     const playedIds = Object.keys(state.played).filter(id => validIds.has(id) && state.played[id].runs > 0);
     const rounds = playedIds.reduce((n, id) => n + (state.played[id].runs || 0), 0);
     const themesUsed = Math.max(1, state.themesUsed.length);
+    const flags = totalFlags();
     const badges = [
       ["🎈", "Erstes Spiel geschafft", rounds >= 1],
       ["⭐", "25 Sterne gesammelt", state.stars >= 25],
       ["🌟", "100 Sterne gesammelt", state.stars >= 100],
       ["💫", "250 Sterne gesammelt", state.stars >= 250],
+      ["🚩", "Erste Gipfelfahne", flags >= 1],
+      ["🏔️", "5 Gipfelfahnen", flags >= 5],
       ["🎮", "3 Spiele ausprobiert", playedIds.length >= 3],
       ["🏆", "10 Spiele ausprobiert", playedIds.length >= 10],
       ["🧭", "30 Spiele ausprobiert", playedIds.length >= 30],
@@ -317,7 +655,7 @@
       [state.stars, "Sterne"],
       [stickers.length + "/" + GAMES.length, "Sticker"],
       [playedIds.length + "/" + GAMES.length, "Spiele"],
-      [rounds, "Runden"]
+      [flags + "/" + (CATEGORIES.length * 3), "Gipfelfahnen"]
     ];
     treasureBody.innerHTML =
       '<div class="stats-row">' + stats.map(s =>
@@ -345,11 +683,13 @@
   function renderThemeModal() {
     if (!themeBody) return;
     const filters = [["all", "Alle Altersgruppen"], ["young", "Für Jüngere (3–6)"], ["older", "Für Ältere (7–10)"]];
-    const list = THEMES.filter(t => ui.ageFilter === "all" || t.filters.includes(ui.ageFilter));
+    const unlocked = THEMES.filter(t => themeAllowed(t.id));
+    const list = unlocked.filter(t => ui.ageFilter === "all" || t.filters.includes(ui.ageFilter));
     themeBody.innerHTML =
       '<div class="age-filter" role="group" aria-label="Alter auswählen">' +
       filters.map(f => '<button class="chip" type="button" data-age="' + f[0] + '" aria-pressed="' + (ui.ageFilter === f[0] ? "true" : "false") + '">' + esc(f[1]) + "</button>").join("") +
       "</div>" +
+      (unlocked.length < THEMES.length ? '<p class="theme-locked-note">🔒 ' + unlocked.length + " von " + THEMES.length + " Designs sind für dich freigegeben.</p>" : "") +
       '<div class="theme-grid">' + list.map(t =>
         '<button class="theme-card" type="button" data-theme-pick="' + t.id + '" aria-pressed="' + (state.theme === t.id ? "true" : "false") + '" aria-label="Design ' + esc(t.name) + ", " + esc(t.tag) + ", " + esc(t.ages) + '">' +
         '<span class="theme-preview" style="background:linear-gradient(135deg,' + t.preview[0] + "," + t.preview[2] + ')">' +
@@ -364,40 +704,300 @@
   }
 
   function openThemeModal() {
+    if (!activeChild) return;
     renderThemeModal();
     openDialog(themeModal);
   }
 
-  /* ================= HOME ================= */
+  /* ================= GIPFELFAHNEN & FEHLER ================= */
+
+  function catFlags(catId) {
+    const s = (state.catStats && state.catStats[catId]) || { answered: 0, correct: 0 };
+    let n = 0;
+    for (const f of FLAG_STEPS) {
+      if (s.answered >= f.answered && s.correct >= f.correct) n += 1;
+    }
+    return n;
+  }
+
+  function taskKey(t) {
+    if (t && t.key) return String(t.key);
+    if (!t) return "";
+    return [t.question || "", t.promptHTML || t.prompt || "", t.answer == null ? "" : t.answer].join("|");
+  }
+
+  function cloneTask(task) {
+    try { return JSON.parse(JSON.stringify(task)); } catch (e) { return null; }
+  }
+
+  function addMistake(gameId, task) {
+    const copy = cloneTask(task);
+    if (!copy) return;
+    const key = taskKey(task);
+    state.mistakes = state.mistakes.filter(m => !(m.gameId === gameId && m.key === key));
+    state.mistakes.unshift({ gameId, task: copy, key, ts: Date.now() });
+    if (state.mistakes.length > 24) state.mistakes.length = 24;
+    saveState();
+  }
+
+  function removeMistake(gameId, task) {
+    const key = taskKey(task);
+    const before = state.mistakes.length;
+    state.mistakes = state.mistakes.filter(m => !(m.gameId === gameId && m.key === key));
+    if (state.mistakes.length !== before) saveState();
+  }
+
+  function completeTask(earned, gameOverride, taskOverride) {
+    const game = gameOverride || (session && session.game);
+    if (!game || !activeChild) return;
+    const task = taskOverride || (session && session.tasks ? session.tasks[session.index] : null);
+    const cat = CATEGORIES.some(c => c.id === game.cat) ? game.cat : "denken";
+    const before = catFlags(cat);
+    state.totals.answered += 1;
+    if (earned) state.totals.correct += 1;
+    const cs = state.catStats[cat] || (state.catStats[cat] = { answered: 0, correct: 0 });
+    cs.answered += 1;
+    if (earned) cs.correct += 1;
+    if (task && game.kind === "quiz") {
+      if (earned || session.review) removeMistake(game.id, task);
+      else addMistake(game.id, task);
+    }
+    const after = catFlags(cat);
+    saveResume();
+    saveState();
+    if (after > before) {
+      const catDef = CATEGORIES.find(c => c.id === cat);
+      const title = catDef ? catDef.title : cat;
+      setTimeout(() => {
+        sfx.star();
+        showToast("🚩 Neue Gipfelfahne: " + title + "!");
+        foxSay("Juhu! Du hast eine neue Gipfelfahne im Bereich " + title + " gewonnen! 🚩", { ms: 6000, speak: speechAllowed() && state.sound && !!(session && !session.done) });
+      }, 450);
+    }
+  }
+
+  /* ================= PROFILANSICHT ================= */
+
+  function hideAllViews() {
+    [profileView, adminView, homeView, playView].forEach(v => { if (v) v.hidden = true; });
+  }
+
+  function showProfileView() {
+    cancelSpeech();
+    if (session) { cancelDemo(); clearSessionTimers(); }
+    cancelSpeech();
+    session = null;
+    activeChild = null;
+    app.activeChildId = "";
+    saveApp();
+    closeAllModals();
+    foxHide();
+    hideAllViews();
+    document.body.dataset.view = "profile";
+    if (profileView) profileView.hidden = false;
+    document.title = HOME_TITLE;
+    applyTheme(app.lastTheme, { save: false });
+    renderProfiles();
+    updateHeader();
+    window.scrollTo(0, 0);
+  }
+
+  function renderProfiles() {
+    const notice = $("#storageNotice");
+    if (notice) {
+      notice.hidden = !storageBroken;
+      if (storageBroken) notice.textContent = "Die gespeicherten Daten konnten nicht gelesen werden. Es wurde nichts überschrieben. Bitte prüfe die Browserdaten oder lege im Erwachsenenbereich ein Kind an.";
+    }
+    const grid = $("#profileGrid");
+    if (!grid) return;
+    if (!app.children.length) {
+      grid.innerHTML = '<div class="profile-empty"><div class="pe-emoji" aria-hidden="true">🦊</div><h2>Noch kein Kinderprofil</h2>' +
+        "<p>Eine erwachsene Person legt hier das erste Kind an: Name, Geburtsdatum und Avatar. Danach geht es für dein Kind sofort los.</p>" +
+        '<button class="btn btn-primary" type="button" id="firstChildBtn">➕ Erstes Kind anlegen</button></div>';
+      return;
+    }
+    grid.innerHTML = app.children.map(c => {
+      const st = loadChildState(c.id);
+      const age = calcAge(c.birthdate);
+      const prof = ageProfile(age);
+      const lastId = st.resume ? st.resume.gameId : Object.keys(st.played).sort((a, b) => (st.played[b].last || 0) - (st.played[a].last || 0))[0];
+      const lastGame = lastId ? GAMES.find(g => g.id === lastId) : null;
+      const ageText = age == null ? "Alter noch offen" : age + " Jahre · " + prof.name;
+      return '<button class="profile-card" type="button" data-child="' + esc(c.id) + '" aria-label="Profil von ' + esc(c.name) + ' öffnen">' +
+        '<span class="pc-avatar" aria-hidden="true">' + c.avatar + "</span>" +
+        '<span class="pc-name">' + esc(c.name) + "</span>" +
+        '<span class="pc-age">' + esc(ageText) + "</span>" +
+        (lastGame
+          ? '<span class="pc-last">▶️ ' + esc(lastGame.title) + (st.resume ? " · weitermachen" : "") + "</span>"
+          : '<span class="pc-last">✨ Bereit für das erste Spiel</span>') +
+        '<span class="pc-stars">⭐ ' + st.stars + " · 🎁 " + st.stickers.length + "</span></button>";
+    }).join("");
+  }
+
+  /* ================= KIND EINTRETEN & HOME ================= */
+
+  function enterChild(id) {
+    const child = childById(id);
+    if (!child) return;
+    cancelSpeech();
+    if (session) { cancelDemo(); clearSessionTimers(); }
+    session = null;
+    closeAllModals();
+    foxHide();
+    activeChild = child;
+    app.activeChildId = id;
+    state = loadChildState(id);
+    if (app.admin.lockedThemes.includes(state.theme)) { state.theme = "fuchs"; saveState(); }
+    ui.filter = "all";
+    ui.query = "";
+    ui.ageFilter = "all";
+    ui.ageFit = true;
+    const searchInput = $("#searchInput");
+    if (searchInput) searchInput.value = "";
+    hideAllViews();
+    applyTheme(state.theme, { save: false });
+    const resume = state.resume;
+    if (resume && GAMES.some(g => g.id === resume.gameId)) {
+      const game = GAMES.find(g => g.id === resume.gameId);
+      startGame(game.id, { resume });
+      showToast("Willkommen zurück, " + child.name + "! Du machst bei " + game.title + " weiter.");
+      foxSay("Willkommen zurück, " + child.name + "! " + foxTipForGame(game), { ms: 8500 });
+    } else {
+      if (resume) { state.resume = null; saveState(); }
+      document.body.dataset.view = "home";
+      if (homeView) homeView.hidden = false;
+      document.title = HOME_TITLE;
+      renderHome();
+      const age = calcAge(child.birthdate);
+      foxSay("Hallo, " + child.name + "! " + (age == null ? "" : "Deine Spiele sind für " + age + "-Jährige ausgewählt. ") + "Tippe auf ein Spiel oder frage mich, wenn du Hilfe brauchst!", { ms: 8000 });
+    }
+    updateHeader();
+    window.scrollTo(0, 0);
+  }
+
+  function updateAgeBanner() {
+    const el = $("#heroAge");
+    if (!el) return;
+    const age = currentAge();
+    const prof = currentProf();
+    if (age == null) el.textContent = "🎯 Alter im Erwachsenenbereich ergänzen · Standard " + prof.range;
+    else el.textContent = "🎯 Passt zu " + age + "-Jährigen · " + prof.name + " (" + prof.range + ")";
+  }
+
+  function updateHeroPersonal() {
+    if (!activeChild) return;
+    const title = $("#heroGreeting");
+    if (title) title.textContent = "Hallo, " + activeChild.name + "!";
+    const lead = $("#heroText");
+    if (lead) {
+      const prof = currentProf();
+      const n = GAMES.filter(g => g.minAge <= prof.maxAge).length;
+      lead.textContent = "Schau dich um: " + n + " Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!";
+    }
+  }
 
   function renderContinue() {
     const section = $("#continueSection");
     const list = $("#continueList");
     if (!section || !list) return;
+    let html = "";
+    if (state.resume) {
+      const g = GAMES.find(x => x.id === state.resume.gameId);
+      if (g) {
+        html += '<button class="continue-chip resume-chip" type="button" data-resume="1">' +
+          '<span class="cc-emoji" aria-hidden="true">▶️</span>' +
+          '<span class="cc-title">Weiterspielen: ' + esc(g.title) + "</span>" +
+          '<span class="cc-best">' + (state.resume.restart ? "Neu starten" : "⭐ " + (state.resume.stars || 0) + " / " + g.maxStars) + "</span></button>";
+      }
+    }
     const recent = Object.keys(state.played)
       .filter(id => state.played[id] && state.played[id].runs > 0 && GAMES.some(g => g.id === id))
       .sort((a, b) => (state.played[b].last || 0) - (state.played[a].last || 0))
       .slice(0, 4)
+      .filter(id => !state.resume || id !== state.resume.gameId)
       .map(id => GAMES.find(g => g.id === id));
-    section.hidden = recent.length === 0;
-    list.innerHTML = recent.map(g => {
+    html += recent.map(g => {
       const p = state.played[g.id];
       return '<button class="continue-chip" type="button" data-play="' + g.id + '">' +
         '<span class="cc-emoji" aria-hidden="true">' + g.icon + "</span>" +
         '<span class="cc-title">' + esc(g.title) + "</span>" +
         '<span class="cc-best">⭐ ' + (p.best || 0) + "/" + g.maxStars + "</span></button>";
     }).join("");
+    list.innerHTML = html;
+    section.hidden = !html;
+  }
+
+  function renderReview() {
+    const text = $("#reviewText");
+    const btn = $("#reviewBtn");
+    if (!text || !btn) return;
+    const n = state.mistakes.length;
+    if (n > 0) {
+      text.textContent = n + (n === 1 ? " Aufgabe wartet" : " Aufgaben warten") + " darauf, nochmal geübt zu werden. Tippe auf „Jetzt üben“ – du schaffst das!";
+      btn.hidden = false;
+      btn.disabled = false;
+      btn.textContent = "🔁 Jetzt üben (" + n + ")";
+    } else {
+      text.textContent = "Noch keine Fehler – super gemacht! Aufgaben, bei denen du daneben tippst, landen hier automatisch und du kannst sie in Ruhe nochmal üben.";
+      btn.hidden = true;
+      btn.disabled = true;
+    }
+  }
+
+  function countFlagsFor(childState, catId) {
+    const s = (childState.catStats && childState.catStats[catId]) || { answered: 0, correct: 0 };
+    let n = 0;
+    for (const f of FLAG_STEPS) {
+      if (s.answered >= f.answered && s.correct >= f.correct) n += 1;
+    }
+    return n;
+  }
+
+  function renderSummit() {
+    const grid = $("#summitGrid");
+    const count = $("#summitCount");
+    if (!grid) return;
+    const total = CATEGORIES.reduce((n, c) => n + catFlags(c.id), 0);
+    if (count) count.textContent = total + " von " + (CATEGORIES.length * 3) + " Gipfelfahnen";
+    grid.innerHTML = CATEGORIES.map(c => {
+      const s = state.catStats[c.id] || { answered: 0, correct: 0 };
+      const flags = catFlags(c.id);
+      let statusText;
+      if (flags >= 3) statusText = "Alle 3 Fahnen! 🏆";
+      else {
+        const next = FLAG_STEPS[flags];
+        const need = Math.max(0, Math.max(next.answered - s.answered, next.correct - s.correct));
+        statusText = "Noch " + need + (need === 1 ? " Aufgabe" : " Aufgaben") + " bis Fahne " + (flags + 1);
+      }
+      return '<button class="summit-card' + (flags >= 3 ? " complete" : "") + '" type="button" data-summit-cat="' + c.id + '" style="--cat:' + CAT_COLORS[c.id] + '" aria-label="' + esc(c.title + ": " + flags + " von 3 Gipfelfahnen. " + statusText) + '">' +
+        '<span class="summit-top"><span class="summit-ico" aria-hidden="true">' + c.icon + "</span><span class=\"summit-name\">" + esc(c.title) + "</span></span>" +
+        '<span class="summit-mtn" aria-hidden="true">' +
+          '<i class="summit-flag' + (flags > 0 ? " won" : "") + '" style="left:6%;top:62%">🚩</i>' +
+          '<i class="summit-flag' + (flags > 1 ? " won" : "") + '" style="left:39%;top:36%">🚩</i>' +
+          '<i class="summit-flag' + (flags > 2 ? " won" : "") + '" style="left:70%;top:8%">🚩</i>' +
+          '<svg viewBox="0 0 120 64" preserveAspectRatio="none"><path d="M4 62 L40 30 L56 44 L84 8 L116 62 Z" fill="var(--surface-3)" stroke="var(--border)" stroke-width="2"/><path d="M10 58 C28 52 32 44 42 36 S62 34 70 22 S84 14 90 10" fill="none" stroke="var(--cat)" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/></svg>' +
+        "</span>" +
+        '<span class="summit-status">' + esc(statusText) + "</span></button>";
+    }).join("");
   }
 
   function renderChips() {
     const wrap = $("#filterChips");
     if (!wrap) return;
+    const prof = currentProf();
+    const age = currentAge();
+    const fits = g => g.minAge <= prof.maxAge;
+    const fitCount = GAMES.filter(fits).length;
     const favCount = state.favorites.length;
-    const chips = [['all', "🌟 Alle", GAMES.length]]
-      .concat(CATEGORIES.map(c => [c.id, c.icon + " " + c.title, GAMES.filter(g => g.cat === c.id).length]))
-      .concat([["fav", "💗 Lieblinge", favCount]]);
+    const scope = ui.ageFit && ui.filter !== "fav" ? fits : (() => true);
+    const chips = [["fit", ui.ageFit ? "🎯 Passt zu " + (age == null ? "mir" : age + " J.") : "🎯 Alle Spiele zeigen", fitCount]];
+    chips.push(["all", "🌟 Alle", GAMES.filter(scope).length]);
+    for (const c of CATEGORIES) {
+      chips.push([c.id, c.icon + " " + c.title, GAMES.filter(g => g.cat === c.id && scope(g)).length]);
+    }
+    chips.push(["fav", "💗 Lieblinge", favCount]);
     wrap.innerHTML = chips.map(c =>
-      '<button class="chip" type="button" data-filter="' + c[0] + '" aria-pressed="' + (ui.filter === c[0] ? "true" : "false") + '">' +
+      '<button class="chip' + (c[0] === "fit" ? " chip-fit" : "") + '" type="button" data-filter="' + c[0] + '" aria-pressed="' + (c[0] === "fit" ? (ui.ageFit ? "true" : "false") : (ui.filter === c[0] ? "true" : "false")) + '">' +
       esc(c[1]) + ' <span class="chip-count">' + c[2] + "</span></button>"
     ).join("");
   }
@@ -405,7 +1005,8 @@
   function gameCardHTML(g) {
     const p = state.played[g.id];
     const isFav = state.favorites.includes(g.id);
-    const kindLabel = g.kind === "trace" ? "✏️ Nachspuren" : g.kind === "build" ? "🧱 Bauen" : g.kind === "memory" ? "🃏 Paare" : "";
+    const kindLabels = { trace: "✏️ Nachspuren", build: "🧱 Bauen", memory: "🃏 Paare", order: "🔢 Sortieren", steps: "👟 Schritt für Schritt", shop: "🪙 Bezahlen", puzzle: "🧩 Puzzle", catch: "🧺 Fangen" };
+    const kindLabel = kindLabels[g.kind] || "";
     return '<article class="game-card" data-cat="' + g.cat + '">' +
       '<button class="game-main" type="button" data-play="' + g.id + '" aria-label="' + esc(g.title + ": " + g.desc) + '">' +
       '<span class="game-icon" aria-hidden="true">' + g.icon + "</span>" +
@@ -425,18 +1026,24 @@
     const listEl = $("#gamesList");
     if (!listEl) return;
     renderChips();
+    const prof = currentProf();
+    const age = currentAge();
+    const fits = g => g.minAge <= prof.maxAge;
     const q = ui.query.trim().toLowerCase();
     let visible = GAMES.filter(g => {
       if (ui.filter === "fav") return state.favorites.includes(g.id);
       if (ui.filter !== "all") return g.cat === ui.filter;
       return true;
     });
+    if (ui.ageFit && ui.filter !== "fav") visible = visible.filter(fits);
     if (q) visible = visible.filter(g => (g.title + " " + g.desc).toLowerCase().includes(q));
     const totalLabel = $("#libraryTitle");
-    if (totalLabel) totalLabel.textContent = GAMES.length + " Lernspiele";
+    if (totalLabel) totalLabel.textContent = ui.ageFit && ui.filter === "all" ? visible.length + " Spiele für " + (age == null ? "dich" : age + "-Jährige") : GAMES.length + " Lernspiele";
     if (!visible.length) {
       let msg = "Nichts gefunden. Versuch es mit einem anderen Wort. 🔍";
       if (ui.filter === "fav" && !q) msg = "Noch keine Lieblinge. Tippe bei einem Spiel auf das Herz 🤍, dann findest du es hier schnell wieder. 💗";
+      else if (q) msg = "Kein Spiel mit „" + esc(ui.query.trim()) + "“ gefunden. Versuch es mit einem anderen Wort. 🔍";
+      else if (ui.ageFit) msg = "Hier gibt es für dein Alter noch keine Spiele. Tippe oben auf „🎯“, um alle Spiele zu sehen.";
       listEl.innerHTML = '<div class="empty">' + msg + "</div>";
       return;
     }
@@ -454,56 +1061,249 @@
   }
 
   function renderHome() {
+    if (!activeChild) return;
     applyTheme(state.theme, { save: false });
     updateHeader();
     updateDailyUI();
+    updateAgeBanner();
+    updateHeroPersonal();
     renderContinue();
+    renderReview();
+    renderSummit();
     renderGames();
+    saveState();
   }
 
-  /* ================= SESSION HELPERS ================= */
+  /* ================= ADMINBEREICH ================= */
+
+  function openAdmin(newChild) {
+    pendingNewChild = !!newChild;
+    adminAuthed = false;
+    adminTab = "kinder";
+    adminFormOpen = false;
+    adminEditingId = null;
+    adminDeleteId = null;
+    adminResetConfirm = false;
+    adminAvatarSel = "🦊";
+    activeChild = null;
+    app.activeChildId = "";
+    saveApp();
+    foxHide();
+    hideAllViews();
+    document.body.dataset.view = "admin";
+    if (adminView) adminView.hidden = false;
+    document.title = "Erwachsenenbereich – Lernfuchs";
+    renderAdmin();
+    updateHeader();
+    window.scrollTo(0, 0);
+  }
+
+  function adminExit() {
+    adminAuthed = false;
+    adminFormOpen = false;
+    adminEditingId = null;
+    showProfileView();
+  }
+
+  function renderAdmin() {
+    const gate = $("#adminGate");
+    const panel = $("#adminPanel");
+    if (!gate || !panel) return;
+    if (!adminAuthed) {
+      panel.hidden = true;
+      gate.hidden = false;
+      gate.innerHTML =
+        '<div class="admin-card">' +
+          '<div class="admin-lock" aria-hidden="true">🔐</div>' +
+          "<h2>Anmeldung für Erwachsene</h2>" +
+          '<p class="admin-lead">Dieser Bereich ist für Eltern und Lehrpersonen. Er schützt vor Kindern, nicht vor Angreifern.</p>' +
+          '<form id="adminLoginForm" novalidate>' +
+            '<label class="field" for="adminUser">Benutzername<input id="adminUser" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>' +
+            '<label class="field" for="adminPin">PIN<input id="adminPin" name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required></label>' +
+            '<p id="adminError" class="admin-error" role="alert" hidden></p>' +
+            (isDefaultAdmin()
+              ? '<p class="admin-hint">Erster Login: Benutzername <b>admin</b> und PIN <b>1234</b>. Bitte ändere die PIN danach unter Einstellungen.</p>'
+              : '<p class="admin-hint">Die Zugangsdaten wurden geändert.</p>') +
+            '<button class="btn btn-primary admin-submit" type="submit">Anmelden 🔓</button>' +
+          "</form>" +
+        "</div>";
+      return;
+    }
+    gate.hidden = true;
+    panel.hidden = false;
+    panel.innerHTML =
+      '<div class="admin-card admin-panel-card">' +
+        '<div class="admin-panel-head"><div><h2>Erwachsenenbereich</h2><p class="admin-lead">Kinder verwalten, Fortschritt ansehen und Einstellungen ändern. Alles bleibt auf diesem Gerät.</p></div>' +
+        '<button class="btn btn-soft" type="button" id="adminLogoutBtn">Abmelden</button></div>' +
+        '<div class="admin-tabs" role="tablist" aria-label="Erwachsenenbereich">' +
+          [["kinder", "👧 Kinder"], ["fortschritt", "📊 Fortschritt"], ["einstellungen", "⚙️ Einstellungen"]].map(t =>
+            '<button class="admin-tab" type="button" role="tab" data-admin-tab="' + t[0] + '" aria-selected="' + (adminTab === t[0] ? "true" : "false") + '">' + t[1] + "</button>").join("") +
+        "</div>" +
+        '<div id="adminContent" class="admin-content"></div>' +
+      "</div>";
+    renderAdminContent();
+  }
+
+  function renderAdminContent() {
+    const box = $("#adminContent");
+    if (!box) return;
+    if (adminTab === "kinder") box.innerHTML = adminKinderHTML();
+    else if (adminTab === "fortschritt") box.innerHTML = adminProgressHTML();
+    else box.innerHTML = adminSettingsHTML();
+  }
+
+  function adminKinderHTML() {
+    const today = todayKey();
+    if (adminFormOpen) {
+      const editing = adminEditingId ? childById(adminEditingId) : null;
+      return '<form id="childForm" class="admin-form" novalidate>' +
+        "<h3>" + (editing ? "Kind bearbeiten" : "Neues Kind anlegen") + "</h3>" +
+        '<label class="field" for="childName">Name<input id="childName" name="name" type="text" maxlength="20" autocomplete="off" value="' + esc(editing ? editing.name : "") + '" required></label>' +
+        '<label class="field" for="childBirth">Geburtsdatum<input id="childBirth" name="birthdate" type="date" min="2000-01-01" max="' + today + '" value="' + esc(editing ? editing.birthdate : "") + '" required></label>' +
+        '<p class="field-hint">Das Alter wird bei jedem Öffnen neu aus dem Geburtsdatum berechnet. Spiele und Schwierigkeit passen sich automatisch an (z. B. 3–4, 5–6 oder 7–8 Jahre).</p>' +
+        '<fieldset class="avatar-picker"><legend>Avatar</legend>' + AVATARS.map(a =>
+          '<button class="avatar-opt" type="button" data-avatar="' + a + '" aria-pressed="' + (adminAvatarSel === a ? "true" : "false") + '" aria-label="Avatar ' + a + '">' + a + "</button>").join("") + "</fieldset>" +
+        '<p id="childFormError" class="admin-error" role="alert" hidden></p>' +
+        '<div class="admin-form-actions"><button class="btn btn-primary" type="submit" id="childSaveBtn">' + (editing ? "Änderungen speichern" : "Kind anlegen") + '</button><button class="btn btn-soft" type="button" id="childCancelBtn">Abbrechen</button></div>' +
+        "</form>";
+    }
+    return '<div class="admin-list-head"><h3>Kinder (' + app.children.length + ")</h3><button class=\"btn btn-primary\" type=\"button\" id=\"newChildBtn\">➕ Neues Kind</button></div>" +
+      (app.children.length
+        ? '<div class="admin-children">' + app.children.map(c => {
+            const age = calcAge(c.birthdate);
+            const prof = ageProfile(age);
+            const st = loadChildState(c.id);
+            return '<div class="admin-child">' +
+              '<span class="ac-avatar" aria-hidden="true">' + c.avatar + "</span>" +
+              '<div class="ac-info"><b>' + esc(c.name) + "</b>" +
+              "<small>" + (c.birthdate ? formatBirthdate(c.birthdate) + " · " + (age == null ? "?" : age + " Jahre") + " · " + prof.name + " (" + prof.range + ")" : "Geburtsdatum fehlt · Standard 5–6 Jahre") + "</small>" +
+              "<small>⭐ " + st.stars + " Sterne · 🎁 " + st.stickers.length + " Sticker · 🔁 " + st.mistakes.length + " Fehler zum Üben</small></div>" +
+              '<div class="ac-actions"><button class="btn btn-soft" type="button" data-edit-child="' + esc(c.id) + '">Bearbeiten</button><button class="btn btn-soft danger" type="button" data-del-child="' + esc(c.id) + '">Löschen</button></div>' +
+              (adminDeleteId === c.id
+                ? '<div class="admin-confirm" role="alert"><p>„' + esc(c.name) + "“ wirklich löschen? Der gesamte Fortschritt dieses Kindes geht verloren.</p>" +
+                  '<div class="admin-form-actions"><button class="btn btn-primary danger-solid" type="button" data-confirm-del="' + esc(c.id) + '">Ja, löschen</button><button class="btn btn-soft" type="button" data-cancel-del="1">Abbrechen</button></div></div>'
+                : "") +
+              "</div>";
+          }).join("") + "</div>"
+        : '<p class="admin-empty">Noch keine Kinder angelegt. Lege das erste Kind über „Neues Kind“ an.</p>');
+  }
+
+  function themeNameOf(id) {
+    const t = THEMES.find(x => x.id === id);
+    return t ? t.name : "Lernfuchs";
+  }
+
+  function adminProgressHTML() {
+    if (!app.children.length) return '<p class="admin-empty">Noch keine Kinder angelegt. Lege zuerst unter „Kinder“ ein Profil an.</p>';
+    if (!app.children.some(c => c.id === adminProgressId)) adminProgressId = app.children[0].id;
+    const child = childById(adminProgressId);
+    const st = loadChildState(child.id);
+    const age = calcAge(child.birthdate);
+    const prof = ageProfile(age);
+    const played = GAMES.filter(g => st.played[g.id] && st.played[g.id].runs > 0);
+    const flags = CATEGORIES.reduce((n, c) => n + countFlagsFor(st, c.id), 0);
+    const stats = [
+      [st.stars, "Sterne"],
+      [st.stickers.length + "/" + GAMES.length, "Sticker"],
+      [played.length + "/" + GAMES.length, "Gespielte Spiele"],
+      [st.totals.correct + "/" + st.totals.answered, "Richtig beantwortet"],
+      [st.mistakes.length, "Fehler zum Üben"],
+      [flags + "/" + (CATEGORIES.length * 3), "Gipfelfahnen"]
+    ];
+    return "<h3>Fortschritt ansehen</h3>" +
+      '<div class="admin-child-pick" role="group" aria-label="Kind wählen">' + app.children.map(c =>
+        '<button class="chip" type="button" data-progress-child="' + esc(c.id) + '" aria-pressed="' + (c.id === child.id ? "true" : "false") + '">' + c.avatar + " " + esc(c.name) + "</button>").join("") + "</div>" +
+      '<p class="admin-progress-sub">' + child.avatar + " <b>" + esc(child.name) + "</b> · " + (age == null ? "Alter offen (Standard 5–6)" : age + " Jahre · " + prof.name + " (" + prof.range + ")") +
+      " · Tagesziel " + Math.min(st.daily.count, GOAL) + "/" + GOAL + " · Design: " + esc(themeNameOf(st.theme)) + "</p>" +
+      '<div class="admin-stats">' + stats.map(s => '<div class="admin-stat"><b>' + esc(s[0]) + "</b><small>" + esc(s[1]) + "</small></div>").join("") + "</div>" +
+      "<h4>Bereiche</h4>" +
+      '<div class="admin-cats">' + CATEGORIES.map(c => {
+        const s = st.catStats[c.id] || { answered: 0, correct: 0 };
+        const f = countFlagsFor(st, c.id);
+        return '<div class="admin-cat" style="--cat:' + CAT_COLORS[c.id] + '"><span class="acat-ico" aria-hidden="true">' + c.icon + "</span><div><b>" + esc(c.title) + "</b><small>" + s.answered + " Aufgaben · " + s.correct + " richtig · " + f + "/3 Fahnen</small></div></div>";
+      }).join("") + "</div>" +
+      "<h4>Spiele</h4>" +
+      '<div class="admin-table" role="table" aria-label="Fortschritt pro Spiel">' + CATEGORIES.map(c => {
+        const games = GAMES.filter(g => g.cat === c.id);
+        if (!games.length) return "";
+        return '<div class="admin-table-cat">' + c.icon + " " + esc(c.title) + "</div>" + games.map(g => {
+          const p = st.played[g.id];
+          const detail = p && p.runs > 0 ? p.runs + "× gespielt · Beste ⭐ " + (p.best || 0) + "/" + g.maxStars : "noch nicht gespielt";
+          return '<div class="admin-row' + (p && p.runs > 0 ? " done" : "") + '" role="row"><span class="ar-name">' + g.icon + " " + esc(g.title) + '</span><span class="ar-val">' + detail + "</span></div>";
+        }).join("");
+      }).join("") + "</div>" +
+      '<div class="admin-reset">' + (adminResetConfirm
+        ? '<div class="admin-confirm"><p>Fortschritt von „' + esc(child.name) + "“ wirklich zurücksetzen? Sterne, Sticker, Fahnen und Fehler gehen verloren.</p>" +
+          '<div class="admin-form-actions"><button class="btn btn-primary danger-solid" type="button" id="resetConfirmBtn">Ja, zurücksetzen</button><button class="btn btn-soft" type="button" id="resetCancelBtn">Abbrechen</button></div></div>'
+        : '<button class="btn btn-soft danger" type="button" id="resetProgressBtn">🗑️ Fortschritt zurücksetzen</button>') + "</div>";
+  }
+
+  function adminSettingsHTML() {
+    return "<h3>Einstellungen</h3>" +
+      '<section class="admin-block"><h4>🔊 Sprech- und Vorlesefunktion</h4>' +
+      '<label class="switch-row"><input type="checkbox" id="setSpeech"' + (app.admin.speech !== false ? " checked" : "") + '><span><b>Vorlesen erlauben (global)</b><small>Wenn aus, bleiben der Vorlesen-Knopf und der Lernfuchs überall stumm. Die Sprechblasen zeigen den Text weiter an.</small></span></label></section>' +
+      '<section class="admin-block"><h4>🎨 Designs freigeben und sperren</h4>' +
+      '<p class="admin-lead">Gesperrte Designs erscheinen bei den Kindern nicht in der Design-Auswahl. „Lernfuchs“ bleibt immer verfügbar.</p>' +
+      '<div class="admin-themes">' + THEMES.map(t => {
+        const locked = !themeAllowed(t.id);
+        return '<div class="admin-theme' + (locked ? " locked" : "") + '"><span class="at-emoji" aria-hidden="true">' + t.emoji + '</span><span class="at-name">' + esc(t.name) + "<small>" + esc(t.ages) + "</small></span>" +
+          (t.id === "fuchs" ? '<span class="at-fixed">Immer frei</span>' : '<button class="btn btn-soft at-toggle" type="button" data-toggle-theme="' + t.id + '" aria-pressed="' + (!locked) + '">' + (locked ? "🔒 Gesperrt" : "✓ Freigegeben") + "</button>") + "</div>";
+      }).join("") + "</div></section>" +
+      '<section class="admin-block"><h4>🔑 Zugang</h4>' +
+      '<form id="credsForm" class="admin-form" novalidate>' +
+      '<label class="field" for="credUser">Benutzername<input id="credUser" type="text" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" value="' + esc(app.admin.username) + '" required></label>' +
+      '<label class="field" for="credPinCur">Aktuelle PIN<input id="credPinCur" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required></label>' +
+      '<label class="field" for="credPinNew">Neue PIN<input id="credPinNew" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="4 bis 8 Ziffern"></label>' +
+      '<label class="field" for="credPinRep">Neue PIN wiederholen<input id="credPinRep" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>' +
+      '<p class="field-hint">Zum Ändern der PIN zuerst die aktuelle PIN eingeben. Standard: Benutzername <b>admin</b>, PIN <b>1234</b>. Die PIN schützt vor Kindern, nicht vor Angreifern.</p>' +
+      '<p id="credsMsg" class="admin-error" role="alert" hidden></p>' +
+      '<div class="admin-form-actions"><button class="btn btn-primary" type="submit">Zugang speichern</button></div></form></section>';
+  }
+
+  /* ================= SESSION HELFER ================= */
 
   function clearSessionTimers() {
     if (!session) return;
     (session.timers || []).forEach(id => clearTimeout(id));
     session.timers = [];
+    if (session.catch) {
+      session.catch.running = false;
+      if (session.catch.raf) cancelAnimationFrame(session.catch.raf);
+      session.catch.raf = 0;
+    }
   }
 
-  function taskKey(t) {
-    if (t.key) return String(t.key);
-    return [t.question || "", t.promptHTML || t.prompt || "", t.answer == null ? "" : t.answer].join("|");
-  }
-
-  function makeRound(game, total, factor) {
+  function makeRound(game, total, factor, prof) {
     const tasks = [];
     const seen = new Set();
-    for (let tries = 0; tries < 150 && tasks.length < total; tries += 1) {
-      const t = game.make({ factor });
+    const mk = () => game.make({ factor, prof });
+    for (let tries = 0; tries < 250 && tasks.length < total; tries += 1) {
+      const t = mk();
+      if (!t) continue;
       const k = taskKey(t);
       if (seen.has(k)) continue;
       seen.add(k);
       tasks.push(t);
     }
-    for (let guard = 0; tasks.length < total && guard < 300; guard += 1) {
-      const t = game.make({ factor });
+    for (let guard = 0; tasks.length < total && guard < 250; guard += 1) {
+      const t = mk();
+      if (!t) continue;
       if (tasks.length && taskKey(t) === taskKey(tasks[tasks.length - 1])) continue;
       tasks.push(t);
     }
-    while (tasks.length < total) tasks.push(game.make({ factor }));
+    while (tasks.length < total) {
+      const t = mk();
+      if (!t) break;
+      tasks.push(t);
+    }
     return tasks;
   }
 
-  function startGame(id) {
-    const game = GAMES.find(g => g.id === id);
-    if (!game) return;
-    cancelDemo();
-    clearSessionTimers();
-    cancelSpeech();
-    closeAllModals();
-    session = {
+  function newSession(game, total, prof) {
+    return {
       game,
       index: 0,
-      total: game.maxStars,
+      total,
       stars: 0,
       tasks: [],
       firstTry: true,
@@ -515,34 +1315,137 @@
       timers: [],
       trace: null,
       build: null,
-      memory: null
+      memory: null,
+      order: null,
+      steps: null,
+      shop: null,
+      puzzle: null,
+      catch: null,
+      prof: prof || ageProfile(null),
+      review: false,
+      reviewGameIds: [],
+      resumed: false
     };
-    if (game.kind !== "memory") session.tasks = makeRound(game, session.total, state.settings.factor || 0);
-    homeView.hidden = true;
-    playView.hidden = false;
-    $("#playIcon").textContent = game.icon;
-    $("#playTitle").textContent = game.title;
-    document.title = game.title + " – Lernfuchs";
-    $("#progressBar").style.width = "0%";
-    $("#sessionStars").textContent = "⭐ 0";
-    try { window.history.pushState({ view: "play", game: id }, ""); } catch (e) { /* ignore */ }
-    sfx.click();
-    if (game.kind === "memory") startMemory();
-    else if (game.kind === "trace") renderTrace();
-    else if (game.kind === "build") renderBuild();
-    else renderQuiz();
-    window.scrollTo(0, 0);
   }
 
-  function showHome() {
+  function saveResume() {
+    if (!session || session.done || !activeChild) return;
+    if (session.review) return;
+    const g = session.game;
+    if (RESUME_KINDS.includes(g.kind) && session.tasks.length) {
+      const nextIdx = session.answered && !session.review && session.index < session.total - 1 ? session.index + 1 : session.index;
+      state.resume = { gameId: g.id, tasks: session.tasks, index: nextIdx, stars: session.stars };
+    } else if (g.id !== "wiederholen") {
+      state.resume = { gameId: g.id, restart: true };
+    }
+    saveState();
+  }
+
+  function startGame(id, opts) {
+    opts = opts || {};
+    const game = GAMES.find(g => g.id === id);
+    if (!game || !activeChild) return;
     cancelDemo();
     clearSessionTimers();
     cancelSpeech();
+    closeAllModals();
+    foxHide();
+    const prof = currentProf();
+    let resume = opts.resume || null;
+    if (resume && resume.gameId !== id) resume = null;
+    session = newSession(game, game.maxStars, prof);
+    if (resume && !resume.restart && Array.isArray(resume.tasks) && resume.tasks.length && RESUME_KINDS.includes(game.kind)) {
+      session.tasks = resume.tasks;
+      session.index = Math.min(resume.index, session.tasks.length - 1);
+      session.total = session.tasks.length;
+      session.stars = Math.min(resume.stars || 0, session.total);
+      session.resumed = true;
+    }
+    if (["quiz", "trace", "build", "order", "shop", "puzzle"].includes(game.kind) && !session.resumed) {
+      session.tasks = makeRound(game, session.total, state.settings.factor || 0, prof);
+    }
+    if (game.kind === "steps" && game.steps) {
+      session.total = game.steps.length;
+      session.tasks = game.steps.map((s, i) => ({ step: i + 1, text: s.text, hint: s.hint, hot: s.hot, key: "shoe-" + i }));
+    }
+    hideAllViews();
+    document.body.dataset.view = "play";
+    if (playView) playView.hidden = false;
+    const icon = $("#playIcon");
+    if (icon) icon.textContent = game.icon;
+    const title = $("#playTitle");
+    if (title) title.textContent = game.title;
+    document.title = game.title + " – Lernfuchs";
+    const bar = $("#progressBar");
+    if (bar) bar.style.width = "0%";
+    const starsEl = $("#sessionStars");
+    if (starsEl) starsEl.textContent = "⭐ " + session.stars;
+    sfx.click();
+    saveResume();
+    if (game.kind === "memory") startMemory();
+    else if (game.kind === "catch") startCatchGame();
+    else renderCurrent();
+    updateHeader();
+    foxSay(foxTipForGame(game), { ms: 8000 });
+    try { window.history.pushState({ view: "play", game: id }, ""); } catch (e) { /* ignore */ }
+    window.scrollTo(0, 0);
+  }
+
+  function startReview() {
+    if (!activeChild) return;
+    if (!state.mistakes.length) { showToast("Noch keine Aufgaben zum Wiederholen – super! 🎉"); return; }
+    cancelDemo();
+    clearSessionTimers();
+    cancelSpeech();
+    closeAllModals();
+    foxHide();
+    const entries = state.mistakes.slice(0, 5);
+    const game = { id: "wiederholen", icon: "🔁", title: "Fehler wiederholen", desc: "Aufgaben noch einmal üben", kind: "quiz", cat: "denken", minAge: 4, maxStars: entries.length, option: null };
+    session = newSession(game, entries.length, currentProf());
+    session.review = true;
+    session.tasks = entries.map(e => e.task);
+    session.reviewGameIds = entries.map(e => e.gameId);
+    hideAllViews();
+    document.body.dataset.view = "play";
+    if (playView) playView.hidden = false;
+    const icon = $("#playIcon");
+    if (icon) icon.textContent = game.icon;
+    const title = $("#playTitle");
+    if (title) title.textContent = game.title;
+    document.title = game.title + " – Lernfuchs";
+    const bar = $("#progressBar");
+    if (bar) bar.style.width = "0%";
+    const starsEl = $("#sessionStars");
+    if (starsEl) starsEl.textContent = "⭐ 0";
+    sfx.click();
+    renderCurrent();
+    updateHeader();
+    foxSay(foxTipForGame(game), { ms: 8000 });
+    window.scrollTo(0, 0);
+  }
+
+  function leaveGame() {
+    if (session && !session.review && activeChild) {
+      state.resume = null;
+      saveState();
+    }
+    showHome();
+  }
+
+  function showHome() {
+    if (!activeChild) { showProfileView(); return; }
+    cancelDemo();
+    clearSessionTimers();
+    cancelSpeech();
+    closeAllModals();
+    foxHide();
     session = null;
-    playView.hidden = true;
-    homeView.hidden = false;
+    hideAllViews();
+    document.body.dataset.view = "home";
+    if (homeView) homeView.hidden = false;
     document.title = HOME_TITLE;
     renderHome();
+    updateHeader();
     window.scrollTo(0, 0);
   }
 
@@ -551,9 +1454,10 @@
     let done = 0;
     if (session.done) done = session.total;
     else if (session.game.kind === "memory") done = session.memory ? session.memory.matched.size / 2 : 0;
+    else if (session.game.kind === "catch") done = session.catch ? session.catch.wave - (session.catch.between ? 0 : 1) : 0;
     else done = session.index + (session.answered ? 1 : 0);
     const bar = $("#progressBar");
-    if (bar) bar.style.width = Math.round(done / session.total * 100) + "%";
+    if (bar) bar.style.width = Math.max(0, Math.min(100, Math.round(done / session.total * 100))) + "%";
     const stars = $("#sessionStars");
     if (stars) stars.textContent = "⭐ " + session.stars;
   }
@@ -565,7 +1469,11 @@
       return;
     }
     session.index += 1;
+    session.answered = false;
+    saveResume();
     renderCurrent();
+    updateHeader();
+    window.scrollTo(0, 0);
   }
 
   function renderCurrent() {
@@ -574,6 +1482,10 @@
     if (kind === "trace") renderTrace();
     else if (kind === "build") renderBuild();
     else if (kind === "memory") renderMemory();
+    else if (kind === "order") renderOrder();
+    else if (kind === "steps") renderSteps();
+    else if (kind === "shop") renderShop();
+    else if (kind === "puzzle") renderPuzzle();
     else renderQuiz();
   }
 
@@ -582,13 +1494,26 @@
     session.done = true;
     session.answered = true;
     cancelSpeech();
+    if (session.catch) {
+      session.catch.running = false;
+      if (session.catch.raf) cancelAnimationFrame(session.catch.raf);
+      session.catch.raf = 0;
+    }
     const game = session.game;
-    const prev = state.played[game.id] || { runs: 0, best: 0, last: 0 };
-    const prevRuns = prev.runs || 0;
-    const prevBest = prev.best || 0;
-    const isNewSticker = !state.stickers.includes(game.id);
-    state.played[game.id] = { runs: prevRuns + 1, best: Math.max(prevBest, session.stars), last: Date.now() };
-    if (isNewSticker) state.stickers.push(game.id);
+    const isReview = session.review === true;
+    let isNewSticker = false;
+    let prevRuns = 0;
+    let prevBest = 0;
+    if (!isReview) {
+      const prev = state.played[game.id] || { runs: 0, best: 0, last: 0 };
+      prevRuns = prev.runs || 0;
+      prevBest = prev.best || 0;
+      const isNewStickerLocal = !state.stickers.includes(game.id);
+      state.played[game.id] = { runs: prevRuns + 1, best: Math.max(prevBest, session.stars), last: Date.now() };
+      if (isNewStickerLocal) state.stickers.push(game.id);
+      isNewSticker = isNewStickerLocal;
+    }
+    state.resume = null;
     updateHeader();
     saveState();
     sfx.finish();
@@ -661,12 +1586,24 @@
     return parts.join(" ");
   }
 
+  function quizOptionsFor(t, prof) {
+    let options = (t.options || []).map(normalizeOption);
+    if (prof && prof.options === 2 && options.length > 2) {
+      const ansIdx = options.findIndex(o => o.value === String(t.answer));
+      if (ansIdx >= 0) {
+        const wrong = options.filter((_, i) => i !== ansIdx);
+        options = shuffle([options[ansIdx], pick(wrong)]);
+      }
+    }
+    return options;
+  }
+
   function renderQuiz() {
     const t = session.tasks[session.index];
     const game = session.game;
     session.firstTry = true;
     session.answered = false;
-    const options = (t.options || []).map(normalizeOption);
+    const options = quizOptionsFor(t, session.prof);
     session.options = options;
     session.answerIndex = options.findIndex(o => o.value === String(t.answer));
     const allShort = options.every(o => o.short);
@@ -682,11 +1619,21 @@
     session.speak = buildQuizSpeak(t, options);
     factorSelect = $("#factorSelect");
     updateProgress();
+    scheduleAutoRead(session.speak);
+  }
+
+  function originGameForCurrentTask() {
+    if (session.review && session.reviewGameIds) {
+      const g = GAMES.find(x => x.id === session.reviewGameIds[session.index]);
+      if (g) return g;
+    }
+    return session.game;
   }
 
   function answerQuiz(i) {
     if (!session || session.answered || session.game.kind !== "quiz") return;
     const t = session.tasks[session.index];
+    const game = originGameForCurrentTask();
     const btn = stage.querySelector('.option[data-opt="' + i + '"]');
     const fb = $("#feedback");
     if (!btn || !fb) return;
@@ -700,6 +1647,7 @@
       });
       if (earned) awardStar();
       countDaily(1);
+      completeTask(earned, game, t);
       sfx.correct();
       const last = session.index >= session.total - 1;
       const praise = earned ? pick(["Richtig! ⭐", "Super! ⭐", "Toll gemacht! ⭐", "Klasse! ⭐"]) : "Richtig! 👍";
@@ -711,6 +1659,7 @@
       updateProgress();
     } else {
       session.firstTry = false;
+      addMistake(game.id, t);
       btn.classList.add("wrong");
       btn.disabled = true;
       sfx.wrong();
@@ -730,9 +1679,722 @@
     session.stars = 0;
     session.answered = false;
     session.done = false;
-    session.tasks = makeRound(game, session.total, state.settings.factor);
+    session.tasks = makeRound(game, session.total, state.settings.factor, session.prof);
     renderQuiz();
     showToast(state.settings.factor ? "Reihe " + state.settings.factor + " gestartet" : "Gemischt gestartet");
+  }
+
+  /* ================= ORDER ENGINE (MORGENROUTINE) ================= */
+
+  function renderOrder() {
+    const t = session.tasks[session.index];
+    session.firstTry = true;
+    session.answered = false;
+    session.speak = t.spoken || "Bringe die Schritte in die richtige Reihenfolge.";
+    session.order = { steps: t.steps, order: t.order, placed: [], wrong: false };
+    stage.innerHTML =
+      '<div class="order-wrap">' +
+        '<h2 class="quiz-question">' + esc(t.question) + "</h2>" +
+        '<p class="order-hint">Tippe die Schritte in der richtigen Reihenfolge an.</p>' +
+        '<div class="order-slots" id="orderSlots" aria-live="polite"></div>' +
+        '<div class="order-pool" role="group" aria-label="Schritte sortieren">' +
+          t.steps.map((s, i) => '<button class="order-step" type="button" data-order-tap="' + i + '" aria-label="' + esc(s.text) + '"><span class="os-emoji" aria-hidden="true">' + s.emoji + '</span><span class="os-label">' + esc(s.text) + "</span></button>").join("") +
+        "</div>" +
+        '<div class="feedback" id="feedback" role="status" aria-live="polite"></div>' +
+      "</div>";
+    renderOrderSlots();
+    updateProgress();
+    scheduleAutoRead(session.speak);
+  }
+
+  function renderOrderSlots() {
+    const o = session && session.order;
+    if (!o) return;
+    const slots = $("#orderSlots");
+    if (slots) {
+      slots.innerHTML = o.steps.map((_, i) => {
+        const placed = o.placed[i];
+        return '<div class="order-slot' + (placed ? " filled" : "") + '"><span class="os-num">' + (i + 1) + "</span>" +
+          '<span class="os-body">' + (placed ? '<span class="os-emoji" aria-hidden="true">' + placed.emoji + "</span><span>" + esc(placed.text) + "</span>" : '<span class="os-empty">?</span>') + "</span></div>";
+      }).join("");
+    }
+    $$(".order-step", stage).forEach(btn => {
+      const ref = Number(btn.dataset.orderTap);
+      const used = o.placed.some(p => p.ref === ref);
+      btn.disabled = used;
+      btn.classList.toggle("placed", used);
+    });
+  }
+
+  function tapOrder(i) {
+    const o = session && session.order;
+    if (!o || session.answered) return;
+    const step = o.steps[i];
+    if (!step || o.placed.some(p => p.ref === i)) return;
+    const expected = o.order[o.placed.length];
+    const fb = $("#feedback");
+    if (step.text === expected) {
+      o.placed.push({ ref: i, emoji: step.emoji, text: step.text });
+      sfx.click();
+      renderOrderSlots();
+      if (o.placed.length === o.order.length) {
+        session.answered = true;
+        const earned = !o.wrong;
+        if (earned) awardStar();
+        countDaily(1);
+        completeTask(earned);
+        sfx.correct();
+        const last = session.index >= session.total - 1;
+        if (fb) {
+          fb.className = "feedback good";
+          fb.innerHTML = "<span>" + (earned ? "Perfekt sortiert! ⭐" : "Super sortiert! 👍") + "</span>" +
+            '<button class="btn btn-primary" id="nextBtn" type="button">' + (last ? "Fertig 🎉" : "Weiter →") + "</button>";
+        }
+        updateProgress();
+      } else if (fb) {
+        fb.className = "feedback";
+        fb.innerHTML = "";
+      }
+    } else {
+      o.wrong = true;
+      session.firstTry = false;
+      const btn = stage.querySelector('.order-step[data-order-tap="' + i + '"]');
+      if (btn) {
+        btn.classList.add("shake");
+        setTimeout(() => btn.classList.remove("shake"), 460);
+      }
+      sfx.wrong();
+      if (fb) {
+        fb.className = "feedback bad";
+        fb.innerHTML = "<span>Noch nicht – welcher Schritt kommt zuerst? 💪</span>";
+      }
+    }
+  }
+
+  /* ================= STEPS ENGINE (SCHUHE BINDEN) ================= */
+
+  function shoeSvg(stateIdx) {
+    const s = Math.max(0, Math.min(5, stateIdx));
+    const lace = (d, extra) => '<path class="shoe-lace' + (extra ? " " + extra : "") + '" d="' + d + '"/>';
+    let laces = "";
+    if (s === 0) {
+      laces = lace("M118 96 C 102 120 96 140 104 160") + lace("M168 112 C 180 126 178 146 168 160");
+    } else {
+      laces += lace("M118 96 L172 114") + lace("M174 108 L122 118");
+      if (s >= 2) laces += lace("M144 118 C 138 128 146 133 153 123");
+      if (s >= 3) laces += lace("M124 112 C 92 92 76 106 88 124 C 97 138 116 128 124 112");
+      if (s >= 4) laces += lace("M150 104 C 190 96 198 122 172 130 C 158 134 146 126 142 116");
+      if (s >= 5) {
+        laces += lace("M150 110 C 180 84 208 96 196 118 C 186 136 158 124 150 110");
+        laces += lace("M146 116 C 138 140 120 150 108 156");
+        laces += lace("M158 116 C 170 140 190 144 200 150");
+        laces += '<circle class="shoe-knot" cx="151" cy="112" r="9"/>';
+      }
+    }
+    const shine = s >= 5 ? '<g class="shoe-sparkles" aria-hidden="true"><path d="M36 44l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#ffd23f"/><path d="M262 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffd23f"/><circle cx="240" cy="72" r="4" fill="#ff7eb6"/></g>' : "";
+    return '<svg class="shoe-svg" viewBox="0 0 300 200" aria-hidden="true">' +
+      '<ellipse cx="150" cy="186" rx="122" ry="9" fill="rgba(0,0,0,.08)"/>' +
+      '<path class="shoe-body" d="M40 150 C38 120 48 96 66 92 L96 84 C108 100 118 112 132 108 L150 78 C178 96 214 112 252 128 C268 135 276 146 274 156 Z"/>' +
+      '<path class="shoe-sole" d="M36 150 H276 C284 150 286 166 272 170 H44 C30 168 28 154 36 150 Z"/>' +
+      '<path class="shoe-cap" d="M222 118 C246 128 266 140 272 152 L232 152 C224 136 214 126 206 116 Z"/>' +
+      '<path class="shoe-heel" d="M46 112 C50 100 58 94 68 92 L84 94 C72 104 64 118 62 132 Z"/>' +
+      '<g fill="#3a2a1f"><circle cx="112" cy="95" r="4"/><circle cx="124" cy="107" r="4"/><circle cx="138" cy="113" r="4"/><circle cx="160" cy="84" r="4"/><circle cx="170" cy="100" r="4"/><circle cx="178" cy="114" r="4"/></g>' +
+      '<g class="shoe-lace-group">' + laces + "</g>" + shine +
+      "</svg>";
+  }
+
+  function renderSteps() {
+    const t = session.tasks[session.index];
+    if (!t) return;
+    session.firstTry = true;
+    session.answered = false;
+    session.speak = "Schritt " + t.step + ". " + t.text;
+    session.steps = { task: t, done: false, wrong: false };
+    stage.innerHTML =
+      '<div class="steps-wrap">' +
+        '<p class="steps-count">Schritt ' + t.step + " von " + session.total + "</p>" +
+        '<h2 class="steps-text">' + esc(t.text) + "</h2>" +
+        '<div class="shoe-board" id="shoeBoard" role="img" aria-label="Schuh mit Schnürsenkel, Schritt ' + t.step + '">' + shoeSvg(t.step - 1) +
+          '<button class="shoe-hot" type="button" id="shoeHot" style="left:' + t.hot.x + "%;top:" + t.hot.y + '%" aria-label="Hier tippen: ' + esc(t.hint) + '"><span aria-hidden="true">👆</span></button>' +
+        "</div>" +
+        '<p class="steps-hint" id="stepsHint">' + esc(t.hint) + "</p>" +
+        '<div class="feedback" id="feedback" role="status" aria-live="polite"></div>' +
+      "</div>";
+    updateProgress();
+    scheduleAutoRead(session.speak);
+  }
+
+  function shoeMissTap() {
+    const st = session && session.steps;
+    if (!st || st.done || session.answered) return;
+    st.wrong = true;
+    session.firstTry = false;
+    sfx.wrong();
+    const hot = $("#shoeHot");
+    if (hot) {
+      hot.classList.remove("shake");
+      void hot.offsetWidth;
+      hot.classList.add("shake");
+    }
+    const fb = $("#feedback");
+    if (fb) {
+      fb.className = "feedback bad";
+      fb.innerHTML = "<span>Fast! Tippe auf den leuchtenden Punkt. 👆</span>";
+    }
+  }
+
+  function tapShoeHot() {
+    const st = session && session.steps;
+    if (!st || st.done || session.answered) return;
+    st.done = true;
+    const t = st.task;
+    const board = $("#shoeBoard");
+    if (board) {
+      board.classList.add("done");
+      board.innerHTML = shoeSvg(t.step);
+      board.setAttribute("aria-label", "Schuh mit Schnürsenkel, Schritt " + t.step + " geschafft");
+    }
+    session.answered = true;
+    const earned = session.firstTry;
+    if (earned) awardStar();
+    countDaily(1);
+    completeTask(earned);
+    sfx.correct();
+    const last = session.index >= session.total - 1;
+    const fb = $("#feedback");
+    if (fb) {
+      fb.className = "feedback good";
+      fb.innerHTML = "<span>" + (earned ? "Super gemacht! ⭐" : "Super gemacht! 👍") + "</span>" +
+        '<button class="btn btn-primary" id="nextBtn" type="button">' + (last ? "Fertig 🎉" : "Weiter →") + "</button>";
+    }
+    const hot = $("#shoeHot");
+    if (hot) hot.remove();
+    const hint = $("#stepsHint");
+    if (hint) hint.textContent = t.step >= session.total ? "Fertig! Die Schleife sitzt. 🎀" : "Geschafft! Tippe auf Weiter.";
+    updateProgress();
+  }
+
+  /* ================= SHOP ENGINE (EINKAUFSLADEN) ================= */
+
+  function fmtChf(cents) {
+    const value = cents / 100;
+    return (cents % 100 === 0 ? String(value) : value.toFixed(2)) + " Fr.";
+  }
+
+  function shopListHTML(t, shop) {
+    const pay = shop && shop.phase === "pay";
+    return t.list.map(it => {
+      const have = shop ? (shop.basket[it.name] || 0) : 0;
+      const done = pay || have >= it.qty;
+      return '<div class="shop-list-item' + (done ? " done" : "") + '" data-list-item="' + esc(it.name) + '">' +
+        '<span class="sli-emoji" aria-hidden="true">' + it.emoji + "</span>" +
+        '<span class="sli-name">' + esc(it.name) + "</span>" +
+        '<span class="sli-qty">' + (pay ? "✓ " + it.qty + "×" : have + " / " + it.qty) + "</span></div>";
+    }).join("");
+  }
+
+  function renderShop() {
+    const t = session.tasks[session.index];
+    if (!t) return;
+    session.firstTry = true;
+    session.answered = false;
+    session.speak = t.spoken || "Lege die Produkte in den Korb und bezahle.";
+    session.shop = { phase: "pick", basket: {}, firstTry: true, coins: [], paid: 0 };
+    stage.innerHTML =
+      '<div class="shop-wrap">' +
+        '<div class="shop-receipt"><h2 class="shop-receipt-title">📝 Einkaufszettel</h2><div class="shop-receipt-items" id="shopList">' + shopListHTML(t, session.shop) + "</div></div>" +
+        '<div id="shopArea"></div>' +
+        '<div class="feedback" id="feedback" role="status" aria-live="polite"></div>' +
+      "</div>";
+    renderShopArea();
+    updateProgress();
+    scheduleAutoRead(session.speak);
+  }
+
+  function shopAllInBasket(t, shop) {
+    return t.list.every(it => (shop.basket[it.name] || 0) >= it.qty);
+  }
+
+  function renderShopArea() {
+    const t = session.tasks[session.index];
+    const shop = session.shop;
+    const area = $("#shopArea");
+    if (!t || !shop || !area) return;
+    if (shop.phase === "pick") {
+      area.innerHTML =
+        '<h3 class="shop-step">1. Lege alles in den Korb</h3>' +
+        '<div class="shop-shelf" role="group" aria-label="Produkte im Laden">' + t.shelf.map(p =>
+          '<button class="shop-product" type="button" data-shop-item="' + esc(p.name) + '" aria-label="' + esc(p.name) + ' in den Korb legen"><span class="sp-emoji" aria-hidden="true">' + p.emoji + '</span><span class="sp-name">' + esc(p.name) + '</span><span class="sp-count" data-shelf-count="' + esc(p.name) + '"></span></button>'
+        ).join("") + "</div>" +
+        '<div class="shop-basket"><span class="sb-icon" aria-hidden="true">🧺</span><span id="basketSummary">Korb ist leer</span></div>' +
+        '<div class="shop-next"><button class="btn btn-primary" id="shopPayBtn" type="button" hidden>💳 Weiter zur Kasse</button></div>';
+      updateShopPick();
+    } else {
+      area.innerHTML =
+        '<h3 class="shop-step">2. Bezahle an der Kasse</h3>' +
+        '<div class="shop-total">Zusammen: <b>' + fmtChf(t.totalCents) + "</b></div>" +
+        '<div class="shop-till"><span class="till-label">Bezahlt:</span> <b id="paidValue">0 Fr.</b><span id="paidCoins" class="paid-coins"></span></div>' +
+        '<div class="coin-row" role="group" aria-label="Münzen zum Bezahlen">' + COINS.map(c =>
+          '<button class="coin coin-' + c + '" type="button" data-coin="' + c + '" aria-label="' + fmtChf(c) + ' einwerfen">' + fmtChf(c) + "</button>"
+        ).join("") + "</div>" +
+        '<div class="shop-pay-actions"><button class="btn btn-soft" type="button" id="coinUndo">↩️ Münze zurück</button><button class="btn btn-primary" type="button" id="shopCheckBtn">Bezahlen ✓</button></div>';
+      updateShopPaid();
+    }
+  }
+
+  function updateShopPick() {
+    const t = session.tasks[session.index];
+    const shop = session.shop;
+    if (!t || !shop || shop.phase !== "pick") return;
+    $$("[data-shelf-count]", stage).forEach(el => {
+      const name = el.dataset.shelfCount;
+      const n = shop.basket[name] || 0;
+      el.textContent = n > 0 ? "×" + n : "";
+    });
+    $$("[data-list-item]", stage).forEach(el => {
+      const name = el.dataset.listItem;
+      const need = t.list.find(it => it.name === name);
+      if (!need) return;
+      const have = shop.basket[name] || 0;
+      const qty = el.querySelector(".sli-qty");
+      if (qty) qty.textContent = have + " / " + need.qty;
+      el.classList.toggle("done", have >= need.qty);
+    });
+    const summary = $("#basketSummary");
+    if (summary) {
+      const parts = t.list.map(it => { const n = shop.basket[it.name] || 0; return n > 0 ? n + "× " + it.name : null; }).filter(Boolean);
+      summary.textContent = parts.length ? "Im Korb: " + parts.join(", ") : "Korb ist leer";
+    }
+    const payBtn = $("#shopPayBtn");
+    const ready = shopAllInBasket(t, shop);
+    if (payBtn) payBtn.hidden = !ready;
+    const list = $("#shopList");
+    if (list) list.innerHTML = shopListHTML(t, shop);
+    if (ready && !shop.readyAnnounced) {
+      shop.readyAnnounced = true;
+      const fb = $("#feedback");
+      if (fb) {
+        fb.className = "feedback good";
+        fb.innerHTML = "<span>Alles im Korb! 🎉 Tippe auf „Weiter zur Kasse“.</span>";
+      }
+    }
+  }
+
+  function tapShopItem(name) {
+    const t = session.tasks[session.index];
+    const shop = session && session.shop;
+    if (!t || !shop || shop.phase !== "pick" || session.answered) return;
+    const need = t.list.find(it => it.name === name);
+    const have = shop.basket[name] || 0;
+    const fb = $("#feedback");
+    const btn = stage.querySelector('.shop-product[data-shop-item="' + name + '"]');
+    if (need && have < need.qty) {
+      shop.basket[name] = have + 1;
+      sfx.click();
+      if (fb && !shopAllInBasket(t, shop)) { fb.className = "feedback"; fb.innerHTML = ""; }
+      updateShopPick();
+    } else {
+      shop.firstTry = false;
+      session.firstTry = false;
+      sfx.wrong();
+      if (btn) {
+        btn.classList.remove("shake");
+        void btn.offsetWidth;
+        btn.classList.add("shake");
+      }
+      if (fb) {
+        fb.className = "feedback bad";
+        fb.innerHTML = "<span>" + (!need ? "Das steht nicht auf dem Einkaufszettel. 🛒" : "Davon hast du schon genug im Korb. ✔️") + "</span>";
+      }
+    }
+  }
+
+  function shopToPay() {
+    const t = session.tasks[session.index];
+    const shop = session && session.shop;
+    if (!t || !shop || !shopAllInBasket(t, shop) || session.answered) return;
+    shop.phase = "pay";
+    shop.coins = [];
+    shop.paid = 0;
+    const fb = $("#feedback");
+    if (fb) { fb.className = "feedback"; fb.innerHTML = ""; }
+    const list = $("#shopList");
+    if (list) list.innerHTML = shopListHTML(t, shop);
+    renderShopArea();
+    sfx.click();
+  }
+
+  function updateShopPaid() {
+    const shop = session && session.shop;
+    if (!shop) return;
+    const val = $("#paidValue");
+    if (val) val.textContent = fmtChf(shop.paid);
+    const coinsEl = $("#paidCoins");
+    if (coinsEl) coinsEl.textContent = shop.coins.length ? shop.coins.map(fmtChf).join(" + ") : "";
+  }
+
+  function tapCoin(cents) {
+    const shop = session && session.shop;
+    if (!shop || shop.phase !== "pay" || session.answered) return;
+    if (shop.paid + cents > 2000) return;
+    shop.coins.push(cents);
+    shop.paid += cents;
+    sfx.click();
+    updateShopPaid();
+  }
+
+  function undoCoin() {
+    const shop = session && session.shop;
+    if (!shop || shop.phase !== "pay" || session.answered || !shop.coins.length) return;
+    shop.paid -= shop.coins.pop();
+    sfx.click();
+    updateShopPaid();
+  }
+
+  function checkShopPay() {
+    const t = session.tasks[session.index];
+    const shop = session && session.shop;
+    const fb = $("#feedback");
+    if (!t || !shop || shop.phase !== "pay" || session.answered) return;
+    if (shop.paid === t.totalCents) {
+      session.answered = true;
+      const earned = shop.firstTry && session.firstTry;
+      if (earned) awardStar();
+      countDaily(1);
+      completeTask(earned);
+      sfx.correct();
+      $$(".coin, #shopCheckBtn, #coinUndo", stage).forEach(el => { el.disabled = true; });
+      const last = session.index >= session.total - 1;
+      if (fb) {
+        fb.className = "feedback good";
+        fb.innerHTML = "<span>" + (earned ? "Stimmt genau! ⭐" : "Stimmt genau! 👍") + "</span>" +
+          '<button class="btn btn-primary" id="nextBtn" type="button">' + (last ? "Fertig 🎉" : "Weiter →") + "</button>";
+      }
+      updateProgress();
+    } else {
+      shop.firstTry = false;
+      session.firstTry = false;
+      sfx.wrong();
+      if (fb) {
+        fb.className = "feedback bad";
+        fb.innerHTML = "<span>" + (shop.paid < t.totalCents ? "Es fehlt noch Geld. Zähle die Münzen noch einmal. 🪙" : "Das ist zu viel! Nimm mit „Münze zurück“ etwas weg. 🪙") + "</span>";
+      }
+    }
+  }
+
+  /* ================= PUZZLE ENGINE ================= */
+
+  function puzzleBgStyle(t, piece) {
+    const pic = PUZZLE_PICS[t.picIndex] || PUZZLE_PICS[0];
+    const url = "url(&quot;data:image/svg+xml," + encodeURIComponent(pic.svg).replace(/'/g, "%27") + "&quot;)";
+    const col = piece % t.cols;
+    const row = Math.floor(piece / t.cols);
+    const posX = t.cols > 1 ? (col / (t.cols - 1)) * 100 : 0;
+    const posY = t.rows > 1 ? (row / (t.rows - 1)) * 100 : 0;
+    return "background-image:" + url + ";background-size:" + (t.cols * 100) + "% " + (t.rows * 100) + "%;background-position:" + posX + "% " + posY + "%";
+  }
+
+  function renderPuzzle() {
+    const t = session.tasks[session.index];
+    if (!t) return;
+    session.firstTry = true;
+    session.answered = false;
+    session.speak = t.spoken || "Ziehe oder tippe die Teile, bis das Bild fertig ist.";
+    const n = t.rows * t.cols;
+    let grid = shuffle(Array.from({ length: n }, (_, i) => i));
+    if (grid.every((p, i) => p === i)) grid = [...grid.slice(1), grid[0]];
+    session.puzzle = { grid, selected: null, moves: 0, solved: false, dragging: null, suppressClickUntil: 0 };
+    const title = (PUZZLE_PICS[t.picIndex] || {}).title || "";
+    stage.innerHTML =
+      '<div class="puzzle-wrap">' +
+        '<h2 class="quiz-question">' + esc(t.question || "Setze das Bild zusammen") + "</h2>" +
+        '<p class="puzzle-hint">Ziehe ein Teil auf ein anderes – oder tippe zwei Teile an, um sie zu tauschen.</p>' +
+        '<div class="puzzle-board" id="puzzleBoard" style="--cols:' + t.cols + ';--rows:' + t.rows + '" role="group" aria-label="Puzzle ' + esc(title) + '"></div>' +
+        '<div class="puzzle-info"><span id="puzzleMoves">0 Züge</span><span class="puzzle-target">' + (PUZZLE_PICS[t.picIndex] ? PUZZLE_PICS[t.picIndex].title : "") + "</span></div>" +
+        '<div class="feedback" id="feedback" role="status" aria-live="polite"></div>' +
+      "</div>";
+    renderPuzzleBoard();
+    updateProgress();
+    scheduleAutoRead(session.speak);
+  }
+
+  function renderPuzzleBoard() {
+    const p = session && session.puzzle;
+    const t = session && session.tasks[session.index];
+    if (!p || !t) return;
+    const board = $("#puzzleBoard");
+    if (!board) return;
+    board.innerHTML = p.grid.map((piece, pos) =>
+      '<button class="puzzle-tile' + (p.selected === pos ? " selected" : "") + (p.solved ? " solved" : "") + '" type="button" data-puzzle-pos="' + pos + '" aria-label="Puzzleteil ' + (pos + 1) + (p.selected === pos ? ", ausgewählt" : "") + '"' + (p.solved ? " disabled" : "") + ' style="' + puzzleBgStyle(t, piece) + '"></button>'
+    ).join("");
+    const mv = $("#puzzleMoves");
+    if (mv) mv.textContent = p.moves + (p.moves === 1 ? " Zug" : " Züge");
+  }
+
+  function puzzleSolved() {
+    const p = session.puzzle;
+    p.solved = true;
+    p.selected = null;
+    session.answered = true;
+    renderPuzzleBoard();
+    const board = $("#puzzleBoard");
+    if (board) board.classList.add("solved");
+    awardStar();
+    countDaily(1);
+    completeTask(true);
+    sfx.correct();
+    $$(".puzzle-tile", stage).forEach(el => { el.disabled = true; });
+    const last = session.index >= session.total - 1;
+    const fb = $("#feedback");
+    if (fb) {
+      fb.className = "feedback good";
+      fb.innerHTML = "<span>Bild fertig! ⭐</span>" + '<button class="btn btn-primary" id="nextBtn" type="button">' + (last ? "Fertig 🎉" : "Weiter →") + "</button>";
+    }
+    cancelSpeech();
+    if (speechAllowed() && state.sound) speakText("Super, das Bild ist fertig!");
+    foxSay("Super, das Bild ist fertig! 🧩", { ms: 4000 });
+    updateProgress();
+  }
+
+  function swapPuzzle(a, b) {
+    const p = session && session.puzzle;
+    if (!p || p.solved || a === b) return;
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || a >= p.grid.length || b >= p.grid.length) return;
+    const gi = p.grid;
+    const tmp = gi[a];
+    gi[a] = gi[b];
+    gi[b] = tmp;
+    p.moves += 1;
+    p.selected = null;
+    sfx.flip();
+    if (gi.every((piece, i) => piece === i)) puzzleSolved();
+    else renderPuzzleBoard();
+  }
+
+  function tapPuzzle(pos) {
+    const p = session && session.puzzle;
+    if (!p || p.solved) return;
+    if (Date.now() < p.suppressClickUntil) return;
+    if (p.selected == null) {
+      p.selected = pos;
+      sfx.click();
+      renderPuzzleBoard();
+      return;
+    }
+    if (p.selected === pos) {
+      p.selected = null;
+      sfx.click();
+      renderPuzzleBoard();
+      return;
+    }
+    const a = p.selected;
+    p.selected = null;
+    swapPuzzle(a, pos);
+  }
+
+  /* ================= CATCH ENGINE (FANGSPIEL) ================= */
+
+  function makeCatchQuestion(prof) {
+    const modes = prof.key === "mini" ? ["rechnen", "zaehlen", "anfang"] : ["rechnen", "zaehlen", "anfang", "mehr"];
+    const mode = pick(modes);
+    if (mode === "anfang") {
+      const pair = pick(D.WORDS);
+      const word = pair[1];
+      const target = word[0];
+      const others = shuffle([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(ch => ch !== target)).slice(0, 2);
+      return {
+        question: "Mit welchem Buchstaben beginnt „" + word + "“?",
+        promptHTML: '<span class="catch-emoji" aria-hidden="true">' + pair[0] + "</span>",
+        answer: target,
+        options: shuffle([target, ...others]),
+        spoken: "Mit welchem Buchstaben beginnt " + word + "?"
+      };
+    }
+    if (mode === "zaehlen") {
+      const sets = [["🍓", "Erdbeeren"], ["⭐", "Sterne"], ["🎈", "Ballons"], ["🍎", "Äpfel"], ["🐟", "Fische"], ["🍪", "Kekse"]];
+      const set = pick(sets);
+      const n = random(2, prof.key === "mini" ? 6 : 9);
+      const nums = new Set([n]);
+      const deltas = shuffle([1, -1, 2, -2, 3, -3]);
+      for (const d of deltas) {
+        if (nums.size >= 3) break;
+        if (n + d > 0) nums.add(n + d);
+      }
+      return {
+        question: "Wie viele " + set[1] + " siehst du?",
+        promptHTML: '<span class="catch-count" aria-hidden="true">' + set[0].repeat(n) + "</span>",
+        answer: String(n),
+        options: shuffle([...nums].map(String)),
+        spoken: "Wie viele " + set[1] + " siehst du?"
+      };
+    }
+    if (mode === "mehr") {
+      const a = random(1, 20);
+      let b = random(1, 20);
+      while (b === a) b = random(1, 20);
+      const hi = Math.max(a, b);
+      const lo = Math.min(a, b);
+      let extra = hi + 1 <= 20 && hi + 1 !== lo ? hi + 1 : lo - 1;
+      if (extra < 0 || extra === hi || extra === lo) extra = hi + 2;
+      return {
+        question: "Welche Zahl ist grösser: " + a + " oder " + b + "?",
+        promptHTML: "",
+        answer: String(hi),
+        options: shuffle([String(lo), String(hi), String(extra)]),
+        spoken: "Welche Zahl ist grösser? " + a + " oder " + b + "?"
+      };
+    }
+    const max = prof.key === "mini" ? 5 : 10;
+    const plus = prof.key === "mini" ? true : Math.random() < 0.65;
+    let a, b, ans;
+    if (plus) {
+      a = random(1, max);
+      b = random(1, Math.max(1, max - a));
+      ans = a + b;
+    } else {
+      a = random(3, max + 2);
+      b = random(1, a - 1);
+      ans = a - b;
+    }
+    const nums = new Set([ans]);
+    const deltas = shuffle([1, -1, 2, -2, 3, -3]);
+    for (const d of deltas) {
+      if (nums.size >= 3) break;
+      if (ans + d >= 0) nums.add(ans + d);
+    }
+    return {
+      question: a + (plus ? " + " : " − ") + b + " = ?",
+      promptHTML: "",
+      answer: String(ans),
+      options: shuffle([...nums].map(String)),
+      spoken: a + (plus ? " plus " : " minus ") + b + "?"
+    };
+  }
+
+  function startCatchGame() {
+    session.total = session.game.maxStars;
+    session.answered = false;
+    session.done = false;
+    session.catch = { lane: 1, wave: 0, caught: 0, between: false, delay: 0, elapsed: 0, last: 0, running: false, raf: 0, q: null, options: [], speed: (session.prof && session.prof.catchSpeed) || 1 };
+    stage.innerHTML =
+      '<div class="catch-wrap">' +
+        '<h2 class="catch-question" id="catchQuestion"></h2>' +
+        '<div class="catch-prompt" id="catchPrompt"></div>' +
+        '<div class="catch-field" id="catchField" aria-label="Spielbereich Fangspiel">' +
+          '<span class="catch-drop" data-drop="0"></span><span class="catch-drop" data-drop="1"></span><span class="catch-drop" data-drop="2"></span>' +
+          '<div class="catch-basket" id="catchBasket" aria-hidden="true">🧺<span class="catch-fox">🦊</span></div>' +
+        "</div>" +
+        '<p class="catch-info" id="catchInfo" role="status" aria-live="polite"></p>' +
+        '<div class="catch-controls" role="group" aria-label="Korb bewegen">' +
+          '<button class="btn btn-soft catch-move" type="button" data-catch-lane="0" aria-label="Korb nach links">⬅️ Links</button>' +
+          '<button class="btn btn-soft catch-move" type="button" data-catch-lane="1" aria-label="Korb in die Mitte">⏺️ Mitte</button>' +
+          '<button class="btn btn-soft catch-move" type="button" data-catch-lane="2" aria-label="Korb nach rechts">➡️ Rechts</button>' +
+        "</div>" +
+        '<p class="catch-score">Runde <span id="catchWave">0</span> / ' + session.total + ' · <span id="catchCaught">0</span> Treffer</p>' +
+      "</div>";
+    moveCatchLane(1, true);
+    prepareCatchWave();
+    updateProgress();
+    session.catch.running = true;
+    session.catch.last = 0;
+    session.catch.raf = requestAnimationFrame(catchTick);
+  }
+
+  function moveCatchLane(lane, silent) {
+    const c = session && session.catch;
+    if (!c) return;
+    c.lane = Math.max(0, Math.min(2, lane));
+    const basket = $("#catchBasket");
+    if (basket) basket.style.left = ((c.lane + 0.5) * 100 / 3) + "%";
+    $$(".catch-move", stage).forEach(btn => btn.setAttribute("aria-pressed", Number(btn.dataset.catchLane) === c.lane ? "true" : "false"));
+    if (!silent) sfx.click();
+  }
+
+  function prepareCatchWave() {
+    const c = session && session.catch;
+    if (!c) return;
+    c.wave += 1;
+    c.elapsed = 0;
+    c.between = false;
+    c.q = makeCatchQuestion(session.prof || ageProfile(null));
+    c.options = c.q.options;
+    const qEl = $("#catchQuestion");
+    if (qEl) qEl.textContent = c.q.question;
+    const pEl = $("#catchPrompt");
+    if (pEl) pEl.innerHTML = c.q.promptHTML || "";
+    $$(".catch-drop", stage).forEach((d, i) => {
+      d.textContent = c.options[i] || "";
+      d.style.top = "0px";
+      d.style.left = ((i + 0.5) * 100 / 3) + "%";
+      d.classList.remove("hit", "missed", "caught");
+    });
+    const waveEl = $("#catchWave");
+    if (waveEl) waveEl.textContent = c.wave;
+    const info = $("#catchInfo");
+    if (info) info.textContent = "Fange die richtige Antwort!";
+    const caughtEl = $("#catchCaught");
+    if (caughtEl) caughtEl.textContent = c.caught;
+    session.speak = c.q.spoken || c.q.question;
+    scheduleAutoRead(session.speak);
+  }
+
+  function catchTick(now) {
+    const c = session && session.catch;
+    if (!c || !c.running || session.done) return;
+    const delta = c.last ? Math.min(80, now - c.last) : 0;
+    c.last = now;
+    if (c.between) {
+      c.delay -= delta;
+      if (c.delay <= 0) {
+        if (c.wave >= session.total) {
+          c.running = false;
+          c.raf = 0;
+          session.answered = true;
+          finishRound();
+          return;
+        }
+        prepareCatchWave();
+      }
+    } else {
+      c.elapsed += delta;
+      const dur = Math.max(2400, 5200 - c.wave * 120) / (c.speed || 1);
+      const frac = Math.min(1, c.elapsed / dur);
+      const field = $("#catchField");
+      const basket = $("#catchBasket");
+      const drops = $$(".catch-drop", stage);
+      if (field && basket && drops.length) {
+        const fieldH = field.clientHeight;
+        const dropH = drops[0].offsetHeight || 56;
+        const dist = Math.max(0, fieldH - basket.offsetHeight - dropH + 4);
+        drops.forEach(d => { d.style.top = Math.round(dist * frac) + "px"; });
+      }
+      if (frac >= 1) {
+        const hit = c.options[c.lane] === c.q.answer;
+        const correctIdx = c.options.indexOf(c.q.answer);
+        if (drops[correctIdx]) drops[correctIdx].classList.add("hit");
+        const info = $("#catchInfo");
+        if (hit) {
+          if (drops[c.lane]) drops[c.lane].classList.add("caught");
+          c.caught += 1;
+          awardStar();
+          countDaily(1);
+          completeTask(true);
+          sfx.correct();
+          if (info) info.textContent = "Gefangen! +1 Stern ⭐";
+        } else {
+          if (drops[c.lane]) drops[c.lane].classList.add("missed");
+          completeTask(false);
+          sfx.wrong();
+          if (info) info.textContent = "Richtig war: " + c.q.answer;
+        }
+        const caughtEl = $("#catchCaught");
+        if (caughtEl) caughtEl.textContent = c.caught;
+        c.between = true;
+        c.delay = 1250;
+        updateProgress();
+      }
+    }
+    c.raf = requestAnimationFrame(catchTick);
   }
 
   /* ================= TRACE ENGINE ================= */
@@ -823,7 +2485,7 @@
       ctx.globalAlpha = 1;
       ctx.save();
       ctx.fillStyle = watermark;
-      ctx.font = '800 250px "Baloo 2", "Nunito", sans-serif';
+      ctx.font = '800 250px "Baloo 2", "Nunito", "Segoe UI", sans-serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(String(task.char), 180, 186);
@@ -865,7 +2527,7 @@
         ctx.arc(px, py, 12, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.font = '800 15px "Nunito", sans-serif';
+        ctx.font = '800 15px "Nunito", "Segoe UI", sans-serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(String(i + 1), px, py + 0.5);
@@ -994,6 +2656,7 @@
 
   function renderTrace() {
     const t = session.tasks[session.index];
+    if (!t) return;
     session.firstTry = true;
     session.answered = false;
     session.speak = t.speak || "Spure nach.";
@@ -1002,7 +2665,7 @@
     stage.innerHTML =
       '<div class="trace-head"><span class="trace-hint">' + esc(t.hint || "") + "</span></div>" +
       '<div class="trace-layout">' +
-      '<div class="trace-board"><canvas id="traceCanvas" width="360" height="360" aria-label="Schreibfeld: ' + esc(t.char) + ' nachspuren"></canvas></div>' +
+      '<div class="trace-board"><canvas id="traceCanvas" width="360" height="360" aria-label="Schreibfeld: ' + esc(t.char || t.name || "") + ' nachspuren"></canvas></div>' +
       '<div class="trace-side">' +
       '<div class="crayon-row" role="group" aria-label="Stiftfarbe wählen">' +
       palette.map((c, i) => '<button class="crayon" type="button" data-color="' + c + '" aria-label="Stiftfarbe ' + (i + 1) + '" aria-pressed="' + (i === 0 ? "true" : "false") + '" style="background:' + c + '"></button>').join("") +
@@ -1016,6 +2679,7 @@
     renderTraceCanvas();
     bindCanvas();
     updateProgress();
+    scheduleAutoRead(session.speak);
   }
 
   function clearTrace() {
@@ -1097,6 +2761,7 @@
       const earned = session.firstTry;
       if (earned) awardStar();
       countDaily(1);
+      completeTask(earned);
       sfx.correct();
       const last = session.index >= session.total - 1;
       fb.className = "feedback good";
@@ -1120,6 +2785,7 @@
 
   function renderBuild() {
     const t = session.tasks[session.index];
+    if (!t) return;
     session.firstTry = true;
     session.answered = false;
     session.speak = t.spoken || "Baue das Wort für das Bild.";
@@ -1139,6 +2805,7 @@
       '<div class="feedback" id="feedback" role="status" aria-live="polite"></div>' +
       "</div>";
     updateProgress();
+    scheduleAutoRead(session.speak);
   }
 
   function tapTile(index) {
@@ -1167,6 +2834,7 @@
         const earned = session.firstTry;
         if (earned) awardStar();
         countDaily(1);
+        completeTask(earned);
         sfx.correct();
         const t = session.tasks[session.index];
         const last = session.index >= session.total - 1;
@@ -1222,6 +2890,7 @@
     session.answered = false;
     session.speak = "Finde alle " + session.total + " Bildpaare. Tippe auf zwei Karten und merke dir, wo die Bilder sind.";
     renderMemory();
+    scheduleAutoRead(session.speak);
   }
 
   function renderMemory() {
@@ -1270,6 +2939,7 @@
       });
       awardStar();
       countDaily(1);
+      completeTask(true);
       sfx.correct();
       const foundEl = $("#memoryFound");
       if (foundEl) foundEl.textContent = (m.matched.size / 2) + " von " + session.total + " Paaren";
@@ -1330,13 +3000,17 @@
     const game = session.game;
     const total = session.total;
     const stars = session.stars;
-    const ratio = stars / total;
-    const title = ratio >= 1 ? "Perfekt! 🎉" : ratio >= 0.7 ? "Super gemacht! ⭐" : ratio >= 0.4 ? "Gut geübt! 👍" : "Weiter so! 💪";
+    const ratio = total ? stars / total : 0;
+    const isReview = session.review === true;
+    const title = isReview
+      ? (stars >= Math.ceil(total * 0.6) ? "Super geübt! 💪" : "Gut geübt! 💪")
+      : (ratio >= 1 ? "Perfekt! 🎉" : ratio >= 0.7 ? "Super gemacht! ⭐" : ratio >= 0.4 ? "Gut geübt! 👍" : "Weiter so! 💪");
     const theme = THEMES.find(t => t.id === state.theme) || THEMES[0];
     session.speak = "Du hast " + stars + " von " + total + " Sternen gesammelt. " + (ratio >= 0.7 ? "Super gemacht!" : "Gut geübt!");
     let note = "";
     if (game.kind === "memory" && session.memory) note = "Du hast " + session.memory.moves + " Züge gebraucht.";
-    else if (!isNewSticker && prevRuns > 0 && stars > prevBest) note = "Neuer Rekord für dieses Spiel! 🏆";
+    else if (!isReview && !isNewSticker && prevRuns > 0 && stars > prevBest) note = "Neuer Rekord für dieses Spiel! 🏆";
+    if (isReview && state.mistakes.length) note = "Es warten noch " + state.mistakes.length + " Aufgaben im Übungsbereich auf dich.";
     stage.innerHTML =
       '<div class="result">' +
       '<div class="result-badge" aria-hidden="true">' + game.icon + "</div>" +
@@ -1348,7 +3022,7 @@
       (isNewSticker ? '<p class="result-note new">🎁 Neuer Sticker: ' + esc(game.title) + " " + game.icon + "</p>" : "") +
       '<p class="result-mascot" aria-hidden="true">' + theme.mascot + " " + esc(theme.greeting) + "</p>" +
       '<div class="result-actions">' +
-      '<button class="btn btn-primary" type="button" data-action="replay">🔁 Nochmal spielen</button>' +
+      '<button class="btn btn-primary" type="button" data-action="replay">' + (isReview ? "🔁 Nochmal üben" : "🔁 Nochmal spielen") + "</button>" +
       '<button class="btn btn-soft" type="button" data-action="home">🏠 Anderes Spiel wählen</button>' +
       "</div></div>";
     if (isNewSticker) showToast("🎁 Neuer Sticker: " + game.title);
@@ -1357,34 +3031,6 @@
   }
 
   /* ================= EVENTS ================= */
-
-  function onHomeClick(e) {
-    const fav = e.target.closest("[data-fav]");
-    if (fav) {
-      toggleFavorite(fav.dataset.fav);
-      return;
-    }
-    const play = e.target.closest("[data-play]");
-    if (play) {
-      startGame(play.dataset.play);
-      return;
-    }
-    const chip = e.target.closest("[data-filter]");
-    if (chip) {
-      ui.filter = chip.dataset.filter;
-      sfx.click();
-      renderGames();
-      return;
-    }
-    if (e.target.closest("#mixBtn")) {
-      startGame(pick(GAMES).id);
-      return;
-    }
-    if (e.target.closest("#heroThemeBtn")) {
-      sfx.click();
-      openThemeModal();
-    }
-  }
 
   function toggleFavorite(id) {
     const i = state.favorites.indexOf(id);
@@ -1402,13 +3048,71 @@
     renderGames();
   }
 
+  function onHomeClick(e) {
+    if (!activeChild) return;
+    const fav = e.target.closest("[data-fav]");
+    if (fav) {
+      toggleFavorite(fav.dataset.fav);
+      return;
+    }
+    const play = e.target.closest("[data-play]");
+    if (play) {
+      startGame(play.dataset.play);
+      return;
+    }
+    const resumeBtn = e.target.closest("[data-resume]");
+    if (resumeBtn) {
+      if (state.resume) startGame(state.resume.gameId, { resume: state.resume });
+      return;
+    }
+    const chip = e.target.closest("[data-filter]");
+    if (chip) {
+      sfx.click();
+      if (chip.dataset.filter === "fit") {
+        ui.ageFit = !ui.ageFit;
+        if (ui.ageFit && ui.filter === "fav") ui.filter = "all";
+      } else {
+        ui.filter = chip.dataset.filter;
+      }
+      renderGames();
+      return;
+    }
+    const sum = e.target.closest("[data-summit-cat]");
+    if (sum) {
+      sfx.click();
+      ui.filter = sum.dataset.summitCat;
+      renderGames();
+      const lib = $(".library");
+      if (lib && lib.scrollIntoView) lib.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (e.target.closest("#reviewBtn")) {
+      if (!state.mistakes.length) return;
+      sfx.click();
+      startReview();
+      return;
+    }
+    if (e.target.closest("#mixBtn")) {
+      const prof = currentProf();
+      const pool = GAMES.filter(g => g.minAge <= prof.maxAge);
+      startGame(pick(pool.length ? pool : GAMES).id);
+      return;
+    }
+    if (e.target.closest("#heroThemeBtn")) {
+      sfx.click();
+      openThemeModal();
+    }
+  }
+
   function onStageClick(e) {
     if (!session) return;
     const actionEl = e.target.closest("[data-action]");
     if (actionEl) {
       sfx.click();
-      if (actionEl.dataset.action === "replay") startGame(session.game.id);
-      else if (actionEl.dataset.action === "home") showHome();
+      if (actionEl.dataset.action === "replay") {
+        if (session.review) startReview();
+        else startGame(session.game.id);
+      } else if (actionEl.dataset.action === "home") showHome();
       return;
     }
     if (e.target.closest("#nextBtn")) {
@@ -1440,9 +3144,7 @@
         clearTrace();
         return;
       }
-      if (e.target.closest("#traceDoneBtn")) {
-        evaluateTrace();
-      }
+      if (e.target.closest("#traceDoneBtn")) evaluateTrace();
       return;
     }
     if (kind === "build") {
@@ -1454,10 +3156,102 @@
     if (kind === "memory") {
       const card = e.target.closest(".mem-card");
       if (card && !card.disabled) flipCard(Number(card.dataset.card));
+      return;
+    }
+    if (kind === "order") {
+      const step = e.target.closest(".order-step");
+      if (step && !step.disabled) tapOrder(Number(step.dataset.orderTap));
+      return;
+    }
+    if (kind === "steps") {
+      if (e.target.closest("#shoeHot")) { tapShoeHot(); return; }
+      if (e.target.closest("#shoeBoard")) shoeMissTap();
+      return;
+    }
+    if (kind === "shop") {
+      const prod = e.target.closest("[data-shop-item]");
+      if (prod && !prod.disabled) { tapShopItem(prod.dataset.shopItem); return; }
+      const coin = e.target.closest("[data-coin]");
+      if (coin && !coin.disabled) { tapCoin(Number(coin.dataset.coin)); return; }
+      if (e.target.closest("#coinUndo")) { undoCoin(); return; }
+      if (e.target.closest("#shopPayBtn")) { shopToPay(); return; }
+      if (e.target.closest("#shopCheckBtn")) { checkShopPay(); return; }
+      return;
+    }
+    if (kind === "puzzle") {
+      const tile = e.target.closest(".puzzle-tile");
+      if (tile && !tile.disabled) tapPuzzle(Number(tile.dataset.puzzlePos));
+      return;
+    }
+    if (kind === "catch") {
+      const laneBtn = e.target.closest("[data-catch-lane]");
+      if (laneBtn) { moveCatchLane(Number(laneBtn.dataset.catchLane)); return; }
+      const field = e.target.closest("#catchField");
+      if (field) {
+        const r = field.getBoundingClientRect();
+        moveCatchLane(Math.max(0, Math.min(2, Math.floor(3 * (e.clientX - r.left) / r.width))));
+      }
     }
   }
 
+  function bindPuzzleDrag() {
+    if (!stage) return;
+    stage.addEventListener("pointerdown", e => {
+      if (!session || session.game.kind !== "puzzle" || !session.puzzle || session.puzzle.solved) return;
+      const tile = e.target.closest(".puzzle-tile");
+      if (!tile) return;
+      session.puzzle.dragging = { from: Number(tile.dataset.puzzlePos), x: e.clientX, y: e.clientY, moved: false, over: null };
+    });
+    stage.addEventListener("pointermove", e => {
+      const p = session && session.puzzle;
+      if (!p || !p.dragging) return;
+      const d = p.dragging;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) {
+        d.moved = true;
+        $$(".puzzle-tile", stage).forEach(el => el.classList.remove("drop-hover"));
+        const src = stage.querySelector('.puzzle-tile[data-puzzle-pos="' + d.from + '"]');
+        if (src) src.classList.add("drag-src");
+      }
+      if (d.moved) {
+        $$(".puzzle-tile.drop-hover", stage).forEach(el => el.classList.remove("drop-hover"));
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const over = el && el.closest ? el.closest(".puzzle-tile") : null;
+        if (over && Number(over.dataset.puzzlePos) !== d.from) {
+          over.classList.add("drop-hover");
+          d.over = Number(over.dataset.puzzlePos);
+        } else {
+          d.over = null;
+        }
+      }
+    });
+    const endDrag = e => {
+      const p = session && session.puzzle;
+      if (!p || !p.dragging) return;
+      const d = p.dragging;
+      p.dragging = null;
+      $$(".puzzle-tile.drag-src, .puzzle-tile.drop-hover", stage).forEach(el => el.classList.remove("drag-src", "drop-hover"));
+      if (!d.moved) return;
+      p.suppressClickUntil = Date.now() + 300;
+      let to = d.over;
+      if (e && typeof e.clientX === "number") {
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const over = el && el.closest ? el.closest(".puzzle-tile") : null;
+        if (over) to = Number(over.dataset.puzzlePos);
+      }
+      if (to != null && to !== d.from) {
+        p.selected = null;
+        swapPuzzle(d.from, to);
+      }
+    };
+    stage.addEventListener("pointerup", endDrag);
+    stage.addEventListener("pointercancel", () => {
+      const p = session && session.puzzle;
+      if (p) p.dragging = null;
+    });
+  }
+
   function toggleSound() {
+    if (!activeChild) return;
     state.sound = !state.sound;
     if (!state.sound) cancelSpeech();
     else sfx.click();
@@ -1468,6 +3262,10 @@
 
   function readCurrent() {
     if (!speechOK) return;
+    if (app.admin.speech === false) {
+      showToast("Vorlesen ist im Erwachsenenbereich ausgeschaltet.");
+      return;
+    }
     if (!state.sound) {
       showToast("🔇 Ton ist aus – schalte ihn oben ein, um vorzulesen.");
       return;
@@ -1476,41 +3274,298 @@
     if (session.speak) speakText(session.speak);
   }
 
-  function bindEvents() {
-    $("#brandBtn").addEventListener("click", () => {
-      sfx.click();
-      if (session) showHome();
-      else {
-        renderHome();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+  function deleteChild(id) {
+    const i = app.children.findIndex(c => c.id === id);
+    if (i < 0) return;
+    app.children.splice(i, 1);
+    try { window.localStorage.removeItem(CHILD_PREFIX + id); } catch (e) { /* ignore */ }
+    if (app.activeChildId === id) {
+      app.activeChildId = "";
+      activeChild = null;
+      state = defaultChildState();
+    }
+    saveApp();
+    showToast("Kind gelöscht");
+  }
+
+  function resetChildProgress(id) {
+    const old = loadChildState(id);
+    const fresh = defaultChildState();
+    fresh.theme = themeAllowed(old.theme) ? old.theme : "fuchs";
+    saveChildStateTo(id, fresh);
+    if (activeChild && activeChild.id === id) state = fresh;
+    showToast("Fortschritt zurückgesetzt");
+  }
+
+  function toggleThemeLock(id) {
+    if (id === "fuchs") return;
+    const i = app.admin.lockedThemes.indexOf(id);
+    const t = THEMES.find(x => x.id === id);
+    if (i >= 0) app.admin.lockedThemes.splice(i, 1);
+    else app.admin.lockedThemes.push(id);
+    saveApp();
+    sfx.click();
+    showToast((app.admin.lockedThemes.includes(id) ? "🔒 " : "✓ ") + (t ? t.name : "Design") + (app.admin.lockedThemes.includes(id) ? " gesperrt" : " freigegeben"));
+  }
+
+  function saveChildForm(form) {
+    const name = form.querySelector("#childName").value.trim().replace(/\s+/g, " ");
+    const birth = form.querySelector("#childBirth").value;
+    const err = form.querySelector("#childFormError");
+    const fail = msg => { if (err) { err.textContent = msg; err.hidden = false; } };
+    if (name.length < 1 || name.length > 20) { fail("Bitte gib einen Namen mit 1 bis 20 Zeichen ein."); return; }
+    const bd = parseBirthdate(birth);
+    if (!bd) { fail("Bitte wähle ein gültiges Geburtsdatum."); return; }
+    const age = calcAge(birth);
+    if (age < 2 || age > 14) { fail("Bitte gib ein Geburtsdatum für ein Kind zwischen 2 und 14 Jahren ein."); return; }
+    if (adminEditingId) {
+      const c = childById(adminEditingId);
+      if (c) {
+        c.name = name;
+        c.birthdate = birth;
+        c.avatar = adminAvatarSel;
       }
-    });
-    $("#backBtn").addEventListener("click", () => {
+      showToast("✓ Kind gespeichert");
+    } else {
+      const id = newChildId();
+      app.children.push({ id, name, birthdate: birth, avatar: adminAvatarSel, createdAt: Date.now() });
+      saveChildStateTo(id, defaultChildState());
+      showToast("✓ " + name + " wurde angelegt");
+    }
+    saveApp();
+    adminFormOpen = false;
+    adminEditingId = null;
+    sfx.correct();
+    renderAdminContent();
+  }
+
+  function saveCreds(form) {
+    const user = form.querySelector("#credUser").value.trim();
+    const cur = form.querySelector("#credPinCur").value;
+    const pinNew = form.querySelector("#credPinNew").value;
+    const pinRep = form.querySelector("#credPinRep").value;
+    const msg = form.querySelector("#credsMsg");
+    const fail = m => { if (msg) { msg.textContent = m; msg.hidden = false; } };
+    if (cur !== app.admin.pin) return fail("Die aktuelle PIN stimmt nicht.");
+    if (user.length < 3 || user.length > 24) return fail("Der Benutzername braucht 3 bis 24 Zeichen.");
+    if (pinNew || pinRep) {
+      if (!/^\d{4,8}$/.test(pinNew)) return fail("Die neue PIN braucht 4 bis 8 Ziffern.");
+      if (pinNew !== pinRep) return fail("Die beiden neuen PINs stimmen nicht überein.");
+      app.admin.pin = pinNew;
+    } else if (user === app.admin.username) {
+      return fail("Nichts geändert. Gib eine neue PIN ein oder ändere den Benutzernamen.");
+    }
+    app.admin.username = user;
+    saveApp();
+    if (msg) { msg.hidden = true; msg.textContent = ""; }
+    sfx.correct();
+    showToast("✓ Zugang gespeichert");
+    renderAdminContent();
+  }
+
+  function onAdminClick(e) {
+    if (e.target.closest("#adminBackBtn")) { sfx.click(); adminExit(); return; }
+    if (e.target.closest("#adminLogoutBtn")) { adminAuthed = false; renderAdmin(); return; }
+    const tabBtn = e.target.closest("[data-admin-tab]");
+    if (tabBtn) {
+      adminTab = tabBtn.dataset.adminTab;
+      adminResetConfirm = false;
+      if (adminTab !== "kinder") { adminFormOpen = false; adminDeleteId = null; }
       sfx.click();
-      showHome();
-    });
-    $("#soundBtn").addEventListener("click", toggleSound);
-    $("#themeBtn").addEventListener("click", () => {
+      renderAdmin();
+      return;
+    }
+    if (!adminAuthed) return;
+    if (e.target.closest("#newChildBtn")) {
+      adminFormOpen = true;
+      adminEditingId = null;
+      adminAvatarSel = "🦊";
+      adminDeleteId = null;
+      renderAdminContent();
+      return;
+    }
+    const editBtn = e.target.closest("[data-edit-child]");
+    if (editBtn) {
+      const c = childById(editBtn.dataset.editChild);
+      if (c) {
+        adminFormOpen = true;
+        adminEditingId = c.id;
+        adminAvatarSel = c.avatar;
+        adminDeleteId = null;
+        sfx.click();
+        renderAdminContent();
+      }
+      return;
+    }
+    const delBtn = e.target.closest("[data-del-child]");
+    if (delBtn) {
+      adminDeleteId = delBtn.dataset.delChild;
+      adminFormOpen = false;
+      renderAdminContent();
+      return;
+    }
+    const confirmDel = e.target.closest("[data-confirm-del]");
+    if (confirmDel) {
+      deleteChild(confirmDel.dataset.confirmDel);
+      adminDeleteId = null;
+      renderAdminContent();
+      return;
+    }
+    if (e.target.closest("[data-cancel-del]") || e.target.closest("#childCancelBtn")) {
+      adminDeleteId = null;
+      adminFormOpen = false;
+      adminEditingId = null;
+      renderAdminContent();
+      return;
+    }
+    const avatarBtn = e.target.closest("[data-avatar]");
+    if (avatarBtn) {
+      adminAvatarSel = avatarBtn.dataset.avatar;
+      $$(".avatar-opt", adminView).forEach(b => b.setAttribute("aria-pressed", b === avatarBtn ? "true" : "false"));
       sfx.click();
-      openThemeModal();
-    });
-    $("#treasureBtn").addEventListener("click", () => {
+      return;
+    }
+    const progBtn = e.target.closest("[data-progress-child]");
+    if (progBtn) {
+      adminProgressId = progBtn.dataset.progressChild;
+      adminResetConfirm = false;
       sfx.click();
-      openTreasure();
-    });
-    $("#readBtn").addEventListener("click", () => {
+      renderAdminContent();
+      return;
+    }
+    if (e.target.closest("#resetProgressBtn")) {
+      adminResetConfirm = true;
+      renderAdminContent();
+      return;
+    }
+    if (e.target.closest("#resetConfirmBtn")) {
+      resetChildProgress(adminProgressId);
+      adminResetConfirm = false;
+      renderAdminContent();
+      return;
+    }
+    if (e.target.closest("#resetCancelBtn")) {
+      adminResetConfirm = false;
+      renderAdminContent();
+      return;
+    }
+    const themeBtn = e.target.closest("[data-toggle-theme]");
+    if (themeBtn) {
+      toggleThemeLock(themeBtn.dataset.toggleTheme);
+      renderAdminContent();
+    }
+  }
+
+  function onAdminSubmit(e) {
+    if (e.target && e.target.id === "adminLoginForm") {
+      e.preventDefault();
+      const user = ($("#adminUser") && $("#adminUser").value || "").trim();
+      const pin = ($("#adminPin") && $("#adminPin").value) || "";
+      const err = $("#adminError");
+      if (user === app.admin.username && pin === app.admin.pin) {
+        adminAuthed = true;
+        adminTab = "kinder";
+        adminResetConfirm = false;
+        if (pendingNewChild) {
+          adminFormOpen = true;
+          adminEditingId = null;
+          adminAvatarSel = "🦊";
+          pendingNewChild = false;
+        }
+        sfx.correct();
+        renderAdmin();
+      } else {
+        if (err) {
+          err.textContent = "Benutzername oder PIN stimmt nicht. Bitte versuche es nochmal.";
+          err.hidden = false;
+        }
+        const card = $(".admin-card", adminView);
+        if (card) {
+          card.classList.remove("shake");
+          void card.offsetWidth;
+          card.classList.add("shake");
+        }
+        sfx.wrong();
+        const pinEl = $("#adminPin");
+        if (pinEl) { pinEl.value = ""; pinEl.focus(); }
+      }
+      return;
+    }
+    if (e.target && e.target.id === "childForm") {
+      e.preventDefault();
+      saveChildForm(e.target);
+      return;
+    }
+    if (e.target && e.target.id === "credsForm") {
+      e.preventDefault();
+      saveCreds(e.target);
+    }
+  }
+
+  function onAdminChange(e) {
+    if (e.target && e.target.id === "setSpeech") {
+      app.admin.speech = e.target.checked;
+      if (!app.admin.speech) cancelSpeech();
+      saveApp();
+      updateHeader();
+      showToast(app.admin.speech ? "🔊 Vorlesen ist erlaubt" : "🔇 Vorlesen ist ausgeschaltet");
+    }
+  }
+
+  function bindEvents() {
+    if ($("#brandBtn")) $("#brandBtn").addEventListener("click", () => {
       sfx.click();
-      readCurrent();
+      const view = document.body.dataset.view;
+      if (view === "admin") { adminExit(); return; }
+      if (view === "profile") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+      if (session) leaveGame();
+      else if (activeChild) { renderHome(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     });
-    homeView.addEventListener("click", onHomeClick);
-    $("#searchInput").addEventListener("input", e => {
+    if ($("#backBtn")) $("#backBtn").addEventListener("click", () => { sfx.click(); leaveGame(); });
+    if ($("#soundBtn")) $("#soundBtn").addEventListener("click", toggleSound);
+    if ($("#themeBtn")) $("#themeBtn").addEventListener("click", () => { sfx.click(); openThemeModal(); });
+    if ($("#treasureBtn")) $("#treasureBtn").addEventListener("click", () => { sfx.click(); openTreasure(); });
+    if ($("#readBtn")) $("#readBtn").addEventListener("click", () => { sfx.click(); readCurrent(); });
+    if ($("#profileBtn")) $("#profileBtn").addEventListener("click", () => { sfx.click(); showProfileView(); });
+
+    if (profileView) profileView.addEventListener("click", e => {
+      const card = e.target.closest("[data-child]");
+      if (card) { sfx.click(); enterChild(card.dataset.child); return; }
+      if (e.target.closest("#firstChildBtn") || e.target.closest("#addChildBtn")) { sfx.click(); openAdmin(true); return; }
+      if (e.target.closest("#pickAdminBtn")) { sfx.click(); openAdmin(false); }
+    });
+
+    if (adminView) {
+      adminView.addEventListener("click", onAdminClick);
+      adminView.addEventListener("submit", onAdminSubmit);
+      adminView.addEventListener("change", onAdminChange);
+    }
+
+    if (foxCompanion) {
+      const foxBtn = $("#foxBtn");
+      if (foxBtn) foxBtn.addEventListener("click", () => {
+        sfx.click();
+        const tip = foxContextTip();
+        if (tip) foxSay(tip, { speak: true, ms: 11000 });
+      });
+      const fsb = $("#foxSpeakBtn");
+      if (fsb) fsb.addEventListener("click", e => { e.stopPropagation(); speakBubble(); });
+      const fbc = $("#foxBubbleClose");
+      if (fbc) fbc.addEventListener("click", e => { e.stopPropagation(); foxHide(); });
+    }
+
+    if (homeView) homeView.addEventListener("click", onHomeClick);
+    const searchInput = $("#searchInput");
+    if (searchInput) searchInput.addEventListener("input", e => {
       ui.query = e.target.value;
       renderGames();
     });
-    stage.addEventListener("click", onStageClick);
-    stage.addEventListener("change", e => {
-      if (e.target && e.target.id === "factorSelect") changeFactor(e.target.value);
-    });
+    if (stage) {
+      stage.addEventListener("click", onStageClick);
+      stage.addEventListener("change", e => {
+        if (e.target && e.target.id === "factorSelect") changeFactor(e.target.value);
+      });
+    }
     [treasureModal, themeModal].forEach(dlg => {
       if (!dlg) return;
       dlg.addEventListener("click", e => {
@@ -1522,12 +3577,15 @@
         }
       });
     });
-    themeBody.addEventListener("click", e => {
+    if (themeBody) themeBody.addEventListener("click", e => {
       const pickBtn = e.target.closest("[data-theme-pick]");
-      if (pickBtn) {
+      if (pickBtn && activeChild) {
+        if (!themeAllowed(pickBtn.dataset.themePick)) return;
         sfx.click();
         applyTheme(pickBtn.dataset.themePick);
+        updateHeroPersonal();
         renderThemeModal();
+        foxSay("Design gewechselt! Sterne, Sticker und Fortschritt bleiben natürlich.", { ms: 4500 });
         return;
       }
       const ageBtn = e.target.closest("[data-age]");
@@ -1537,9 +3595,22 @@
         renderThemeModal();
       }
     });
+    window.addEventListener("keydown", e => {
+      const tag = e.target && e.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!session || session.game.kind !== "catch" || document.body.dataset.view !== "play") return;
+      if (e.key === "ArrowLeft") { e.preventDefault(); moveCatchLane((session.catch ? session.catch.lane : 1) - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); moveCatchLane((session.catch ? session.catch.lane : 1) + 1); }
+    });
     window.addEventListener("popstate", () => {
       if (session) showHome();
     });
+  }
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    try { navigator.serviceWorker.register("./sw.js").catch(() => { /* offline/unsupported */ }); } catch (e) { /* ignore */ }
   }
 
   /* ================= INIT ================= */
@@ -1547,11 +3618,15 @@
   function init() {
     homeView = $("#homeView");
     playView = $("#playView");
+    profileView = $("#profileView");
+    adminView = $("#adminView");
     stage = $("#gameStage");
     treasureModal = $("#treasureModal");
     themeModal = $("#themeModal");
     treasureBody = $("#treasureBody");
     themeBody = $("#themeBody");
+    foxCompanion = $("#foxCompanion");
+    foxBubble = $("#foxBubble");
     if (!speechOK) {
       const rb = $("#readBtn");
       if (rb) rb.hidden = true;
@@ -1559,10 +3634,10 @@
       try { window.speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) { /* ignore */ }
       pickVoice();
     }
-    applyTheme(state.theme, { save: false });
-    saveState();
     bindEvents();
-    renderHome();
+    bindPuzzleDrag();
+    registerServiceWorker();
+    showProfileView();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

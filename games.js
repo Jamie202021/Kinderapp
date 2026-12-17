@@ -25,7 +25,8 @@
     { id: "zahlen", icon: "🔢", title: "Zahlen & Rechnen", sub: "Zählen, rechnen, Uhrzeit und mehr" },
     { id: "wissen", icon: "🌍", title: "Natur & Wissen", sub: "Tiere, Pflanzen, Farben und Formen" },
     { id: "welt", icon: "🌐", title: "Welt & Englisch", sub: "Länder, Fahrzeuge und erste englische Wörter" },
-    { id: "denken", icon: "🧠", title: "Logik & Spass", sub: "Memory, Muster und Knobelspiele" }
+    { id: "denken", icon: "🧠", title: "Logik & Spass", sub: "Memory, Muster und Knobelspiele" },
+    { id: "alltag", icon: "🏠", title: "Alltag & Spiele", sub: "Morgenroutine, Schuhe binden, Einkaufen, Puzzle und Fangspiel" }
   ];
 
   const THEMES = [
@@ -33,14 +34,14 @@
       id: "fuchs", name: "Lernfuchs", emoji: "🦊", tag: "Gemütlich & schlau", ages: "4–10 Jahre",
       filters: ["young", "older"], mascot: "🦊", floaters: ["✨", "📚", "🌟"],
       greeting: "Hallo, kleiner Lernfuchs!",
-      text: "Schau dich um: 78 Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!",
+      text: "Schau dich um: 83 Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!",
       preview: ["#ffdc79", "#6743d6", "#fff8ec"], themeColor: "#fff8ec"
     },
     {
       id: "weltraum", name: "Weltraum", emoji: "🚀", tag: "Für Sternegucker", ages: "7–10 Jahre",
       filters: ["older"], mascot: "🚀", floaters: ["🪐", "⭐", "🌙"],
       greeting: "Hallo, Weltraumforscher!",
-      text: "Reise durch die Galaxis und trainiere dein Wissen in 78 Spielen. Bereit zum Abheben?",
+      text: "Reise durch die Galaxis und trainiere dein Wissen in 83 Spielen. Bereit zum Abheben?",
       preview: ["#1b2450", "#6fe7ff", "#0f1535"], themeColor: "#0f1535"
     },
     {
@@ -1091,5 +1092,120 @@
     }
   });
 
-  window.LERN_APP = { CATEGORIES, THEMES, GAMES };
+  /* ================= ALLTAG & SPIELE ================= */
+
+  const ROUTINES = [
+    { key: "morgen", title: "Morgenroutine", steps: [["🛏️", "Aufstehen"], ["👕", "Anziehen"], ["🪥", "Zähneputzen"], ["🥣", "Frühstücken"], ["👟", "Schuhe anziehen"]] },
+    { key: "abend", title: "Abendroutine", steps: [["🍽️", "Abendessen"], ["🛁", "Waschen"], ["🦷", "Zähneputzen"], ["🦊", "Pyjama anziehen"], ["📖", "Geschichte lesen"]] },
+    { key: "haende", title: "Händewaschen", steps: [["🚰", "Wasser aufdrehen"], ["💧", "Hände nass machen"], ["🧼", "Einseifen"], ["🚿", "Abspülen"], ["🧻", "Abtrocknen"]] },
+    { key: "schule", title: "Schulstart", steps: [["🥣", "Frühstücken"], ["🪥", "Zähneputzen"], ["🎒", "Schulranzen packen"], ["👟", "Schuhe anziehen"], ["🚪", "Losgehen"]] },
+    { key: "tisch", title: "Vor dem Essen", steps: [["🧼", "Hände waschen"], ["🍽️", "Tisch decken"], ["🪑", "Hinsetzen"], ["🙏", "Guten Appetit wünschen"]] }
+  ];
+
+  add({
+    id: "morgenroutine", icon: "🌅", title: "Morgenroutine", cat: "alltag", minAge: 4, kind: "order",
+    desc: "Bringe die Schritte in die richtige Reihenfolge.",
+    make() {
+      const r = pick(ROUTINES);
+      let steps = shuffle(r.steps.map((s, i) => ({ emoji: s[0], text: s[1], ref: i })));
+      if (steps.every((s, i) => s.ref === i)) steps = [...steps.slice(1), steps[0]];
+      return {
+        kind: "order", title: r.title,
+        question: "Was kommt zuerst? Bringe „" + r.title + "“ in die richtige Reihenfolge.",
+        steps,
+        order: r.steps.map(s => s[1]),
+        spoken: "Bringe die Schritte in die richtige Reihenfolge. Tippe zuerst auf den ersten Schritt.",
+        explain: "", key: r.key
+      };
+    }
+  });
+
+  const SHOE_STEPS = [
+    { step: 1, text: "Kreuze die Schnürsenkel übereinander.", hint: "Tippe auf die Mitte, wo sich die Senkel kreuzen.", hot: { x: 49, y: 58 } },
+    { step: 2, text: "Zieh einen Senkel unter dem anderen durch.", hint: "Tippe auf die Stelle, wo der Senkel unten durchkommt.", hot: { x: 57, y: 54 } },
+    { step: 3, text: "Forme mit einem Senkel eine Schlaufe.", hint: "Tippe auf die Schlaufe.", hot: { x: 36, y: 52 } },
+    { step: 4, text: "Wickle den anderen Senkel um die Schlaufe.", hint: "Tippe auf die Stelle, wo der Senkel herumgelegt wird.", hot: { x: 58, y: 49 } },
+    { step: 5, text: "Steck ihn durch die Schlaufe und zieh fest – fertig ist die Schleife!", hint: "Tippe auf die Schleife, um sie festzuziehen.", hot: { x: 51, y: 55 } }
+  ];
+
+  add({
+    id: "schuhebinden", icon: "👟", title: "Schuhe binden", cat: "alltag", minAge: 4, kind: "steps",
+    desc: "Lerne Schritt für Schritt die Schleife zu binden.",
+    steps: SHOE_STEPS,
+    explain: "Schuhe binden lernt man Schritt für Schritt. Tippe immer auf den leuchtenden Punkt."
+  });
+
+  const SHOP_PRODUCTS = [
+    { emoji: "🍎", name: "Apfel", price: 1 }, { emoji: "🍌", name: "Banane", price: 1 },
+    { emoji: "🥕", name: "Karotte", price: 1 }, { emoji: "🍞", name: "Brot", price: 3 },
+    { emoji: "🥛", name: "Milch", price: 2 }, { emoji: "🧀", name: "Käse", price: 4 },
+    { emoji: "🧦", name: "Socken", price: 3 }, { emoji: "📗", name: "Buch", price: 5 },
+    { emoji: "🍪", name: "Keks", price: 2 }, { emoji: "✏️", name: "Stift", price: 2 },
+    { emoji: "🍦", name: "Glace", price: 2.5 }, { emoji: "🖍️", name: "Malfarbe", price: 1.5 }
+  ];
+  const cents = price => Math.round(price * 100);
+
+  add({
+    id: "einkaufsladen", icon: "🛒", title: "Einkaufsladen", cat: "alltag", minAge: 5, kind: "shop",
+    desc: "Lege die Produkte in den Korb und bezahle mit Münzen.",
+    make(opts) {
+      const prof = (opts && opts.prof) || { key: "schlau" };
+      const mini = prof.key === "mini";
+      const older = prof.key === "gross" || prof.key === "profi";
+      const pool = SHOP_PRODUCTS.filter(p => older || Number.isInteger(p.price));
+      const listCount = older ? 3 : 2;
+      const chosen = shuffle(pool).slice(0, listCount);
+      const list = chosen.map(p => ({
+        emoji: p.emoji, name: p.name, priceCents: cents(p.price),
+        qty: mini ? 1 : random(1, 2)
+      }));
+      const totalCents = list.reduce((sum, it) => sum + it.priceCents * it.qty, 0);
+      const distract = shuffle(pool.filter(p => !chosen.includes(p))).slice(0, Math.max(2, 6 - listCount));
+      const shelf = shuffle([
+        ...list.map(it => ({ emoji: it.emoji, name: it.name })),
+        ...distract.map(p => ({ emoji: p.emoji, name: p.name }))
+      ]);
+      const totalText = (totalCents / 100).toFixed(totalCents % 100 ? 2 : 0);
+      const spoken = "Einkaufszettel: " + list.map(it => it.qty + " " + it.name).join(", ") + ". Zusammen kostet alles " + totalText + " Franken.";
+      return {
+        kind: "shop", list, totalCents, shelf, spoken,
+        question: "Einkaufszettel: Lege alles in den Korb und bezahle.",
+        key: "shop-" + list.map(it => it.name + it.qty).join("-")
+      };
+    }
+  });
+
+  const PUZZLE_PICS = [
+    { id: "rakete", title: "Rakete", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#1c2350"/><circle cx="34" cy="40" r="3" fill="#ffe27a"/><circle cx="162" cy="28" r="4" fill="#ffe27a"/><circle cx="172" cy="110" r="3" fill="#ffffff"/><circle cx="28" cy="140" r="3" fill="#ffffff"/><circle cx="120" cy="52" r="2.5" fill="#ffe27a"/><circle cx="152" cy="160" r="10" fill="#ffb04a" opacity=".35"/><path d="M100 26c26 20 34 56 34 92v28H66v-28c0-36 8-72 34-92z" fill="#ffffff"/><path d="M100 26c10 8 18 18 23 30H77c5-12 13-22 23-30z" fill="#ff5a5f"/><circle cx="100" cy="88" r="17" fill="#8bdcff" stroke="#3f7bd9" stroke-width="6"/><path d="M66 118l-28 30h28zM134 118l28 30h-28z" fill="#ff5a5f"/><path d="M86 152h28l-6 24-8-12-8 12z" fill="#ffb703"/></svg>' },
+    { id: "fuchs", title: "Fuchs", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#ffe3c2"/><circle cx="38" cy="38" r="12" fill="#ffd27a"/><circle cx="166" cy="150" r="16" fill="#ffd27a" opacity=".6"/><path d="M42 48 62 78 92 62Z" fill="#f2802e"/><path d="M158 48 138 78 108 62Z" fill="#f2802e"/><path d="M42 48 62 78 78 62Z" fill="#ffd8b0"/><path d="M158 48 138 78 122 62Z" fill="#ffd8b0"/><path d="M100 56 164 104 148 156 100 178 52 156 36 104Z" fill="#f2802e"/><path d="M100 118 132 136 140 160 100 176 60 160 68 136Z" fill="#fff3e6"/><circle cx="72" cy="112" r="9" fill="#3a2a1f"/><circle cx="128" cy="112" r="9" fill="#3a2a1f"/><circle cx="75" cy="109" r="3" fill="#fff"/><circle cx="131" cy="109" r="3" fill="#fff"/><path d="M100 130 91 141 109 141Z" fill="#3a2a1f"/><path d="M100 141c0 8-8 10-14 6M100 141c0 8 8 10 14 6" stroke="#3a2a1f" stroke-width="3" fill="none" stroke-linecap="round"/></svg>' },
+    { id: "fisch", title: "Fisch", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#bfe9ff"/><path d="M0 0h200v50C150 70 50 70 0 50Z" fill="#8fd6ff"/><circle cx="158" cy="48" r="10" fill="none" stroke="#fff" stroke-width="3"/><circle cx="140" cy="80" r="6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="52" cy="120" r="8" fill="none" stroke="#fff" stroke-width="3"/><path d="M40 108 14 86 14 130Z" fill="#ff8a3d"/><path d="M42 108C72 82 118 84 142 108 118 132 72 134 42 108Z" fill="#ff9f43"/><path d="M78 94C92 76 112 76 122 92 108 98 92 98 78 94Z" fill="#ff7a2f"/><circle cx="118" cy="102" r="7" fill="#fff"/><circle cx="120" cy="102" r="3.5" fill="#3a2a1f"/><path d="M72 108c10 6 20 8 32 6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M28 172q10-10 20 0t20 0 20 0 20 0 20 0 20 0" stroke="#4fb3e8" stroke-width="4" fill="none" opacity=".7"/></svg>' },
+    { id: "blume", title: "Blume", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#d8f3ff"/><circle cx="162" cy="38" r="22" fill="#ffd84a"/><rect y="150" width="200" height="50" fill="#9edb7a"/><path d="M100 150V108" stroke="#3c9e4f" stroke-width="8" stroke-linecap="round"/><path d="M100 136C84 134 70 126 64 112 80 112 94 122 100 136Z" fill="#57b85f"/><path d="M100 146C116 144 130 136 136 122 120 122 106 132 100 146Z" fill="#57b85f"/><g fill="#ff7eb6"><circle cx="100" cy="54" r="18"/><circle cx="124" cy="68" r="18"/><circle cx="124" cy="96" r="18"/><circle cx="100" cy="110" r="18"/><circle cx="76" cy="96" r="18"/><circle cx="76" cy="68" r="18"/></g><circle cx="100" cy="82" r="17" fill="#ffd84a"/><circle cx="95" cy="77" r="4" fill="#fff" opacity=".6"/></svg>' },
+    { id: "haus", title: "Haus", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#cdeeff"/><circle cx="36" cy="38" r="18" fill="#ffd84a"/><rect y="150" width="200" height="50" fill="#9edb7a"/><rect x="138" y="50" width="15" height="30" fill="#b3492f"/><circle cx="152" cy="34" r="7" fill="#ffffff" opacity=".8"/><circle cx="162" cy="26" r="5" fill="#ffffff" opacity=".7"/><rect x="56" y="92" width="88" height="70" fill="#ffe9c9"/><path d="M100 40 34 96H166Z" fill="#e2593f"/><rect x="87" y="120" width="26" height="42" rx="4" fill="#8a5a3c"/><circle cx="107" cy="142" r="2.5" fill="#ffd84a"/><rect x="65" y="106" width="22" height="22" rx="4" fill="#8bdcff" stroke="#fff" stroke-width="4"/><rect x="113" y="106" width="22" height="22" rx="4" fill="#8bdcff" stroke="#fff" stroke-width="4"/><path d="M36 152q10-10 20 0M150 156q10-10 20 0" stroke="#6dbb52" stroke-width="4" fill="none" stroke-linecap="round"/></svg>' },
+    { id: "regenbogen", title: "Regenbogen", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#d9f2ff"/><circle cx="168" cy="34" r="16" fill="#ffd84a"/><g fill="none" stroke-width="12" stroke-linecap="round"><path d="M22 156A78 78 0 0 1 178 156" stroke="#ff5a5f"/><path d="M34 158A66 66 0 0 1 166 158" stroke="#ff9f1c"/><path d="M46 160A54 54 0 0 1 154 160" stroke="#ffd23f"/><path d="M58 162A42 42 0 0 1 142 162" stroke="#4fbf7f"/><path d="M70 164A30 30 0 0 1 130 164" stroke="#4fa8ff"/><path d="M82 166A18 18 0 0 1 118 166" stroke="#9b5de5"/></g><g fill="#fff"><ellipse cx="36" cy="160" rx="26" ry="16"/><ellipse cx="70" cy="166" rx="22" ry="14"/><ellipse cx="164" cy="160" rx="26" ry="16"/><ellipse cx="130" cy="166" rx="22" ry="14"/></g></svg>' }
+  ];
+
+  add({
+    id: "puzzle", icon: "🧩", title: "Puzzle", cat: "alltag", minAge: 4, kind: "puzzle",
+    desc: "Ziehe die Teile, bis das Bild fertig ist.",
+    make(opts) {
+      const prof = (opts && opts.prof) || { key: "schlau" };
+      const rows = prof.key === "mini" ? 2 : (prof.key === "gross" || prof.key === "profi" ? 3 : 2);
+      const cols = prof.key === "mini" ? 2 : 3;
+      const picIndex = random(0, PUZZLE_PICS.length - 1);
+      return {
+        kind: "puzzle", picIndex, rows, cols,
+        question: "Setze das Bild zusammen: " + PUZZLE_PICS[picIndex].title,
+        spoken: "Ziehe oder tippe die Teile, bis das Bild fertig ist.",
+        key: "puzzle-" + picIndex + "-" + rows + "x" + cols
+      };
+    }
+  });
+
+  add({
+    id: "fang", icon: "🧺", title: "Fangspiel", cat: "alltag", minAge: 5, kind: "catch", maxStars: 10,
+    desc: "Fange die richtige Antwort mit dem Korb auf.",
+    make() { return null; }
+  });
+
+  window.LERN_APP = { CATEGORIES, THEMES, GAMES, PUZZLE_PICS, SHOE_STEPS, SHOP_PRODUCTS };
 })();
