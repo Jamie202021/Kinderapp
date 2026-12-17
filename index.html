@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-FZtz6movrQIGzLt7WqXua61EeWUTmKDRzC+4T3fH9e4='; style-src 'sha256-y4PDV9nUNPjOh+PYCKDAM/MrBJS0qSRZp9pN5VjBOKo='">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pip – Spielen und lernen</title>
 <style>
@@ -402,6 +404,51 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
 #score { font-size:16px; font-weight:800; color:#245b56 }
 #dots .miss { background:#ed7855 }
 #score:not([hidden]) + #dots { margin-top:7px }
+
+.stone.locked canvas { filter:none; opacity:.92; width:24px }
+.stone.locked b:after { content:''; width:10px; height:8px; background:#61778a; border:2px solid white; border-radius:4px; position:absolute; right:2px; bottom:1px }
+.stone.locked b:before { content:''; width:6px; height:7px; position:absolute; bottom:9px; right:4px; border:2px solid white; border-radius:6px }
+.stone.locked { background:#9eb5c5; box-shadow:0 5px #798f9f }
+.stone.ready span { white-space:normal; max-width:98px; font-size:13px; line-height:1.2 }
+#module { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center }
+#module:empty { display:none }
+#module small { flex-basis:100% }
+#module audio { max-width:100%; height:42px }
+#module form { width:min(100%,450px); display:flex; gap:10px; flex-wrap:wrap; justify-content:center }
+#module input { text-align:center; font-size:21px }
+#module input.right { border-color:#008961 }
+#module input.wrong { border-color:#ce5739 }
+.letters { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; width:100% }
+.letters button { min-width:42px; padding:8px; font-size:20px; background:#e9f3ff }
+.letters button:disabled { opacity:.32 }
+.catchCard { display:flex; width:100%; align-items:center; gap:15px; text-align:left; background:#d6f6ed; color:#155d51; margin:0 0 20px; border:2px solid #a3e1d0; box-shadow:0 4px #9cd7c9 }
+.catchCard .pip { width:62px }
+.catchCard small { display:block; margin-top:4px }
+.catchCard:after { content:'▶'; margin-left:auto }
+#catcher { max-width:580px; margin:auto; text-align:center }
+#catcher .top { gap:6px }
+#catchTopic { font-size:15px; padding:8px }
+#catchPrompt { margin:8px 0; font-size:clamp(22px,5vw,30px) }
+#catchScore { color:#365170 }
+#catchInfo { margin:6px 0; min-height:28px }
+#field { height:clamp(200px,40dvh,420px); border-radius:22px; position:relative; overflow:hidden; background:linear-gradient(90deg,transparent 33%,#fff8 33% 33.6%,transparent 33.6% 66.3%,#fff8 66.3% 67%,transparent 67%),linear-gradient(#a6dbfa,#e4fbff 80%,#bce5cd 80%); touch-action:manipulation; cursor:pointer }
+.drop,#basket { position:absolute; transform:translateX(-50%); left:50% }
+.drop { display:grid; place-items:center; color:#633717; font-size:24px; font-weight:900; background:#ffd36e; border:3px solid #fff7d2; width:52px; height:52px; border-radius:50%; box-shadow:0 4px #dfa93b }
+.drop:first-child { left:16.6667% }
+.drop:nth-child(3) { left:83.3333% }
+.drop.hit { background:#6be5ad; box-shadow:0 4px #16a17b }
+.drop.missed { background:#ffa69b; box-shadow:0 4px #cc7158 }
+#basket { bottom:0; width:clamp(66px,12dvh,100px); height:clamp(60px,12dvh,94px) }
+#basket .pip { width:100% }
+#basket:after { content:''; position:absolute; bottom:2px; left:0; right:0; height:31%; background:repeating-linear-gradient(90deg,#c98346 0 8px,#df9c54 8px 15px); border-top:7px solid #99552f; border-radius:6px 6px 24px 24px }
+#catchKeys { display:flex; gap:8px; margin:8px 0 14px }
+#catchKeys button { flex:1; padding:6px; background:#edf3f7 }
+#catchKeys [aria-pressed=true] { background:#194d71; color:white }
+#catchToggle { min-width:170px }
+@media(max-width:639px) {
+ body:has(#catcher:not([hidden])) nav { display:none }
+ #catcher .top { padding-bottom:0 }
+}
 </style>
 </head>
 <body>
@@ -417,6 +464,7 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
   <div class="stars"><i class="toy" data-art="5" aria-hidden="true"></i><strong id="stars">0</strong></div>
 </header>
 <main>
+  <p id="storageNotice" role="status" hidden></p>
   <section id="home">
     <div id="content"></div>
   </section>
@@ -436,10 +484,30 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
       <div id="dots"></div>
       <div id="question"></div>
       <div id="prompt"></div>
+      <div id="module"></div>
       <div id="choices"></div>
       <p id="feedback" role="status"></p>
       <div id="actions"></div>
     </div>
+  </section>
+  <section id="catcher" hidden>
+    <div class="top">
+      <button id="exitCatch">‹ Spiele</button>
+      <select id="catchTopic" aria-label="Fangspiel-Thema">
+        <option value="plus">Plus bis 20</option>
+        <option value="times">Einmaleins</option>
+        <option value="letters">Anfangsbuchstaben</option>
+      </select>
+    </div>
+    <div id="catchScore"></div>
+    <h1 id="catchPrompt"></h1>
+    <div id="field">
+      <div class="drop"></div><div class="drop"></div><div class="drop"></div>
+      <div id="basket"></div>
+    </div>
+    <div id="catchKeys"></div>
+    <p id="catchInfo" role="status"></p>
+    <button id="catchToggle" class="primary">Spiel starten</button>
   </section>
 </main>
 <script>
@@ -693,16 +761,105 @@ for (const n of range) $('#factor').add(new Option(n+'er-Reihe',n));
 function factors() {
   return [(!$('#options').hidden && !$('#table').hidden && Number($('#factor').value)) || pick(range),pick(range)];
 }
-let progress = {stars:0, played:[]};
-try {
-  const saved=localStorage.getItem('lernfuchs-v1');
-  if (saved) progress=JSON.parse(saved);
-} catch {}
+const storageKey='lernfuchs-v1';
+let canStore=true;
+function storageNotice(message) {
+  const notice=$('#storageNotice');
+  notice.textContent=message;
+  notice.hidden=false;
+}
+function readProgress() {
+  try {
+    const raw=localStorage.getItem(storageKey);
+    if(raw===null) return {};
+    if(raw.length<=2000000) {
+      const data=JSON.parse(raw);
+      if(isRecord(data)) return data;
+    }
+  } catch {
+    // Auch bei gesperrtem Browserspeicher kann die App lokal weiterlaufen.
+  }
+  canStore=false;
+  storageNotice('Spielstand nicht lesbar. Du kannst für diese Sitzung weiterspielen.');
+  return {};
+}
+function isRecord(value) {
+  return value!==null && typeof value==='object' && !Array.isArray(value);
+}
+function validCount(value,max=Number.MAX_SAFE_INTEGER) {
+  return Number.isSafeInteger(value) && value>=0 && value<=max;
+}
+function validQuestion(item) {
+  const text=value=>typeof value==='string' && value.length<=512;
+  const part=value=>text(value)||validCount(value,10000);
+  return isRecord(item) && ids.includes(item.id) && text(item.question) &&
+    part(item.prompt) && part(item.spoken) && part(item.answer) &&
+    ['', 'picture', 'count', 'memory'].includes(item.style) &&
+    (item.style!=='count'||(validCount(item.prompt,10)&&item.prompt>0)) &&
+    Array.isArray(item.options) && item.options.length>=2 && item.options.length<=3 &&
+    item.options.every(part) && item.options.includes(item.answer);
+}
+function validAttempt(attempt) {
+  if(!isRecord(attempt)) return false;
+  const {round,results,pending}=attempt;
+  if(!Array.isArray(round)||round.length!==roundSize||!round.every(validQuestion)) return false;
+  if(!Array.isArray(results)||results.length!==roundSize||
+     !results.every(value=>value===null||typeof value==='boolean')) return false;
+  // Offene Aufgaben stehen genau einmal in der Warteschlange. Zuerst
+  // kommen unbeantwortete Aufgaben, erst danach die Wiederholungen.
+  const fresh=results.indexOf(null);
+  if(fresh<0 && results.filter(Boolean).length>=passMark) return false;
+  const openCount=results.filter(value=>value!==true).length;
+  return Array.isArray(pending) && pending.length===openCount &&
+    new Set(pending).size===openCount &&
+    pending.every(i=>validCount(i,roundSize-1)&&results[i]!==true) &&
+    (fresh<0 || results.slice(fresh).every((value,i)=>value===null && pending[i]===fresh+i));
+}
+function cleanProgress(data) {
+  const list=value=>Array.isArray(value)?value:[];
+  const gameIds=value=>[...new Set(list(value).filter(id=>ids.includes(id)))];
+  const state={
+    played:gameIds(data.played),likes:gameIds(data.likes),best:{},trails:[],climbs:{},
+    errors:list(data.errors).filter(validQuestion).slice(0,20),
+    chapter:validCount(data.chapter,worlds.length-1)?data.chapter:0,
+    day:data.day===today()?data.day:''
+  };
+  for(const key of ['stars','daily','rounds','perfect']) state[key]=validCount(data[key])?data[key]:0;
+  state.perfect=Math.min(state.perfect,state.rounds);
+  const finished=new Set(list(data.trails));
+  // Vor der Einführung des Bergpfads zählten gespielte Spiele zur ersten Etappe.
+  if(!Object.hasOwn(data,'climbs')) {
+    for(const id of state.played) finished.add('0-'+id);
+  }
+  for(const id of ids) {
+    if(isRecord(data.best)&&validCount(data.best[id],100)) state.best[id]=data.best[id];
+    for(const [leg,trail] of trails.entries()) {
+      const key=leg+'-'+id;
+      if(finished.has(key)) {
+        state.trails.push(key);
+        continue;
+      }
+      const saved=isRecord(data.climbs)?data.climbs[key]:null;
+      if(!isRecord(saved)||!validCount(saved.cleared,trail.size-1)) continue;
+      const points=validCount(saved.points,saved.cleared*roundSize)?saved.points:0;
+      const climb={cleared:saved.cleared,points};
+      if(validAttempt(saved.attempt)) climb.attempt=saved.attempt;
+      state.climbs[key]=climb;
+    }
+  }
+  return state;
+}
 function save() {
   $('#stars').textContent=progress.stars;
   $('.goal progress').value=Math.min(progress.daily,10);
   $('.goal small').textContent=Math.min(progress.daily,10)+' / 10';
-  try { localStorage.setItem('lernfuchs-v1',JSON.stringify(progress)); } catch {}
+  if(!canStore) return;
+  try {
+    localStorage.setItem(storageKey,JSON.stringify(progress));
+  } catch {
+    canStore=false;
+    storageNotice('Speichern nicht möglich. Dein Fortschritt bleibt nur in dieser Sitzung erhalten.');
+  }
 }
 function button(text,action,style='') {
   const element=document.createElement('button');
@@ -752,11 +909,10 @@ function updateDay() {
     progress.daily=0;
   }
 }
-progress={trails:[],likes:[],daily:0,rounds:0,perfect:0,errors:[],best:{},...progress};
-updateDay();
 let page='start',search='',expanded=-1,scrollPosition=0;
 function showPage(target,restore=false) {
-  window.speechSynthesis?.cancel();
+  closeCatch?.();
+  stopAudio();
   mapObserver?.disconnect();
   page=target;
   updateDay();
@@ -780,7 +936,6 @@ function heading(text) {
   h.textContent=text;
   content.append(h);
 }
-let chapter=Number.isInteger(progress.chapter)?progress.chapter:0;
 function selectChapter(i) {
   selectedKey=null;
   chapter=i;
@@ -789,9 +944,9 @@ function selectChapter(i) {
   showPage('start');
 }
 const trails=[
-  {name:'Entdecken',size:5},
-  {name:'Üben',size:7},
-  {name:'Meistern',size:10}
+  {name:'Entdecken',size:25},
+  {name:'Üben',size:35},
+  {name:'Meistern',size:50}
 ];
 function drawPip(canvas,pose) {
   canvas.width=320;
@@ -860,7 +1015,7 @@ function addPip(parent,pose) {
   drawPip(canvas,pose);
   parent.append(canvas);
 }
-function lessonSymbol(id,passed) {
+function lessonSymbol(symbol,passed) {
   const canvas=document.createElement('canvas');
   canvas.width=96;
   canvas.height=96;
@@ -869,6 +1024,8 @@ function lessonSymbol(id,passed) {
   ctx.scale(3,3);
   ctx.fillStyle='white';
   const shapes={
+    mic:'M11 6 A5 5 0 0 1 21 6 V15 A5 5 0 0 1 11 15 Z M5 12 H8 V15 A8 8 0 0 0 24 15 V12 H27 V15 Q27 24 18 26 V29 H22 V32 H10 V29 H14 V26 Q5 24 5 15 Z',
+    tiles:'M2 2H14V14H2Z M18 2H30V14H18Z M2 18H14V30H2Z M18 18H30V30H18Z',
     book:'M2 6 Q8 3 15 7 V28 Q9 24 2 26 Z M17 7 Q24 3 30 6 V26 Q24 24 17 28 Z',
     pencil:'M4 22 L21 5 L28 12 L11 29 L3 30 Z M23 3 Q26 0 29 4 Q33 8 30 10 Z',
     listen:'M2 16 A14 14 0 0 1 30 16 V25 Q30 29 26 29 H22 V15 H26 A10 10 0 0 0 6 15 H10 V29 H6 Q2 29 2 25 Z',
@@ -878,9 +1035,7 @@ function lessonSymbol(id,passed) {
     minus:'M3 12 H29 V20 H3 Z',
     times:'M3 8 L8 3 L16 11 L24 3 L29 8 L21 16 L29 24 L24 29 L16 21 L8 29 L3 24 L11 16 Z'
   };
-  const symbols={1:'listen',2:'pencil',3:'listen',4:'star',12:'star',13:'pencil',6:'plus',7:'minus',8:'times',9:'times'};
-  const symbol=passed?'check':symbols[id]||['book','pencil','star'][id%3];
-  ctx.fill(new Path2D(shapes[symbol]));
+  ctx.fill(new Path2D(shapes[passed?'check':symbol]));
   return canvas;
 }
 // Die Szene wird an die Breite des Pfads angepasst. Die Markierungen und
@@ -986,22 +1141,25 @@ function drawClimb(container,station,completed) {
   const canvas=document.createElement('canvas');
   canvas.setAttribute('aria-hidden','true');
   map.append(canvas);
-  const bends=[0,-18,-22,-4,18,22,4,-16,-22,-5];
+  const turns=[0,-18,-22,-4,18,22,4,-16,-20,-5];
+  const bends=Array.from({length:size},(_,i)=>turns[i%turns.length]);
   const spots=[];
   const active=Math.min(size-1,completed);
   for(let i=0;i<size;i++) {
     const cleared=i<completed,locked=i>completed;
     const node=button('',()=>start(station.id,station,i),cleared?'passed':locked?'locked':'ready');
-    const name='Schritt '+(i+1);
+    const kind=modeAt(i);
+    const name='Schritt '+(i+1)+' · '+modes[kind];
+    node.dataset.kind=kind;
+    node.title=name;
     node.disabled=locked;
     node.setAttribute('aria-label',name+(cleared?' wiederholen':locked?' gesperrt':' starten'));
     node.classList.add('stone');
     node.style.left=(50+bends[i])+'%';
     if(bends[i]>=0) node.classList.add('leftLabel');
 
-    node.innerHTML='<b></b><span>'+ (cleared?'✓ '+(i+1):locked?String(i+1):'Los!')+'</span>';
-    if(locked) node.querySelector('b').className='padlock';
-    else node.firstElementChild.append(lessonSymbol(station.id,cleared));
+    node.innerHTML='<b></b><span>'+ (cleared?'✓ '+(i+1):locked?String(i+1):modes[kind])+'</span>';
+    node.firstElementChild.append(lessonSymbol(kind,cleared));
     if(!cleared&&!locked) node.setAttribute('aria-current','step');
     map.append(node);
     spots.push(node);
@@ -1019,7 +1177,7 @@ function drawClimb(container,station,completed) {
   const focusStep=station.passed?summit:spots[active];
   const draw=()=>{
     if(!container.clientHeight) return;
-    const step=Math.max(70,(container.clientHeight-106)/size);
+    const step=88;
     map.style.height=Math.ceil(size*step+106)+'px';
     spots.forEach((node,i)=>node.style.bottom=(25+i*step)+'px');
     pip.style.bottom=(8+active*step)+'px';
@@ -1031,17 +1189,11 @@ function drawClimb(container,station,completed) {
   mapObserver=new ResizeObserver(draw);
   mapObserver.observe(container);
 }
-// Alte Spielstände haben die erste Etappe unter "played" gespeichert.
-if(!progress.climbs) {
-  progress.climbs={};
-  for(const id of progress.played) {
-    const key='0-'+id;
-    if(!progress.trails.includes(key)) progress.trails.push(key);
-  }
-  save();
-}
 const roundSize=10;
 const passMark=8;
+const progress=cleanProgress(readProgress());
+updateDay();
+let chapter=progress.chapter;
 let attempt=null;
 let activeStop=null;
 let selectedKey=null;
@@ -1160,7 +1312,7 @@ function dashboard() {
   const launch=route.querySelector('.launch');
   if(!current.passed) {
     const pending=progress.climbs[current.key]?.attempt;
-    const label=pending?'Runde fortsetzen · '+pending.results.filter(Boolean).length+' richtig':'Schritt '+(cleared+1)+' starten · '+passMark+' von '+roundSize;
+    const label=modes[modeAt(cleared)]+' · '+(pending?'Weiter ('+pending.results.filter(Boolean).length+' richtig)':'Schritt '+(cleared+1)+' starten');
     launch.append(button(label,()=>start(current.id,current,cleared),'primary go'));
   } else if(next) {
     launch.append(button('Weiter zu „'+games[next.id][1]+'“ ↑',()=>{
@@ -1253,9 +1405,154 @@ function searchKey(value) {
   return value.toLowerCase().trim().replace(/1\s*[x×*]\s*1/g,'einmaleins')
     .replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
 }
+let closeCatch=null;
+function openCatch() {
+  stopAudio();
+  scrollPosition=window.scrollY;
+  $('#home').hidden=true;
+  $('#catcher').hidden=false;
+  window.scrollTo(0,0);
+  const field=$('#field'), basket=$('#basket'), score=$('#catchScore');
+  const prompt=$('#catchPrompt'), info=$('#catchInfo'), controls=$('#catchKeys');
+  const toggle=$('#catchToggle');
+  const topic=$('#catchTopic');
+  const drops=[...field.querySelectorAll('.drop')];
+  let lane=1,wave=0,caught=0,elapsed=0,last=0,frame=0,delay=0;
+  let target,options,running=false,between=false;
+  const keys=new AbortController();
+  function move(value) {
+    lane=Math.max(0,Math.min(2,value));
+    basket.style.left=(lane+.5)*100/3+'%';
+    for(const [i,key] of [...controls.children].entries()) key.setAttribute('aria-pressed',i===lane);
+  }
+  function prepare() {
+    wave++;
+    elapsed=0;
+    between=false;
+    let pool;
+    if(topic.value==='letters') {
+      const [icon,word]=pick(words);
+      prompt.textContent='Anfang von '+icon+' '+word+'?';
+      target=word[0];
+      pool=abc;
+    } else {
+      const times=topic.value==='times';
+      const a=random(1,10),b=random(1,10);
+      target=times?a*b:a+b;
+      prompt.textContent=a+(times?' × ':' + ')+b+' = ?';
+      pool=[target+1,target-1,target+2,target+3].filter(n=>n<=100);
+    }
+    options=task('', '', target,pool).options;
+    drops.forEach((drop,i)=>{
+      drop.textContent=options[i];
+      drop.style.top='0px';
+      drop.className='drop';
+    });
+    info.textContent='Fange die richtige Antwort!';
+    score.textContent='Runde '+wave+' / 10 · '+caught+' Treffer';
+  }
+  function tick(now) {
+    if(!running) return;
+    const delta=last?Math.min(now-last,80):0;
+    last=now;
+    if(between) {
+      delay-=delta;
+      if(delay<=0) prepare();
+    } else {
+      elapsed+=delta;
+      const fraction=Math.min(1,elapsed/(5400-wave*210));
+      const distance=field.clientHeight-basket.offsetHeight-drops[0].offsetHeight+9;
+      for(const drop of drops) drop.style.top=distance*fraction+'px';
+      if(fraction===1) {
+        const hit=options[lane]===target;
+        drops[options.indexOf(target)].classList.add('hit');
+        if(hit) {
+          caught++;
+          progress.stars++;
+          updateDay();
+          progress.daily++;
+          save();
+        } else drops[lane].classList.add('missed');
+        info.textContent=hit?'Gefangen! +1 Stern':'Richtig war '+target+'.';
+        score.textContent='Runde '+wave+' / 10 · '+caught+' Treffer';
+        between=true;
+        delay=1200;
+        if(wave===10) {
+          pause();
+          toggle.textContent='Nochmal spielen';
+          topic.disabled=false;
+          prompt.textContent=caught+' von 10 gefangen!';
+          return;
+        }
+      }
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function pause() {
+    running=false;
+    cancelAnimationFrame(frame);
+    toggle.textContent='Weiterspielen';
+  }
+  toggle.onclick=()=>{
+    if(running) return pause();
+    if(!wave||wave===10&&between) {
+      wave=0;
+      caught=0;
+      topic.disabled=true;
+      prepare();
+    }
+    last=0;
+    running=true;
+    toggle.textContent='Pause';
+    frame=requestAnimationFrame(tick);
+  };
+  controls.replaceChildren();
+  for(const [i,name] of ['Links','Mitte','Rechts'].entries()) {
+    controls.append(button(name,()=>move(i)));
+  }
+  field.onpointerdown=event=>{
+    const rect=field.getBoundingClientRect();
+    move(Math.floor(3*(event.clientX-rect.left)/rect.width));
+  };
+  window.addEventListener('keydown',event=>{
+    if(event.target===topic) return;
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight') {
+      event.preventDefault();
+      move(lane+(event.key==='ArrowLeft'?-1:1));
+    }
+  },{signal:keys.signal});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && running) pause();
+  },{signal:keys.signal});
+  closeCatch=()=>{
+    pause();
+    keys.abort();
+    field.onpointerdown=null;
+    toggle.onclick=null;
+    $('#catcher').hidden=true;
+    closeCatch=null;
+  };
+  $('#exitCatch').onclick=()=>showPage('all',true);
+  topic.disabled=false;
+  toggle.textContent='Spiel starten';
+  prompt.textContent='Pips Fangspiel';
+  info.textContent='Tippe auf eine Spur oder benutze die Pfeiltasten.';
+  score.textContent='10 Runden';
+  for(const drop of drops) { drop.className='drop'; drop.textContent='?'; drop.style.top='15%'; }
+  move(1);
+}
+
 function catalog() {
   const likes=page==='likes';
   heading(likes?'Meine Lieblinge':'Spiele nach Thema');
+  if(!likes) {
+    const card=button('',openCatch,'catchCard');
+    addPip(card,'wave');
+    const label=document.createElement('div');
+    label.innerHTML='Pips Fangspiel<small>Fange Zahlen und Buchstaben im Korb.</small>';
+    card.append(label);
+    content.append(card);
+  }
   const results=document.createElement('div');
   const field=document.createElement('input');
   field.type='search';
@@ -1359,6 +1656,201 @@ for(const tab of document.querySelectorAll('nav button')) tab.onclick=()=>{
   showPage(tab.dataset.page);
 };
 let game,round,position,points,spoken,firstTry;
+const modes={
+  book:'Auswählen', pencil:'Eingeben', listen:'Zuhören', mic:'Sprechen',
+  tiles:'Zusammensetzen', star:'Merken'
+};
+function modeAt(step) {
+  if(step===3) return 'mic';
+  return ['book','pencil','listen','star','tiles'][step%5];
+}
+let mode='book';
+let endRecording=null;
+function stopAudio() {
+  window.speechSynthesis?.cancel();
+  endRecording?.();
+  endRecording=null;
+}
+function speakText(text,lang='de-DE') {
+  if(!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang=lang;
+  utterance.rate=.82;
+  speechSynthesis.speak(utterance);
+}
+function speakingControls() {
+  const controls=$('#module');
+  const status=document.createElement('small');
+  const recorderButton=button('Aufnehmen',record);
+  const player=document.createElement('audio');
+  player.controls=true;
+  player.hidden=true;
+  let stream,recorder,timer,clip,closed=false;
+  function release() {
+    clearTimeout(timer);
+    if(recorder?.state==='recording') recorder.stop();
+    stream?.getTracks().forEach(track=>track.stop());
+  }
+  function forget() {
+    player.pause();
+    player.removeAttribute('src');
+    player.hidden=true;
+    if(clip) URL.revokeObjectURL(clip);
+    clip=null;
+  }
+  endRecording=()=>{
+    closed=true;
+    release();
+    forget();
+  };
+  async function record() {
+    if(recorder?.state==='recording') {
+      recorderButton.disabled=true;
+      release();
+      return;
+    }
+    recorderButton.disabled=true;
+    window.speechSynthesis?.cancel();
+    forget();
+    try {
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(closed) return release();
+      const chunks=[];
+      recorder=new MediaRecorder(stream);
+      recorder.ondataavailable=event=>chunks.push(event.data);
+      recorder.onstop=()=>{
+        if(closed) return;
+        clip=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));
+        player.src=clip;
+        player.hidden=false;
+        recorderButton.textContent='Noch einmal aufnehmen';
+        recorderButton.disabled=false;
+        status.textContent='Hör dir deine Stimme an und wähle die Antwort.';
+      };
+      recorder.start();
+      recorderButton.textContent='Stopp';
+      recorderButton.disabled=false;
+      status.textContent='Sprich jetzt. Nach 6 Sekunden stoppt die Aufnahme.';
+      timer=setTimeout(release,6000);
+    } catch {
+      release();
+      recorderButton.hidden=true;
+      status.textContent='Sprich laut vor und wähle dann die Antwort.';
+    }
+  }
+  recorderButton.hidden=!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  status.textContent=recorderButton.hidden?'Sprich laut vor und wähle die Antwort.':'Sag die Antwort laut und tippe sie an. Die Aufnahme ist freiwillig.';
+  controls.append(recorderButton,player,status);
+}
+window.addEventListener('pagehide',stopAudio);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) stopAudio();
+});
+function textAnswer(current,tiles) {
+  const controls=$('#module');
+  const form=document.createElement('form');
+  const input=document.createElement('input');
+  input.placeholder=tiles?'Tippe die Bausteine an':'Deine Antwort';
+  input.setAttribute('aria-label','Deine Antwort');
+  input.autocomplete='off';
+  input.spellcheck=false;
+  input.maxLength=120;
+  input.readOnly=tiles;
+  if(typeof current.answer==='number') input.inputMode='numeric';
+  const submit=button('Prüfen',()=>form.requestSubmit(),'primary');
+  submit.disabled=true;
+  input.oninput=()=>{submit.disabled=!input.value.trim();};
+  form.append(input);
+  const expected=String(current.answer);
+  if(tiles) {
+    const bank=document.createElement('div');
+    bank.className='letters';
+    const used=[];
+    const parts=Array.from(expected);
+    if(parts.length===1) parts.push(...current.options.filter(x=>x!==current.answer).map(String));
+    for(const letter of shuffle(parts)) {
+      const key=button(letter===' '?'␣':letter,()=>{
+        input.value+=letter;
+        used.push(key);
+        key.disabled=true;
+        input.oninput();
+      });
+      bank.append(key);
+    }
+    form.append(bank,button('Zurücksetzen',()=>{
+      for(const key of used) key.disabled=false;
+      used.length=0;
+      input.value='';
+      input.oninput();
+    }));
+  }
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(!input.value.trim()||submit.disabled) return;
+    const matches=searchKey(input.value)===searchKey(expected);
+    input.readOnly=true;
+    input.className=matches?'right':'wrong';
+    checkPathAnswer(current,submit,matches?current.answer:null);
+    for(const key of form.querySelectorAll('button')) key.disabled=true;
+  };
+  form.append(submit);
+  controls.append(form);
+}
+function showModule(current) {
+  const controls=$('#module');
+  const prompt=$('#prompt');
+  if(mode==='pencil'||mode==='tiles') {
+    textAnswer(current,mode==='tiles');
+    return;
+  }
+  if(mode==='mic') speakingControls();
+  if(mode==='listen') {
+    const phrase=String(current.spoken||current.prompt);
+    const reveal=button('Text zeigen',()=>{
+      prompt.hidden=false;
+      reveal.hidden=true;
+    });
+    if(window.speechSynthesis) {
+      prompt.hidden=true;
+      controls.append(button('▶ Anhören',()=>speakText(phrase),'primary'),reveal);
+    }
+  }
+  offer(current);
+}
+// Bei Bildantworten wird das Motiv zur Frage, das Wort zur Antwort.
+function adaptTask(item) {
+  if(mode==='book'||mode==='star') return item;
+  if(mode==='listen') {
+    const sound=String(item.spoken||'');
+    if(sound && !/\p{Extended_Pictographic}/u.test(sound) && item.style!=='memory') {
+      return {...item,spoken:sound,question:'Hör genau zu. '+item.question};
+    }
+    if(!/\p{Extended_Pictographic}/u.test(String(item.answer))) {
+      return {...item,prompt:item.answer,spoken:String(item.answer),style:'',question:'Welche Antwort hörst du?'};
+    }
+    const [picture,word]=pick(words);
+    return task('Welches Bild hörst du?',word,picture,words.map(pair=>pair[0]),word);
+  }
+  const answer=String(item.answer);
+  if(/\p{Extended_Pictographic}/u.test(answer) && /^[a-zäöü]+$/i.test(String(item.prompt))) {
+    return task('Wie heisst das Bild?',answer,item.prompt,words.map(pair=>pair[1]),String(item.prompt),'picture');
+  }
+  if(item.style==='memory'||/\p{Extended_Pictographic}/u.test(answer)) {
+    const [picture,word]=pick(words);
+    return task('Wie heisst das Bild?',picture,word,words.map(pair=>pair[1]),word,'picture');
+  }
+  if(mode==='tiles' && answer.length===1) {
+    if(typeof item.answer==='number') {
+      const word=digits[item.answer];
+      return task('Lege das Zahlwort.',item.answer,word,digits);
+    }
+    const [picture,word]=pick(words);
+    return task('Lege das passende Wort.',picture,word,words.map(pair=>pair[1]),word,'picture');
+  }
+  return item;
+}
+
 function start(index,station=null,step=null) {
   if(station) {
     station=stations().find(item=>item.key===station.key && item.id===index);
@@ -1368,6 +1860,7 @@ function start(index,station=null,step=null) {
     if(!Number.isInteger(step)||step<0||step>cleared||step>=trails[station.leg].size) return;
     selectedKey=station.key;
   }
+  mode=station?modeAt(step):'book';
   activeStop=station;
   if(!$('#home').hidden) scrollPosition=window.scrollY;
   game=index;
@@ -1382,7 +1875,7 @@ function start(index,station=null,step=null) {
   $('#name').textContent=index===-2?'Knifflige Aufgaben':index===-1?'Mischrunde':games[index][1];
   const size=station?roundSize:Number($('#length').value);
   const pool=station?world[3].filter(id=>id!==index):ids;
-  if(station) $('#name').textContent=trails[station.leg].name+' · '+games[index][1];
+  if(station) $('#name').textContent=modes[mode]+' · '+games[index][1];
   const onPath=station && step===clearedCount(station);
   const saved=onPath && progress.climbs[station.key];
   attempt=saved?.attempt??null;
@@ -1394,7 +1887,7 @@ function start(index,station=null,step=null) {
     if(!order.length) order=shuffle(pool);
     const review=station && ((station.leg===1 && i%3===2) || (station.leg===2 && i%2===1));
     const id=index<0 || review?order.pop():index;
-    const generate=games[id][2];
+    const generate=()=>adaptTask(games[id][2]());
     let current=generate();
     for(let retry=0;retry<24 && round.some(old=>old.id===id && old.prompt===current.prompt && old.answer===current.answer);retry++) current=generate();
     round.push({...current,id});
@@ -1486,6 +1979,9 @@ function showScore() {
 }
 function checkPathAnswer(current,choice,option) {
   if(choice.disabled || position!==attempt.pending[0]) return;
+  stopAudio();
+  if(mode==='mic'||mode==='listen') $('#module').replaceChildren();
+  $('#prompt').hidden=false;
   const right=option===current.answer;
   const retry=attempt.results[position]===false;
   const same=item=>item.id===current.id && item.prompt===current.prompt && item.answer===current.answer;
@@ -1510,6 +2006,7 @@ function checkPathAnswer(current,choice,option) {
   showScore();
   const allAnswered=!attempt.results.includes(null);
   if(allAnswered && points>=passMark) {
+    $('#module').replaceChildren();
     const advanced=completeStep();
     save();
     stepResult(advanced,right?'':'Bei der letzten Aufgabe war „'+current.answer+'“ richtig.');
@@ -1543,7 +2040,9 @@ function finish() {
   $('#actions').append(button('Zurück',menu));
 }
 function show() {
-  window.speechSynthesis?.cancel();
+  stopAudio();
+  $('#module').replaceChildren();
+  $('#prompt').hidden=false;
   const current=round[position];
   $('#dots').replaceChildren();
   for(let i=0;i<round.length;i++) {
@@ -1571,15 +2070,17 @@ function show() {
     }
   } else $('#prompt').textContent=current.prompt;
   spoken=current.question+' '+current.spoken;
-  if(current.style==='memory') {
+  if(current.style==='memory'||mode==='star') {
+    const original=$('#question').textContent;
+    if(current.style!=='memory') $('#question').textContent='Merke dir die Aufgabe. '+current.question;
     $('#actions').append(button('Ich bin bereit!',()=>{
       $('#prompt').textContent='❓';
-      $('#question').textContent='Welches Bild war dabei?';
+      $('#question').textContent=current.style==='memory'?'Welches Bild war dabei?':original;
       spoken=$('#question').textContent;
       $('#actions').replaceChildren();
       offer(current);
     },'primary'));
-  } else offer(current);
+  } else showModule(current);
 }
 function offer(current) {
   const compact=current.options.every(option=>String(option).length<=3);
@@ -1593,6 +2094,7 @@ function offer(current) {
 }
 function hintFor(current) {
   const numbers=String(current.prompt).match(/\d+/g)?.map(Number);
+  if(!numbers && [6,7,8,9,10].includes(current.id)) return 'Versuch es noch einmal.';
   switch(current.id) {
     case 4: return 'Zähle von links nach rechts. Eine volle Reihe hat fünf Beeren.';
     case 6: return 'Starte bei '+numbers[0]+' und zähle '+numbers[1]+' weiter.';
@@ -1654,13 +2156,8 @@ $('#back').onclick=menu;
 
 for(const select of document.querySelectorAll('#options select')) select.onchange=()=>start(game);
 $('#read').hidden=!window.speechSynthesis;
-$('#read').onclick=()=>{
-  speechSynthesis.cancel();
-  const speech=new SpeechSynthesisUtterance(spoken);
-  speech.lang='de-DE';
-  speech.rate=.85;
-  speechSynthesis.speak(speech);
-};
+$('#read').onclick=()=>speakText(spoken);
+addPip($('#basket'),'wave');
 addPip($('.logo'),'logo');
 save();
 showPage('worlds');
