@@ -98,6 +98,11 @@ test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen
   await page.click('.go');
   async function answer(correct) {
     const expected = await page.evaluate(() => String(round[position].answer));
+    if(await page.locator('#module input').count()){
+      await page.fill('#module input',correct?expected:'Anderes Wort');
+      await page.click('#module .primary');
+      return;
+    }
     const options = page.locator('#choices button');
     const labels = await options.allTextContents();
     await options.nth(labels.findIndex(label => (label===expected)===correct)).click();
@@ -232,4 +237,50 @@ test('Auf breiten Bildschirmen bleiben Tagesziel und Rücksprung neben dem Pfad'
   assert.ok(active.y>0 && active.y<410);
   await page.click('.rail .coinLink');
   assert.equal(await page.locator('.shelves article').count(),4);
+});
+
+test('Modulwechsel, ganze Wörter, Gegenprobe und gemischte Runden',async t=>{
+  const page=await openApp(t);
+  await page.setViewportSize({width:360,height:740});
+  await page.locator('.world').first().click();
+  assert.equal(await page.locator('.stone[data-kind="mic"]').count(),1);
+  assert.equal(await page.locator('.stone[data-kind]').evaluateAll(nodes=>new Set(nodes.map(b=>b.dataset.kind)).size),8);
+  async function begin(step){
+    await page.evaluate(step=>{
+      progress.climbs['0-0']={cleared:step,points:step*8};
+      selectChapter(0);
+    },step);
+    await page.click('.go');
+  }
+  await begin(2);
+  if(await page.locator('#module button').count()){
+    await page.getByText('Text zeigen',{exact:true}).click();
+    assert.ok(await page.locator('#prompt').isVisible());
+  }
+  await begin(3);
+  assert.ok(await page.locator('#module small').isVisible());
+  assert.equal(await page.locator('#module audio:visible').count(),0);
+  await begin(4);
+  const verdict=await page.evaluate(()=>round[0].options[0]===round[0].answer);
+  await page.locator('#module button').nth(verdict?0:1).click();
+  assert.match(await page.innerText('#score'),/^1 \/ 10/);
+  await begin(5);
+  const keys=page.locator('.wordBank button');
+  const labels=await keys.allTextContents();
+  assert.ok(labels.length===3&&labels.every(word=>word.length>1));
+  const expected=await page.evaluate(()=>round[0].answer);
+  await keys.nth(labels.findIndex(word=>word!==expected)).click();
+  await keys.nth(labels.indexOf(expected)).click();
+  await page.click('#module .primary');
+  await page.click('#actions .primary');
+  await page.reload();
+  await page.click('.resume');
+  await page.click('.go');
+  assert.match(await page.innerText('#score'),/^1 \/ 10/);
+  assert.equal(await page.locator('.wordBank button').count(),3);
+  await begin(6);
+  await page.click('#actions .primary');
+  assert.equal(await page.innerText('#prompt'),'❓');
+  await begin(7);
+  assert.equal(await page.evaluate(()=>new Set(round.map((_,i)=>exerciseAt(i))).size),6);
 });
