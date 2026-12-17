@@ -3880,7 +3880,7 @@ main.wrap, #pipRoot, .site-footer { position: relative; z-index: 2; }
 .brand-emoji { width: 40px; height: 40px; font-size: 1.55rem; }
 .brand-text { font-size: 1.28rem; }
 .header-actions { gap: 6px; }
-.pill-btn { padding: 8px 12px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; line-height: 1.1; }
+.pill-btn { padding: 8px 12px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; line-height: 1.1; }
 .modal-close { width: 44px; height: 44px; }
 body:not([data-view="profile"]) .site-footer { display: none; }
 .profile-foot { display: none; }
