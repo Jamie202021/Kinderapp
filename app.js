@@ -589,7 +589,6 @@
       build: "Tippe die Buchstaben in der richtigen Reihenfolge an.",
       memory: "Tippe auf zwei Karten und finde gleiche Bildpaare.",
       order: "Tippe die Schritte von 1 bis zum Schluss in der richtigen Reihenfolge an.",
-      steps: "Folge den Schritten und tippe bei jedem Schritt auf den leuchtenden Punkt.",
       shop: "Lege die Produkte vom Einkaufszettel in den Korb und bezahle dann mit Münzen.",
       puzzle: "Ziehe ein Teil auf ein anderes – oder tippe zwei Teile an, um sie zu tauschen.",
       catch: "Bewege den Korb mit den Knöpfen oder tippe in die Spur und fange die richtige Antwort."
@@ -616,9 +615,9 @@
       if (play && !play.hidden) return "Lies die Aufgabe. Tippe auf die richtige Antwort oder auf „Vorlesen“. Bei einem Fehler hilft dir Pip wieder.";
       if (catcher && !catcher.hidden) return "Fange mit dem Korb die richtige Antwort. Mit den Knöpfen oder den Pfeiltasten bewegst du Pip.";
       if ($("#content .route")) return "Das ist dein Bergpfad. Tippe auf den leuchtenden Schritt und löse die Aufgaben. Jede geschaffte Runde bringt Sterne und Münzen.";
-      return "Wähle eine Lernwelt für deinen Bergpfad. Oder tippe auf „Lernwelt“, um die 83 Lernfuchs-Spiele zu öffnen.";
+      return "Wähle eine Lernwelt für deinen Bergpfad. Oder tippe auf „Lernwelt“, um die 82 Lernfuchs-Spiele zu öffnen.";
     }
-    if (view === "home") return homeGreeting() + " Hier sind deine 83 Lernfuchs-Spiele. Wähle ein Spiel oder tippe auf „Zufallsspiel starten“.";
+    if (view === "home") return homeGreeting() + " Hier sind deine 82 Lernfuchs-Spiele. Wähle ein Spiel oder tippe auf „Zufallsspiel starten“.";
     if (view === "play" && session) return foxTipForGame(session.game);
     return "";
   }
@@ -1009,7 +1008,7 @@
     renderHome();
     updateHeader();
     window.scrollTo(0, 0);
-    foxSay(homeGreeting() + " Hier sind deine 83 Lernfuchs-Spiele. Mit „🏔️ Zu Pips Bergpfad“ oder oben links geht es zurück zum Berg.", { ms: 8000 });
+    foxSay(homeGreeting() + " Hier sind deine 82 Lernfuchs-Spiele. Mit „🏔️ Zu Pips Bergpfad“ oder oben links geht es zurück zum Berg.", { ms: 8000 });
   }
 
   function showPipView(fresh) {
@@ -1031,7 +1030,7 @@
     updateHeader();
     if (fresh) {
       const age = calcAge(activeChild.birthdate);
-      foxSay("Hallo, " + activeChild.name + "! " + (age == null ? "" : "Deine Lernwelten sind für " + age + "-Jährige. ") + "Wähle eine Lernwelt oder tippe auf „Lernwelt“ für die 83 Lernfuchs-Spiele.", { ms: 8500 });
+      foxSay("Hallo, " + activeChild.name + "! " + (age == null ? "" : "Deine Lernwelten sind für " + age + "-Jährige. ") + "Wähle eine Lernwelt oder tippe auf „Lernwelt“ für die 82 Lernfuchs-Spiele.", { ms: 8500 });
     }
     window.scrollTo(0, 0);
   }
@@ -1244,7 +1243,7 @@
   function gameCardHTML(g) {
     const p = state.played[g.id];
     const isFav = state.favorites.includes(g.id);
-    const kindLabels = { trace: "✏️ Nachspuren", build: "🧱 Bauen", memory: "🃏 Paare", order: "🔢 Sortieren", steps: "👟 Schritt für Schritt", shop: "🪙 Bezahlen", puzzle: "🧩 Puzzle", catch: "🧺 Fangen" };
+    const kindLabels = { trace: "✏️ Nachspuren", build: "🧱 Bauen", memory: "🃏 Paare", order: "🔢 Sortieren", shop: "🪙 Bezahlen", puzzle: "🧩 Puzzle", catch: "🧺 Fangen" };
     const kindLabel = kindLabels[g.kind] || "";
     return '<article class="game-card" data-cat="' + g.cat + '">' +
       '<button class="game-main" type="button" data-play="' + g.id + '" aria-label="' + esc(g.title + ": " + g.desc) + '">' +
@@ -1564,7 +1563,6 @@
       build: null,
       memory: null,
       order: null,
-      steps: null,
       shop: null,
       puzzle: null,
       catch: null,
@@ -1610,10 +1608,6 @@
     }
     if (["quiz", "trace", "build", "order", "shop", "puzzle"].includes(game.kind) && !session.resumed) {
       session.tasks = makeRound(game, session.total, state.settings.factor || 0, prof);
-    }
-    if (game.kind === "steps" && game.steps) {
-      session.total = game.steps.length;
-      session.tasks = game.steps.map((s, i) => ({ step: i + 1, text: s.text, hint: s.hint, hot: s.hot, key: "shoe-" + i }));
     }
     hideAllViews();
     document.body.dataset.view = "play";
@@ -1730,7 +1724,6 @@
     else if (kind === "build") renderBuild();
     else if (kind === "memory") renderMemory();
     else if (kind === "order") renderOrder();
-    else if (kind === "steps") renderSteps();
     else if (kind === "shop") renderShop();
     else if (kind === "puzzle") renderPuzzle();
     else renderQuiz();
@@ -2016,109 +2009,6 @@
         fb.innerHTML = "<span>Noch nicht – welcher Schritt kommt zuerst? 💪</span>";
       }
     }
-  }
-
-  /* ================= STEPS ENGINE (SCHUHE BINDEN) ================= */
-
-  function shoeSvg(stateIdx) {
-    const s = Math.max(0, Math.min(5, stateIdx));
-    const lace = (d, extra) => '<path class="shoe-lace' + (extra ? " " + extra : "") + '" d="' + d + '"/>';
-    let laces = "";
-    if (s === 0) {
-      laces = lace("M118 96 C 102 120 96 140 104 160") + lace("M168 112 C 180 126 178 146 168 160");
-    } else {
-      laces += lace("M118 96 L172 114") + lace("M174 108 L122 118");
-      if (s >= 2) laces += lace("M144 118 C 138 128 146 133 153 123");
-      if (s >= 3) laces += lace("M124 112 C 92 92 76 106 88 124 C 97 138 116 128 124 112");
-      if (s >= 4) laces += lace("M150 104 C 190 96 198 122 172 130 C 158 134 146 126 142 116");
-      if (s >= 5) {
-        laces += lace("M150 110 C 180 84 208 96 196 118 C 186 136 158 124 150 110");
-        laces += lace("M146 116 C 138 140 120 150 108 156");
-        laces += lace("M158 116 C 170 140 190 144 200 150");
-        laces += '<circle class="shoe-knot" cx="151" cy="112" r="9"/>';
-      }
-    }
-    const shine = s >= 5 ? '<g class="shoe-sparkles" aria-hidden="true"><path d="M36 44l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#ffd23f"/><path d="M262 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffd23f"/><circle cx="240" cy="72" r="4" fill="#ff7eb6"/></g>' : "";
-    return '<svg class="shoe-svg" viewBox="0 0 300 200" aria-hidden="true">' +
-      '<ellipse cx="150" cy="186" rx="122" ry="9" fill="rgba(0,0,0,.08)"/>' +
-      '<path class="shoe-body" d="M40 150 C38 120 48 96 66 92 L96 84 C108 100 118 112 132 108 L150 78 C178 96 214 112 252 128 C268 135 276 146 274 156 Z"/>' +
-      '<path class="shoe-sole" d="M36 150 H276 C284 150 286 166 272 170 H44 C30 168 28 154 36 150 Z"/>' +
-      '<path class="shoe-cap" d="M222 118 C246 128 266 140 272 152 L232 152 C224 136 214 126 206 116 Z"/>' +
-      '<path class="shoe-heel" d="M46 112 C50 100 58 94 68 92 L84 94 C72 104 64 118 62 132 Z"/>' +
-      '<g fill="#3a2a1f"><circle cx="112" cy="95" r="4"/><circle cx="124" cy="107" r="4"/><circle cx="138" cy="113" r="4"/><circle cx="160" cy="84" r="4"/><circle cx="170" cy="100" r="4"/><circle cx="178" cy="114" r="4"/></g>' +
-      '<g class="shoe-lace-group">' + laces + "</g>" + shine +
-      "</svg>";
-  }
-
-  function renderSteps() {
-    const t = session.tasks[session.index];
-    if (!t) return;
-    session.firstTry = true;
-    session.answered = false;
-    session.speak = "Schritt " + t.step + ". " + t.text;
-    session.steps = { task: t, done: false, wrong: false };
-    stage.innerHTML =
-      '<div class="steps-wrap">' +
-        '<p class="steps-count">Schritt ' + t.step + " von " + session.total + "</p>" +
-        '<h2 class="steps-text">' + esc(t.text) + "</h2>" +
-        '<div class="shoe-board" id="shoeBoard" role="img" aria-label="Schuh mit Schnürsenkel, Schritt ' + t.step + '">' + shoeSvg(t.step - 1) +
-          '<button class="shoe-hot" type="button" id="shoeHot" style="left:' + t.hot.x + "%;top:" + t.hot.y + '%" aria-label="Hier tippen: ' + esc(t.hint) + '"><span aria-hidden="true">👆</span></button>' +
-        "</div>" +
-        '<p class="steps-hint" id="stepsHint">' + esc(t.hint) + "</p>" +
-        '<div class="feedback" id="feedback" role="status" aria-live="polite"></div>' +
-      "</div>";
-    updateProgress();
-    scheduleAutoRead(session.speak);
-  }
-
-  function shoeMissTap() {
-    const st = session && session.steps;
-    if (!st || st.done || session.answered) return;
-    st.wrong = true;
-    session.firstTry = false;
-    sfx.wrong();
-    const hot = $("#shoeHot");
-    if (hot) {
-      hot.classList.remove("shake");
-      void hot.offsetWidth;
-      hot.classList.add("shake");
-    }
-    const fb = $("#feedback");
-    if (fb) {
-      fb.className = "feedback bad";
-      fb.innerHTML = "<span>Fast! Tippe auf den leuchtenden Punkt. 👆</span>";
-    }
-  }
-
-  function tapShoeHot() {
-    const st = session && session.steps;
-    if (!st || st.done || session.answered) return;
-    st.done = true;
-    const t = st.task;
-    const board = $("#shoeBoard");
-    if (board) {
-      board.classList.add("done");
-      board.innerHTML = shoeSvg(t.step);
-      board.setAttribute("aria-label", "Schuh mit Schnürsenkel, Schritt " + t.step + " geschafft");
-    }
-    session.answered = true;
-    const earned = session.firstTry;
-    if (earned) awardStar();
-    countDaily(1);
-    completeTask(earned);
-    sfx.correct();
-    const last = session.index >= session.total - 1;
-    const fb = $("#feedback");
-    if (fb) {
-      fb.className = "feedback good";
-      fb.innerHTML = "<span>" + (earned ? "Super gemacht! ⭐" : "Super gemacht! 👍") + "</span>" +
-        '<button class="btn btn-primary" id="nextBtn" type="button">' + (last ? "Fertig 🎉" : "Weiter →") + "</button>";
-    }
-    const hot = $("#shoeHot");
-    if (hot) hot.remove();
-    const hint = $("#stepsHint");
-    if (hint) hint.textContent = t.step >= session.total ? "Fertig! Die Schleife sitzt. 🎀" : "Geschafft! Tippe auf Weiter.";
-    updateProgress();
   }
 
   /* ================= SHOP ENGINE (EINKAUFSLADEN) ================= */
@@ -3407,11 +3297,6 @@
     if (kind === "order") {
       const step = e.target.closest(".order-step");
       if (step && !step.disabled) tapOrder(Number(step.dataset.orderTap));
-      return;
-    }
-    if (kind === "steps") {
-      if (e.target.closest("#shoeHot")) { tapShoeHot(); return; }
-      if (e.target.closest("#shoeBoard")) shoeMissTap();
       return;
     }
     if (kind === "shop") {

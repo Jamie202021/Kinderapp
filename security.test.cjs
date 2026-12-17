@@ -382,7 +382,8 @@ test('Kinder anlegen: Standard-PIN erklärt, falsche PIN abgelehnt, Alter passt 
       gross: games.filter(g => g.minAge <= 8).length
     };
   });
-  assert.equal(expected.total, 83);
+  assert.equal(expected.total, 82);
+  assert.equal(await page.evaluate(() => window.LERN_APP.GAMES.some(g => g.id === "schuhebinden")), false);
 
   // Lina (5): gefilterte Spiele, 3 Antwortoptionen
   await enterChild(page, 'Lina');
@@ -573,7 +574,7 @@ test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, PIN änd
   await page.waitForTimeout(120);
   const linaStats = await page.locator('.admin-stats').innerText();
   assert.match(linaStats, /5\s+Sterne/);
-  assert.match(linaStats, /1\/83\s+Gespielte Spiele/);
+  assert.match(linaStats, /1\/82\s+Gespielte Spiele/);
   assert.match(await page.locator('.admin-row.done').innerText(), /Bilder lesen/);
   await page.locator('[data-progress-child]', { hasText: 'Noah' }).click();
   await page.waitForTimeout(120);
@@ -729,7 +730,7 @@ test('Pip-Bergpfad ist die Startseite, rechnet pro Kind und teilt Sterne mit der
   assert.equal(await page.evaluate(() => progress.coins), 4);
   await openLernwelt(page);
   assert.match(await page.locator('#heroAge').innerText(), /Lernprofi \(9\+ Jahre\)/);
-  assert.equal(await page.locator('.game-card').count(), 83);
+  assert.equal(await page.locator('.game-card').count(), 82);
 
   // Lina wieder: Fortschritt und Sterne sind erhalten, „Weiterlernen“ führt zum Pfad
   await enterChild(page, 'Lina');

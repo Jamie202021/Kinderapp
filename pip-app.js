@@ -943,7 +943,7 @@ function worldMenu() {
     sections.append(section);
   }
   const lernwelt=button('',()=>window.LernBridge?.openLernwelt(),'lernweltBanner');
-  lernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span><span class="lwText"><strong>Lernfuchs-Spiele</strong><small>83 Spiele zum Lesen, Rechnen, Schreiben und Entdecken</small></span><span class="lwArrow" aria-hidden="true">→</span>';
+  lernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span><span class="lwText"><strong>Lernfuchs-Spiele</strong><small>82 Spiele zum Lesen, Rechnen, Schreiben und Entdecken</small></span><span class="lwArrow" aria-hidden="true">→</span>';
   content.append(lernwelt,sections);
 }
 function gameEntry(i,refresh) {

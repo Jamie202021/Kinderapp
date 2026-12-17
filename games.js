@@ -26,7 +26,7 @@
     { id: "wissen", icon: "🌍", title: "Natur & Wissen", sub: "Tiere, Pflanzen, Farben und Formen" },
     { id: "welt", icon: "🌐", title: "Welt & Englisch", sub: "Länder, Fahrzeuge und erste englische Wörter" },
     { id: "denken", icon: "🧠", title: "Logik & Spass", sub: "Memory, Muster und Knobelspiele" },
-    { id: "alltag", icon: "🏠", title: "Alltag & Spiele", sub: "Morgenroutine, Schuhe binden, Einkaufen, Puzzle und Fangspiel" }
+    { id: "alltag", icon: "🏠", title: "Alltag & Spiele", sub: "Morgenroutine, Einkaufen, Puzzle und Fangspiel" }
   ];
 
   const THEMES = [
@@ -34,14 +34,14 @@
       id: "fuchs", name: "Lernfuchs", emoji: "🦊", tag: "Gemütlich & schlau", ages: "4–10 Jahre",
       filters: ["young", "older"], mascot: "🦊", floaters: ["✨", "📚", "🌟"],
       greeting: "Hallo, kleiner Lernfuchs!",
-      text: "Schau dich um: 83 Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!",
+      text: "Schau dich um: 82 Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!",
       preview: ["#ffdc79", "#6743d6", "#fff8ec"], themeColor: "#fff8ec"
     },
     {
       id: "weltraum", name: "Weltraum", emoji: "🚀", tag: "Für Sternegucker", ages: "7–10 Jahre",
       filters: ["older"], mascot: "🚀", floaters: ["🪐", "⭐", "🌙"],
       greeting: "Hallo, Weltraumforscher!",
-      text: "Reise durch die Galaxis und trainiere dein Wissen in 83 Spielen. Bereit zum Abheben?",
+      text: "Reise durch die Galaxis und trainiere dein Wissen in 82 Spielen. Bereit zum Abheben?",
       preview: ["#1b2450", "#6fe7ff", "#0f1535"], themeColor: "#0f1535"
     },
     {
@@ -1120,21 +1120,6 @@
     }
   });
 
-  const SHOE_STEPS = [
-    { step: 1, text: "Kreuze die Schnürsenkel übereinander.", hint: "Tippe auf die Mitte, wo sich die Senkel kreuzen.", hot: { x: 49, y: 58 } },
-    { step: 2, text: "Zieh einen Senkel unter dem anderen durch.", hint: "Tippe auf die Stelle, wo der Senkel unten durchkommt.", hot: { x: 57, y: 54 } },
-    { step: 3, text: "Forme mit einem Senkel eine Schlaufe.", hint: "Tippe auf die Schlaufe.", hot: { x: 36, y: 52 } },
-    { step: 4, text: "Wickle den anderen Senkel um die Schlaufe.", hint: "Tippe auf die Stelle, wo der Senkel herumgelegt wird.", hot: { x: 58, y: 49 } },
-    { step: 5, text: "Steck ihn durch die Schlaufe und zieh fest – fertig ist die Schleife!", hint: "Tippe auf die Schleife, um sie festzuziehen.", hot: { x: 51, y: 55 } }
-  ];
-
-  add({
-    id: "schuhebinden", icon: "👟", title: "Schuhe binden", cat: "alltag", minAge: 4, kind: "steps",
-    desc: "Lerne Schritt für Schritt die Schleife zu binden.",
-    steps: SHOE_STEPS,
-    explain: "Schuhe binden lernt man Schritt für Schritt. Tippe immer auf den leuchtenden Punkt."
-  });
-
   const SHOP_PRODUCTS = [
     { emoji: "🍎", name: "Apfel", price: 1 }, { emoji: "🍌", name: "Banane", price: 1 },
     { emoji: "🥕", name: "Karotte", price: 1 }, { emoji: "🍞", name: "Brot", price: 3 },
@@ -1207,5 +1192,5 @@
     make() { return null; }
   });
 
-  window.LERN_APP = { CATEGORIES, THEMES, GAMES, PUZZLE_PICS, SHOE_STEPS, SHOP_PRODUCTS };
+  window.LERN_APP = { CATEGORIES, THEMES, GAMES, PUZZLE_PICS, SHOP_PRODUCTS };
 })();
