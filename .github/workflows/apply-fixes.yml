@@ -1,0 +1,50 @@
+name: Lernfuchs Runde 2 Feinschliff
+on:
+  push:
+    paths:
+      - "fixes/apply.ok"
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patches anwenden und pruefen
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const crypto = require("crypto");
+          const zlib = require("zlib");
+          const payload = "H4sIAAAAAAACA8VT22ocRxD9lVIHzA5Zt9cJBIMyCrJRSAg4xIL4wWNCT/eZ7Y5mqjt90UaJBPmH/Eue/KY/yZeEmcmuV7EFEhhnX7an61SdU6e6Xr0SKgT5cxJLQUTkOlocJOsDXV7S+C+DVQl0UNfUiKAuGjFFkJLzLBWnDSJMRRG5RD5seFtlTlbO0KekwTnREX22Wq3+A51g2jtOMpRkFxO0Ovygcm7l6FSf8Hq558FJok2JBsRO25zo+k2LmLSNDi1Y0lOXMyjE6zcdyDjQ0+g3CdGoDCZvEKnHGuQGOokbpW0Cg1tEOG0Jjuk7x4YUyzuT9dd/JW1ntpdoE1wGz3zGISHS6Xg1Uv4rhgob6pUBJQdiFPm+Vp97bekMjkFfw/aI9Pcff1IqAZHWGJS2+YCOS7dWLXhJLRyZsRkyhYziUSJlF0LKS+oVGzBZh0iqZD+o7JK2kxBT6EwxpzypcUwvigWx13ZQ/dTzZMad5PxQ3G9dVOuPIGhnWNrMfmk/pjw7fvbNyU8/nrw4/fb75zS+wh6Ru6Jtenj+uVzJVSMO745+PKHf4ZpffsQvBSnLwRtQPT15VudurTIaUdHv8+vGOTjLiBQ8m5cu28V8T9Qha7utUm1viWS24MWckUD10bbU/Julax8uqKYtSureMxbV4Q2k0hZJ+gBe3Gi1mimm+Fh/OshQ8qIR8pFjg1+lzUPfiOVEVFVSq1HsoprkXN3kmbd5p2UvdlXd0625OZeOQzi16HuqqcReBpUtqwESbNJsong0pl1e3h7f72Mr+INPY2xtT+6DBzsb9s/Sn934zBdha0KrktN7Dtx/zB9v0Fd3n/puZ96SiKX4ckBWNE6qbkS2GPBQ+97HRoz9ZnCuG/FJ13VPoBtxdI+M9skX7ZTxfuKvzutp+98eH4tljmVC7pb+/5D5DvntUl//A7OxUw0PCAAA";
+          const edits = JSON.parse(zlib.gunzipSync(Buffer.from(payload, "base64")).toString("utf8"));
+          for (const [file, oldS, newS, all] of edits) {
+            let s = fs.readFileSync(file, "utf8");
+            const parts = s.split(oldS);
+            if (all ? parts.length < 2 : parts.length !== 2) { console.error("PATCH MISMATCH", file, parts.length - 1, JSON.stringify(oldS.slice(0, 80))); process.exit(1); }
+            fs.writeFileSync(file, parts.join(newS));
+          }
+          const expect = {"app.js":"fdccfa532a63ecb0b190a6d23a87269415b1e5bb373d53c566ddddcd61b840bc","sw.js":"391649d6656c1db7d4e93c44f1befa1d64777517593e134f93dc0201ad3a24ae","index.html":"156ca9251fc84ae21b25ced03d0d595552570e690872ec40cb8406b46805ea76","lernfuchs.html":"156ca9251fc84ae21b25ced03d0d595552570e690872ec40cb8406b46805ea76"};
+          for (const [f, h] of Object.entries(expect)) {
+            const got = crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+            if (got !== h) { console.error("HASH MISMATCH", f, got); process.exit(1); }
+            console.log("OK", f, got.slice(0, 12));
+          }
+          NODE
+      - name: Committen und pushen
+        run: |
+          git config user.name "Lernfuchs"
+          git config user.email "lernfuchs@users.noreply.github.com"
+          git rm -r -q fixes .github/workflows/apply-fixes.yml
+          git add app.js sw.js index.html lernfuchs.html
+          git commit -q -m "Lernfuchs Runde 2: Einkaufen ohne Sackgasse, sicherer Offline-Cache, ehrliche Hinweise"
+          for i in 1 2 3 4; do
+            if git push origin HEAD:main; then echo "pushed"; exit 0; fi
+            echo "Erneuter Versuch $i ..."
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; }
+            sleep 3
+          done
+          exit 1
