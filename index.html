@@ -329,7 +329,7 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
 <header>
   <div class="logo"><i class="toy" data-art="0" aria-hidden="true"></i>Koa</div>
   <nav aria-label="Hauptmenü">
-    <button data-page="start"><i class="toy" data-art="1" aria-hidden="true"></i>Lernpfad</button>
+    <button data-page="worlds"><i class="toy" data-art="1" aria-hidden="true"></i>Lernwelten</button>
     <button data-page="all"><i class="toy" data-art="2" aria-hidden="true"></i>Spiele</button>
     <button data-page="likes"><i class="toy" data-art="3" aria-hidden="true"></i>Lieblinge</button>
     <button data-page="awards"><i class="toy" data-art="4" aria-hidden="true"></i>Erfolge</button>
@@ -676,7 +676,7 @@ function showPage(target,restore=false) {
   $('#play').hidden=true;
   
   for(const tab of document.querySelectorAll('nav button')) {
-    if(tab.dataset.page===(page==='worlds'?'start':page)) tab.setAttribute('aria-current','page');
+    if(tab.dataset.page===(page==='start'?'worlds':page)) tab.setAttribute('aria-current','page');
     else tab.removeAttribute('aria-current');
   }
   content.replaceChildren();
@@ -810,7 +810,7 @@ function dashboard() {
             <h1>${title}</h1>
             <div>${count} von ${stops.length} Stationen</div>
           </div>
-          <button class="worldMenu">Welten ▾</button>
+          <button class="worldMenu">‹ Welten</button>
         </div>
       </div>
       <div class="trailNav"></div><div class="track"></div>
@@ -843,7 +843,6 @@ function dashboard() {
   }
 }
 function worldMenu() {
-  content.append(button('‹ Lernpfad',()=>showPage('start')));
   heading('Deine Lernwelten');
   const tiles=document.createElement('div');
   tiles.className='tiles';
@@ -1084,7 +1083,7 @@ $('#read').onclick=()=>{
   speechSynthesis.speak(speech);
 };
 save();
-showPage('start');
+showPage('worlds');
 </script>
 </body>
 </html>
