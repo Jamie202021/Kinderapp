@@ -80,14 +80,14 @@ test('Browserregeln erlauben nur eigene Skripte, Stile und lokale Bilder', () =>
 });
 
 test('Keine externen Ressourcen und alle lokalen Dateien vorhanden', () => {
-  const files = ['index.html', 'styles.css', 'app.js', 'games.js', 'data.js', 'sw.js', 'manifest.webmanifest'];
+  const files = ['index.html', 'styles.css', 'app.js', 'pip-app.js', 'games.js', 'data.js', 'sw.js', 'manifest.webmanifest'];
   for (const name of files) {
     const text = readFileSync(join(root, name), 'utf8');
     const urls = (text.match(/https?:\/\/[^\s"'<>)]+/g) || []).filter(url => !/^https?:\/\/www\.w3\.org\//.test(url));
     assert.deepEqual(urls, [], name + ' enthält keine externen URLs');
   }
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  const localRefs = ['styles.css', 'data.js', 'games.js', 'app.js', 'manifest.webmanifest', 'icons/icon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+  const localRefs = ['styles.css', 'data.js', 'games.js', 'pip-app.js', 'app.js', 'manifest.webmanifest', 'icons/icon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
   for (const ref of localRefs) {
     assert.ok(html.includes(ref), 'index.html verweist auf ' + ref);
     assert.ok(existsSync(join(root, ref)), ref + ' existiert');
@@ -98,7 +98,7 @@ test('Keine externen Ressourcen und alle lokalen Dateien vorhanden', () => {
     assert.ok(existsSync(join(root, iconPath)), iconPath + ' existiert');
   }
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-  for (const ref of files.concat(['icons/icon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'])) {
+  for (const ref of files.concat(['koa-3d.png', 'icons/icon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'])) {
     assert.ok(sw.includes('"./' + ref + '"'), 'Service Worker lädt ' + ref + ' vor');
   }
 });
@@ -123,7 +123,7 @@ test('PWA-Manifest ist vollständig und installierbar', () => {
   assert.ok(sw.includes('caches.keys()') && sw.includes('caches.delete('), 'alte Caches werden gelöscht');
   assert.ok(sw.includes('self.skipWaiting()') && sw.includes('self.clients.claim()'));
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.ok(html.includes('name="theme-color"') && html.includes('name="apple-touch-icon"') && html.includes('rel="manifest"'));
+  assert.ok(html.includes('name="theme-color"') && html.includes('rel="apple-touch-icon"') && html.includes('rel="manifest"'));
   assert.ok(html.includes('apple-mobile-web-app-capable'));
   assert.ok(html.includes('name="viewport"') && html.includes('viewport-fit=cover'));
 });
@@ -187,13 +187,29 @@ async function backToProfile(page) {
   if (await page.locator('#adminView:not([hidden])').count()) await page.click('#adminBackBtn');
   else if (await page.locator('#playView:not([hidden])').count()) { await page.click('#backBtn'); await page.click('#profileBtn'); }
   else if (await page.locator('#homeView:not([hidden])').count()) await page.click('#profileBtn');
+  else if (await page.locator('#pipRoot:not([hidden])').count()) await page.click('#profileBtn');
   await page.waitForSelector('#profileView:not([hidden])');
 }
 
 async function enterChild(page, name) {
   if (!(await page.locator('#profileView:not([hidden])').count())) await backToProfile(page);
   await page.locator('.profile-card', { hasText: name }).click();
-  await page.waitForTimeout(350);
+  // Die vereinte App startet nach der Profilwahl mit Pips Lernwelten (Bergpfad).
+  await page.waitForSelector('#pipRoot:not([hidden])');
+}
+
+async function openLernwelt(page) {
+  await page.click('#pipRoot nav .navLernwelt');
+  await page.waitForSelector('#homeView:not([hidden])');
+}
+
+async function readPip(page, name) {
+  return page.evaluate(([appKey, childName]) => {
+    const app = JSON.parse(localStorage.getItem(appKey));
+    const child = app.children.find(c => c.name === childName);
+    const raw = child ? localStorage.getItem('lernpip-v1:child:' + child.id) : null;
+    return raw ? JSON.parse(raw) : null;
+  }, [APP_KEY, name]);
 }
 
 async function readState(page, name) {
@@ -370,7 +386,7 @@ test('Kinder anlegen: Standard-PIN erklärt, falsche PIN abgelehnt, Alter passt 
 
   // Lina (5): gefilterte Spiele, 3 Antwortoptionen
   await enterChild(page, 'Lina');
-  await page.waitForSelector('#homeView:not([hidden])');
+  await openLernwelt(page);
   assert.match(await page.locator('#heroAge').innerText(), /Schlauer Fuchs \(5–6 Jahre\)/);
   assert.equal(await page.locator('.game-card').count(), expected.schlau);
   await page.locator('.game-main[data-play="bilder"]').click();
@@ -380,7 +396,7 @@ test('Kinder anlegen: Standard-PIN erklärt, falsche PIN abgelehnt, Alter passt 
 
   // Mia (4): weniger Spiele, nur 2 Antwortoptionen
   await enterChild(page, 'Mia');
-  await page.waitForSelector('#homeView:not([hidden])');
+  await openLernwelt(page);
   assert.match(await page.locator('#heroAge').innerText(), /Kleiner Fuchs \(3–4 Jahre\)/);
   assert.equal(await page.locator('.game-card').count(), expected.mini);
   await page.locator('.game-main[data-play="bilder"]').click();
@@ -390,7 +406,7 @@ test('Kinder anlegen: Standard-PIN erklärt, falsche PIN abgelehnt, Alter passt 
 
   // Noah (9): alle Spiele, eigener leerer Fortschritt
   await enterChild(page, 'Noah');
-  await page.waitForSelector('#homeView:not([hidden])');
+  await openLernwelt(page);
   assert.match(await page.locator('#heroAge').innerText(), /Lernprofi \(9\+ Jahre\)/);
   assert.equal(await page.locator('.game-card').count(), expected.gross);
   assert.equal((await page.locator('#starCount').innerText()).trim(), '0');
@@ -405,7 +421,7 @@ test('Aufgabe lösen, falsche Antwort, Sterne, Fehler wiederholen, Resume und Fo
   await addChild(page, 'Lina', 5);
   await backToProfile(page);
   await enterChild(page, 'Lina');
-  await page.waitForSelector('#homeView:not([hidden])');
+  await openLernwelt(page);
 
   // Runde starten: Aufgabe 1 absichtlich falsch, danach richtig; Rest richtig
   await page.locator('.game-main[data-play="bilder"]').click();
@@ -444,7 +460,7 @@ test('Aufgabe lösen, falsche Antwort, Sterne, Fehler wiederholen, Resume und Fo
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#profileView:not([hidden])');
   await enterChild(page, 'Lina');
-  await page.waitForSelector('#homeView:not([hidden])');
+  await openLernwelt(page);
   assert.equal((await page.locator('#starCount').innerText()).trim(), '4');
   assert.equal(await page.locator('#reviewBtn').isVisible(), true);
 
@@ -468,7 +484,7 @@ test('Aufgabe lösen, falsche Antwort, Sterne, Fehler wiederholen, Resume und Fo
   assert.equal(after.state.mistakes.length, 0);
   assert.equal(await page.locator('#reviewBtn').isVisible(), false);
 
-  // Mitten in einer Runde aufhören → beim nächsten Öffnen geht es dort weiter
+  // Mitten in einer Runde aufhören → nach dem Neuladen wartet der Resume-Stand in der Lernwelt
   await page.locator('.game-main[data-play="bilder"]').click();
   await page.waitForSelector('.quiz-question');
   const a1 = await currentAnswer(page, 'Lina');
@@ -479,9 +495,13 @@ test('Aufgabe lösen, falsche Antwort, Sterne, Fehler wiederholen, Resume und Fo
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#profileView:not([hidden])');
   await enterChild(page, 'Lina');
+  await openLernwelt(page);
+  const resumeChip = page.locator('.resume-chip');
+  assert.equal(await resumeChip.isVisible(), true);
+  assert.match(await resumeChip.innerText(), /Bilder lesen/);
+  await resumeChip.click();
   await page.waitForSelector('#playView:not([hidden])');
   assert.equal(await page.locator('#playTitle').innerText(), 'Bilder lesen');
-  assert.match(await page.locator('#toast').innerText(), /Willkommen zurück/);
   // Zurück-Knopf bricht die Runde ab und löscht den Resume-Stand
   await page.click('#backBtn');
   await page.waitForSelector('#homeView:not([hidden])');
@@ -511,7 +531,7 @@ test('Gipfelfahnen: 10 Aufgaben mit 8 richtigen hissen die erste Fahne', async t
     }
   });
   await enterChild(page, 'Fina');
-  await page.waitForSelector('#homeView:not([hidden])');
+  await openLernwelt(page);
   assert.equal((await page.locator('#summitCount').innerText()).trim(), '1 von 21 Gipfelfahnen');
   assert.equal(await page.locator('.summit-flag.won').count(), 1);
   const card = page.locator('[data-summit-cat="sprache"]');
@@ -529,7 +549,7 @@ test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, PIN änd
 
   // Lina spielt eine Runde Bilder lesen
   await enterChild(page, 'Lina');
-  await page.waitForSelector('#homeView:not([hidden])');
+  await openLernwelt(page);
   await page.locator('.game-main[data-play="bilder"]').click();
   await page.waitForSelector('.quiz-question');
   for (let i = 0; i < 5; i += 1) {
@@ -596,9 +616,8 @@ test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, PIN änd
   await page.click('#adminBackBtn');
   await page.waitForSelector('#profileView:not([hidden])');
 
-  // Kind merkt die Einstellungen: gesperrtes Design fehlt, Lernfuchs bleibt stumm
+  // Kind merkt die Einstellungen: gesperrtes Design fehlt, Lernfuchs und Pip bleiben stumm
   await enterChild(page, 'Lina');
-  await page.waitForSelector('#homeView:not([hidden])');
   await page.click('#themeBtn');
   await page.waitForSelector('#themeModal[open]');
   assert.equal(await page.locator('[data-theme-pick="weltraum"]').count(), 0);
@@ -610,6 +629,7 @@ test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, PIN änd
   assert.equal(await page.locator('#foxBubble').isVisible(), true);
   assert.equal(await page.locator('#foxSpeakBtn').evaluate(el => getComputedStyle(el).display), 'none');
   assert.equal(await page.locator('#readBtn').isHidden(), true);
+  assert.equal(await page.locator('#pipRoot #read').isHidden(), true);
 });
 
 test('Namen werden sicher dargestellt und Löschen entfernt auch den Fortschritt', async t => {
@@ -646,8 +666,101 @@ test('Namen werden sicher dargestellt und Löschen entfernt auch den Fortschritt
   assert.equal(await page.locator('.admin-child').count(), 0);
   const after = await page.evaluate(([appKey, prefix, id]) => ({
     app: JSON.parse(localStorage.getItem(appKey)),
-    childRaw: localStorage.getItem(prefix + id)
+    childRaw: localStorage.getItem(prefix + id),
+    pipRaw: localStorage.getItem('lernpip-v1:child:' + id)
   }), [APP_KEY, CHILD_PREFIX, before.child.id]);
   assert.equal(after.app.children.length, 0);
   assert.equal(after.childRaw, null);
+  assert.equal(after.pipRaw, null);
+});
+
+test('Pip-Bergpfad ist die Startseite, rechnet pro Kind und teilt Sterne mit der Lernwelt', async t => {
+  const { page } = await openApp(t);
+  await openAdminFromProfile(page);
+  await addChild(page, 'Lina', 5);
+  await addChild(page, 'Noah', 9);
+  await backToProfile(page);
+
+  await enterChild(page, 'Lina');
+  assert.equal(await page.locator('#pipRoot #content .world').count(), 12);
+  assert.equal(await page.locator('#pipRoot .lernweltBanner').isVisible(), true);
+  assert.equal(await page.locator('#pipRoot nav .navLernwelt').isVisible(), true);
+
+  // Welt wählen → Bergpfad im Seitenfluss mit 25 Schritten, Brücken und Hütten
+  await page.locator('#pipRoot #content .world', { hasText: 'Zahlen' }).first().click();
+  await page.waitForSelector('#pipRoot .pathFlow');
+  assert.equal(await page.locator('#pipRoot .stone').count(), 25);
+  assert.ok(await page.locator('#pipRoot .scenery.bridge').count() > 0, 'Holzbrücke sichtbar');
+  assert.ok(await page.locator('#pipRoot .scenery.chalet').count() > 0, 'Hütte sichtbar');
+  const tops = await page.locator('#pipRoot .stone').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top));
+  assert.ok(tops.every((y, i) => !i || y > tops[i - 1]), 'Pfad läuft abwärts');
+
+  // Schritt 1: zehn richtige Antworten → +2 Münzen, 10 Sterne
+  await page.locator('#pipRoot .launch button.primary').click();
+  await page.waitForSelector('#pipRoot #play:not([hidden])');
+  for (let i = 0; i < 10; i += 1) {
+    const answer = await page.evaluate(() => String(round[position].answer));
+    const pattern = new RegExp('^\\s*' + answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$');
+    await page.locator('#pipRoot #choices button').filter({ hasText: pattern }).click();
+    await page.locator('#pipRoot #actions button.primary').click();
+  }
+  await page.waitForSelector('#pipRoot .pathFlow');
+  assert.equal(await page.locator('#pipRoot .stone.passed').count(), 1);
+  assert.equal((await page.locator('#starCount').innerText()).trim(), '10');
+  assert.equal((await page.locator('#pipRoot #stars').innerText()).trim(), '10');
+  let pip = await readPip(page, 'Lina');
+  assert.equal(pip.coins, 6);
+  assert.equal(pip.climbs['0-4'].cleared, 1);
+  let lina = await readState(page, 'Lina');
+  assert.equal(lina.state.stars, 10);
+  assert.equal(lina.state.daily.count, 10);
+
+  // Zurück zu den Profilen: Karte zeigt Sterne, Münzen und Bergpfad-Schritte
+  await page.click('#profileBtn');
+  await page.waitForSelector('#profileView:not([hidden])');
+  const card = await page.locator('.profile-card', { hasText: 'Lina' }).innerText();
+  assert.match(card, /⭐ 10/);
+  assert.match(card, /🪙 6/);
+  assert.match(card, /Bergpfad · 1 Schritt/);
+
+  // Noah hat eigenen, leeren Fortschritt und 4 Startmünzen
+  await enterChild(page, 'Noah');
+  assert.equal((await page.locator('#starCount').innerText()).trim(), '0');
+  assert.equal(await page.evaluate(() => progress.coins), 4);
+  await openLernwelt(page);
+  assert.match(await page.locator('#heroAge').innerText(), /Lernprofi \(9\+ Jahre\)/);
+  assert.equal(await page.locator('.game-card').count(), 83);
+
+  // Lina wieder: Fortschritt und Sterne sind erhalten, „Weiterlernen“ führt zum Pfad
+  await enterChild(page, 'Lina');
+  assert.equal((await page.locator('#starCount').innerText()).trim(), '10');
+  const resume = page.locator('#pipRoot #content .resume');
+  assert.match(await resume.innerText(), /Weiterlernen/);
+  await resume.click();
+  await page.waitForSelector('#pipRoot .pathFlow');
+  assert.equal(await page.locator('#pipRoot .stone.passed').count(), 1);
+});
+
+test('Vereinte App bleibt auf 768×1024 und 390×844 ohne Querscrollen', async t => {
+  const { page } = await openApp(t);
+  await openAdminFromProfile(page);
+  await addChild(page, 'Lina', 5);
+  await backToProfile(page);
+  for (const size of [{ width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await backToProfile(page);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Profil ohne Querscrollen ' + size.width);
+    await enterChild(page, 'Lina');
+    assert.equal(await page.locator('#pipRoot #content .world').count(), 12);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Lernwelten ohne Querscrollen ' + size.width);
+    await page.locator('#pipRoot #content .world', { hasText: 'Zahlen' }).first().click();
+    await page.waitForSelector('#pipRoot .pathFlow');
+    assert.equal(await page.locator('#pipRoot .stone').count(), 25);
+    assert.ok(await page.locator('#pipRoot .launch button.primary').isVisible(), 'Startknopf sichtbar');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Bergpfad ohne Querscrollen ' + size.width);
+    await openLernwelt(page);
+    assert.ok(await page.locator('#toPipBtn').isVisible(), 'Weg zurück zum Bergpfad sichtbar');
+    assert.ok(await page.locator('.game-card').count() > 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Lernwelt ohne Querscrollen ' + size.width);
+  }
 });

@@ -3028,3 +3028,674 @@ dialog.modal[open] { animation: modal-in 0.24s ease; }
 /* RUNDE-2-Abstand: Inhalte bleiben über dem Lernfuchs erreichbar */
 .view { padding-bottom: 96px; }
 @media (max-width: 680px) { .view { padding-bottom: 108px; } }
+
+
+/* ===== Pip-Bergpfad (Luis' neueste Fassung, auf #pipRoot begrenzt) ===== */
+#pipRoot main, #pipRoot header { width:min(1040px,92%); margin:auto }
+#pipRoot header, #pipRoot .row, #pipRoot .logo, #pipRoot .stars, #pipRoot .top { display:flex; align-items:center; gap:10px }
+#pipRoot header, #pipRoot .top { justify-content:space-between; padding:18px 0 }
+#pipRoot .logo, #pipRoot h1, #pipRoot h2, #pipRoot h3 { font-weight:900; letter-spacing:-.04em; line-height:1.12; margin:0 }
+#pipRoot .logo { font-size:clamp(22px,5vw,31px); gap:6px }
+#pipRoot .logo span { font-size:1.3em; transform:rotate(-12deg) }
+#pipRoot .stars { background:#fff; border:2px solid #f1dfb0; padding:8px 14px; border-radius:30px; font-size:18px }
+#pipRoot .stars span { color:#ffb600; font-size:24px; line-height:1 }
+#pipRoot button, #pipRoot select { font:inherit; color:inherit; cursor:pointer; border:0; border-radius:16px; background:white; min-height:48px; padding:10px 15px; touch-action:manipulation }
+#pipRoot button { font-weight:800; box-shadow:0 4px 0 #29204b22; transition:transform .15s }
+#pipRoot button:enabled:hover { transform:translateY(-2px) }
+#pipRoot button:enabled:active { transform:translateY(2px) }
+#pipRoot button:focus-visible, #pipRoot select:focus-visible { outline:3px solid #35218b; outline-offset:3px }
+#pipRoot button:disabled { cursor:default }
+#pipRoot .primary { color:white; background:var(--purple); box-shadow:0 4px 0 #42268f }
+#pipRoot h2 { font-size:clamp(23px,4vw,32px); margin:28px 0 18px }
+#pipRoot .group { background:var(--tint); padding:16px; border-radius:24px; border:2px solid var(--edge); box-shadow:0 5px 0 var(--edge) }
+#pipRoot h3 { display:flex; align-items:center; gap:12px; color:var(--accent); font-size:25px; margin:0 0 14px }
+#pipRoot .symbol { display:inline-block; font-size:36px; transform:rotate(-8deg) }
+#pipRoot .game { display:flex; align-items:center; text-align:left; width:100%; margin-top:10px; gap:12px; padding:13px; font-size:17px }
+#pipRoot .game span { font-size:24px; width:32px; text-align:center }
+#pipRoot .game:after { content:'›'; margin-left:auto; font-size:24px; color:var(--accent) }
+#pipRoot .game b { margin-left:auto; color:#087353 }
+#pipRoot .game:has(b):after { margin-left:0 }
+#pipRoot #play { max-width:690px; margin:auto; padding-bottom:48px }
+#pipRoot .top { padding-top:4px; flex-wrap:wrap }
+#pipRoot #panel { padding:20px 14px 26px; text-align:center }
+#pipRoot #panel h1 { font-size:26px; margin:12px 0 }
+#pipRoot #panel p { margin:14px 0 }
+#pipRoot #dots { display:flex; justify-content:center; gap:7px; margin:14px 0 }
+#pipRoot #dots i { height:9px; width:38px; border-radius:9px; background:#fff }
+#pipRoot #dots .filled { background:var(--accent) }
+#pipRoot #prompt { font-size:clamp(32px,7vw,52px); margin:22px 0; font-weight:900; overflow-wrap:anywhere }
+#pipRoot #prompt.picture { font-size:76px; line-height:1.2 }
+#pipRoot #prompt.count { font-size:clamp(26px,7vw,40px); max-width:7.4em; margin:auto; display:grid; grid-template-columns:repeat(5,1fr); justify-content:center }
+#pipRoot #choices { display:grid; gap:12px; margin:20px auto }
+#pipRoot #choices button { font-size:22px; min-height:58px; border:3px solid transparent; overflow-wrap:anywhere }
+#pipRoot #choices .right { background:#efffdd; border-color:#23814c; color:#09512f }
+#pipRoot #choices .wrong { background:#fff1ee; border-color:#c74e41; color:#91261d }
+#pipRoot #feedback { min-height:26px }
+#pipRoot #table { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center }
+#pipRoot #table[hidden] { display:none }
+#pipRoot #actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap }
+@media(min-width:640px) {
+#pipRoot #panel { padding:30px }
+#pipRoot #choices { grid-template-columns:repeat(3,1fr) }
+#pipRoot #choices button { font-size:20px; padding:12px 4px }
+}
+@media(min-width:840px) {
+#pipRoot .grid { grid-template-columns:repeat(3,1fr) }
+}
+#pipRoot main, #pipRoot header { width:min(1260px,92%) }
+#pipRoot header { padding:16px 0 }
+#pipRoot nav { position:fixed; bottom:0; left:0; right:0; display:flex; justify-content:space-evenly; z-index:5; background:white; padding:8px 2px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid #e7e5f5 }
+#pipRoot nav button { font-size:12px; padding:6px; color:#655e7c; box-shadow:none }
+#pipRoot nav span { display:block; font-size:20px }
+#pipRoot nav [aria-current] { background:#eee7ff; color:#5531ae }
+#pipRoot h2 { margin-top:30px }
+#pipRoot h3 { font-size:22px }
+#pipRoot .tiles, #pipRoot .catalog, #pipRoot .stats { display:grid; gap:14px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+#pipRoot .tiles { padding:4px 0 18px }
+#pipRoot .world { position:relative; display:flex; flex-direction:column; justify-content:space-between; text-align:left; gap:8px; padding:16px 12px; background:var(--tint); border-radius:24px; box-shadow:0 5px 0 var(--edge); border:2px solid var(--edge); color:var(--accent); font-size:clamp(16px,3vw,24px); line-height:1.15; overflow-wrap:anywhere }
+#pipRoot .world:after { content:'↗'; position:absolute; top:12px; right:12px; background:#ffffffa8; border-radius:50%; padding:5px 8px; font-size:16px }
+#pipRoot .world .symbol { font-size:44px }
+#pipRoot small { font-size:14px; font-weight:700; color:#504b67 }
+#pipRoot progress { width:100%; height:9px; border:0; background:#ffffffbc; border-radius:20px; overflow:hidden; accent-color:var(--accent,#6841ce) }
+#pipRoot progress::-webkit-progress-bar { background:#ffffffbc }
+#pipRoot progress::-webkit-progress-value { background:var(--accent,#6841ce) }
+#pipRoot .stats>div, #pipRoot .box, #pipRoot .entry { background:white; border:1px solid #e5e3f1; border-radius:20px; padding:16px }
+#pipRoot .stats strong { display:block; font-size:25px; color:var(--purple) }
+#pipRoot .stats { margin-top:16px }
+#pipRoot .box { margin:16px 0 }
+#pipRoot .box progress { background:#efeafb }
+#pipRoot .box progress::-webkit-progress-bar { background:#efeafb }
+#pipRoot .catalog { grid-template-columns:minmax(0,1fr); margin:18px 0 }
+#pipRoot .entry { display:flex; align-items:center; padding:6px; gap:4px }
+#pipRoot .entry button { box-shadow:none; margin:0 }
+#pipRoot .entry .game { padding:10px 6px; gap:7px; min-width:0; overflow-wrap:anywhere }
+#pipRoot .heart { color:#c62e67; font-size:23px; padding:4px 10px; background:#fff0f6 }
+#pipRoot input, #pipRoot select { font:inherit; border:2px solid #ded8f5; color:inherit; background:white; padding:12px; border-radius:14px; min-width:0; max-width:100% }
+#pipRoot input { width:100% }
+#pipRoot .filters { display:flex; gap:10px; margin:16px 0; flex-wrap:wrap }
+#pipRoot .filters input { flex:1 1 230px }
+#pipRoot #play { max-width:900px }
+#pipRoot #panel { padding:24px 12px; margin-bottom:20px }
+#pipRoot #prompt { font-size:clamp(36px,7vw,64px); line-height:1.25 }
+#pipRoot #prompt.long { font-size:clamp(23px,4vw,34px) }
+#pipRoot #choices button { font-size:clamp(20px,3vw,28px); min-height:70px }
+#pipRoot #question { font-size:clamp(18px,3vw,24px) }
+#pipRoot #dots { gap:4px }
+#pipRoot #feedback { font-size:18px }
+#pipRoot #options { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:10px; font-size:14px }
+#pipRoot #options label { display:flex; align-items:center; gap:6px }
+#pipRoot #options select { padding:6px 10px; min-height:44px }
+#pipRoot #options [hidden] { display:none }
+#pipRoot .earned { background:#fff2c5!important }
+#pipRoot .locked { color:#766d88 }
+#pipRoot #home { padding-bottom:30px }
+#pipRoot #home .top { padding:6px 0; gap:12px }
+#pipRoot #home .top h2 { margin:18px 0 }
+@media(min-width:580px) {
+#pipRoot .tiles { grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px }
+#pipRoot .catalog { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#pipRoot .stats { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#pipRoot .world { padding:22px }
+}
+@media(min-width:900px) {
+#pipRoot nav { position:static; border:none; border-radius:22px; padding:6px; gap:5px }
+#pipRoot nav span { display:inline; margin-right:6px }
+#pipRoot nav button { font-size:16px; padding:8px 14px }
+#pipRoot .tiles { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#pipRoot .world { padding:24px; gap:14px }
+#pipRoot .world .symbol { font-size:58px }
+#pipRoot .catalog { grid-template-columns:repeat(3,minmax(0,1fr)) }
+#pipRoot #panel { padding:36px }
+#pipRoot #choices { gap:18px }
+#pipRoot #choices button { min-height:94px }
+#pipRoot .stats>div { padding:20px }
+}
+#pipRoot main, #pipRoot header { width:min(1120px,93%) }
+#pipRoot .primary { box-shadow:0 4px 0 #06574f }
+#pipRoot .logo { color:#2856a4; letter-spacing:-1px }
+#pipRoot nav [aria-current] { background:#e8f1ff; color:#244880 }
+#pipRoot nav button { color:#526967 }
+#pipRoot header { padding:10px 0 }
+#pipRoot .stars { padding:6px 14px }
+#pipRoot .route { display:grid; gap:18px; align-items:start }
+#pipRoot .journey { min-width:0 }
+#pipRoot .chapter { display:flex; align-items:stretch; border-radius:18px; background:#e97e08; box-shadow:0 4px #b55707; overflow:hidden }
+#pipRoot .chapter button { background:transparent; box-shadow:none; color:white; border-radius:0; transform:none!important; padding:12px; font-size:15px }
+#pipRoot .chapter .overview { flex:1; text-align:left; line-height:1.3 }
+#pipRoot .chapter small { display:block; font-size:12px; color:#fff9eb; text-transform:uppercase; letter-spacing:.6px }
+#pipRoot .chapter strong { display:block; font-size:20px }
+#pipRoot .chapter .worldMenu { border-right:2px solid #cc6907 }
+#pipRoot .chapter .listButton { border-left:2px solid #cc6907; font-size:23px; min-width:52px }
+#pipRoot .chapter button:focus-visible { outline-offset:-4px }
+#pipRoot .chapter button:hover { background:#ce6606 }
+#pipRoot .lessonProgress { display:flex; align-items:center; gap:14px; font-size:14px; color:#38546a; margin:16px 4px 12px; white-space:nowrap }
+#pipRoot .lessonProgress progress { background:#e2eae7; --accent:#12997f; height:11px }
+#pipRoot .lessonProgress progress::-webkit-progress-bar { background:#e2eae7 }
+#pipRoot .stone {
+ --face:#ffb029; --rim:#ed8706; --base:#b95909;
+ position:absolute; display:grid; place-items:center; min-height:0; padding:0; border-radius:50%; transform:translateX(-50%);
+ background:linear-gradient(165deg,var(--face) 28%,var(--rim));
+ box-shadow:inset 0 3px 1px #ffffff8f,inset 0 -3px 1px #0000000d,0 6px var(--base),0 10px 6px #22436825;
+ transition:transform .14s,box-shadow .14s;
+}
+#pipRoot .stone:before { content:''; position:absolute; inset:6px 7px; border-radius:50%; border:2px solid #ffffff62; box-shadow:0 -1px 0 #0000000d }
+#pipRoot .stone:enabled:hover { transform:translate(-50%,-2px); filter:brightness(1.05) }
+#pipRoot .stone:enabled:active { transform:translate(-50%,4px); box-shadow:inset 0 2px 2px #0001,0 2px var(--base),0 4px 4px #22436820 }
+#pipRoot .stone b { display:grid; place-items:center; position:relative }
+#pipRoot .stone canvas { width:29px; height:29px; filter:drop-shadow(0 2px 0 #58381042) }
+#pipRoot .stone.ready { outline:3px solid #ffbe43; outline-offset:6px; animation:arrive .42s ease-out }
+#pipRoot .stone:focus-visible { outline:3px solid #2856a4; outline-offset:6px }
+#pipRoot .stone.passed { --face:#26c2a6; --rim:#059078; --base:#076f62 }
+#pipRoot .stone.locked { --face:#e2edf2; --rim:#c3d6df; --base:#90aab8; opacity:1; color:#506f83; text-shadow:0 1px white; font-size:20px; font-variant-numeric:tabular-nums }
+#pipRoot .launch button { width:100%; margin-top:12px; background:linear-gradient(#128b76,#07755f); border:1px solid #076d5c; box-shadow:inset 0 2px #ffffff40,0 5px #055043,0 8px 6px #133b3922; font-size:17px }
+#pipRoot .launch button:active { transform:translateY(4px); box-shadow:0 1px #055043 }
+#pipRoot .summit { position:absolute; top:21px; left:50%; transform:translateX(-50%); width:74px; height:68px; display:grid; justify-items:center; color:#244960; font-weight:900 }
+#pipRoot .summit i { width:4px; height:41px; background:#40506c; position:relative; border-radius:4px }
+#pipRoot .summit i:after { content:''; position:absolute; top:1px; left:4px; background:#ff704f; width:34px; height:22px; clip-path:polygon(0 0,100% 0,74% 50%,100% 100%,0 100%) }
+#pipRoot .summit.reached i:after { background:#09886e }
+#pipRoot .summit span { padding:3px 12px; font-size:14px; border-radius:18px; background:#fffffff2 }
+#pipRoot .lessons { padding:0 18px 16px; color:var(--ink); border:0; border-radius:22px; width:min(92vw,460px); max-height:80dvh; background:#fffefa }
+#pipRoot .lessons::backdrop { background:#0e283a70 }
+#pipRoot .lessons .row { position:sticky; top:0; background:#fffefa; justify-content:space-between; padding:10px 0; z-index:1 }
+#pipRoot .lessons h2 { margin:0; font-size:22px }
+#pipRoot .lessons h3 { margin:18px 0 6px; font-size:18px }
+#pipRoot .lessons>button { display:flex; text-align:left; align-items:center; justify-content:space-between; gap:8px; width:100%; box-shadow:none; border-radius:10px; padding:10px }
+#pipRoot .lessons button[aria-current] { background:#ffedcc }
+#pipRoot .lessons button:disabled, #pipRoot .lessons button:disabled small { color:#687580; background:#eef2f5 }
+#pipRoot .lessons small { font-size:12px; white-space:nowrap }
+#pipRoot .pip { display:block; width:120px; height:auto; pointer-events:none }
+#pipRoot .logo .pip { width:46px }
+#pipRoot .companion .pip { width:140px; margin:0 auto 12px }
+#pipRoot .toy[data-art="0"] { background:none; filter:none }
+#pipRoot .toy[data-art="0"] .pip { width:100% }
+@keyframes arrive { from {outline-offset:14px} to {outline-offset:6px} }
+@media(prefers-reduced-motion:reduce) {
+#pipRoot .stone.ready { animation:none }
+}
+@media(max-width:480px) {
+#pipRoot .chapter button { padding:10px 8px; font-size:14px }
+#pipRoot .chapter strong { font-size:17px }
+#pipRoot .chapter small { font-size:11px }
+#pipRoot .stone { width:58px; height:50px }
+#pipRoot .lessonProgress { gap:10px; font-size:13px }
+}
+#pipRoot .rail { display:none }
+#pipRoot .mobileQuick { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
+#pipRoot .mobileQuick button { flex:1; padding:8px }
+#pipRoot .goal { display:flex; align-items:center; gap:8px; margin-left:auto; color:#076e63; font-size:14px; padding-right:10px }
+#pipRoot .goal progress { width:60px; background:#d8eae2; --accent:#22b486 }
+#pipRoot .goal progress::-webkit-progress-bar, #pipRoot .rail progress::-webkit-progress-bar { background:#e2eee9 }
+#pipRoot .goal small { color:#146958 }
+#pipRoot .stars { padding:6px 10px; gap:5px }
+@media(max-width:420px) {
+#pipRoot .goal progress { display:none }
+#pipRoot .logo { gap:1px }
+}
+@media(min-width:800px) {
+#pipRoot .route { grid-template-columns:minmax(0,1fr) 288px; gap:30px }
+#pipRoot .rail { display:block; grid-column:2; grid-row:1; position:sticky; top:24px }
+#pipRoot .rail .box { margin:0 0 20px; padding:20px; border:2px solid #e3ecea; border-radius:24px }
+#pipRoot .rail h3 { margin:0 0 14px; font-size:22px }
+#pipRoot .rail button { display:flex; gap:12px; align-items:center; text-align:left; background:transparent; width:100%; padding:10px 0; box-shadow:none; color:#305059 }
+#pipRoot .rail button+button { border-top:1px solid #e3ecea; border-radius:0 }
+#pipRoot .rail button:after { content:'›'; color:#287d70; margin-left:auto; font-size:24px }
+#pipRoot .rail button span { font-size:26px }
+#pipRoot .rail .companion { background:#fff7df; border-color:#ffe5a1 }
+#pipRoot .companion .row { justify-content:space-between }
+#pipRoot .companion progress { --accent:#ffab21; height:14px; margin:10px 0 4px }
+#pipRoot .companion h3 { margin:0; color:#72511f }
+#pipRoot .companion small { color:#72511f }
+#pipRoot .mobileQuick { display:none }
+#pipRoot .route article { grid-column:1; grid-row:1 }
+}
+#pipRoot #panel { background:white; border-color:#dcece6; box-shadow:0 6px 0 #dcece6 }
+#pipRoot #choices button { border-color:#dcece6; background:#f6faf7 }
+#pipRoot #dots i { background:#e4f0ec }
+#pipRoot #dots .filled { background:#19b38c }
+#pipRoot #actions button { border:1px solid #d7e8e4 }
+#pipRoot #actions .primary { border:0; min-width:160px }
+#pipRoot .toy[data-art="0"] { --x:0%; --y:0% }
+#pipRoot .toy[data-art="1"] { --x:33.333333333333336%; --y:0% }
+#pipRoot .toy[data-art="2"] { --x:66.66666666666667%; --y:0% }
+#pipRoot .toy[data-art="3"] { --x:100%; --y:0% }
+#pipRoot .toy[data-art="4"] { --x:0%; --y:33.333333333333336% }
+#pipRoot .toy[data-art="5"] { --x:33.333333333333336%; --y:33.333333333333336% }
+#pipRoot .toy[data-art="6"] { --x:66.66666666666667%; --y:33.333333333333336% }
+#pipRoot .toy[data-art="7"] { --x:100%; --y:33.333333333333336% }
+#pipRoot .toy[data-art="8"] { --x:0%; --y:66.66666666666667% }
+#pipRoot .toy[data-art="9"] { --x:33.333333333333336%; --y:66.66666666666667% }
+#pipRoot .toy[data-art="10"] { --x:66.66666666666667%; --y:66.66666666666667% }
+#pipRoot .toy[data-art="11"] { --x:100%; --y:66.66666666666667% }
+#pipRoot .toy[data-art="12"] { --x:0%; --y:100% }
+#pipRoot .toy[data-art="13"] { --x:33.333333333333336%; --y:100% }
+#pipRoot .toy[data-art="14"] { --x:66.66666666666667%; --y:100% }
+#pipRoot .toy[data-art="15"] { --x:100%; --y:100% }
+#pipRoot /* Gemeinsamer Bildbogen für die plastischen Symbole. */
+.toy {
+  display:inline-block;
+  width:var(--size,34px);
+  aspect-ratio:1;
+  flex:none;
+  vertical-align:middle;
+  background-image:url("koa-3d.png");
+  background-repeat:no-repeat;
+  background-size:400% 400%;
+  background-position:var(--x) var(--y);
+  filter:drop-shadow(0 3px 2px #21356622);
+}
+#pipRoot .toy[data-art="9"] { background-size:405% 400%; background-position:33.6% 66.6667% }
+#pipRoot .toy[data-art="10"] { background-size:400% 405%; background-position:66.6667% 66% }
+#pipRoot .toy[data-art="1"] { background-size:420% 400%; background-position:34.5% 0 }
+#pipRoot .logo { color:#26394b; font-weight:900 }
+#pipRoot .logo .pip { order:-1 }
+#pipRoot .goal, #pipRoot .stars { --size:26px }
+#pipRoot nav .toy { display:block; margin:auto; --size:31px }
+#pipRoot nav button { line-height:1.65 }
+#pipRoot nav [aria-current] { box-shadow:inset 0 2px 3px #ffffffdc,0 3px 0 #b4cef5 }
+#pipRoot .world .toy, #pipRoot .tiles .box .toy { --size:62px; margin-bottom:6px }
+#pipRoot .locked .toy { filter:grayscale(1); opacity:.5 }
+#pipRoot #prompt .toy { --size:120px }
+#pipRoot #feedback .toy { --size:28px; margin-right:6px }
+#pipRoot .training .toy, #pipRoot .game .toy { --size:38px }
+#pipRoot .mobileQuick .toy { --size:28px; margin-right:4px }
+#pipRoot .entry, #pipRoot .tiles .box, #pipRoot #choices button, #pipRoot .rail .box, #pipRoot #panel { box-shadow:0 3px #e1e6e8 }
+#pipRoot .world { background:linear-gradient(155deg,#ffffff75,transparent 65%),var(--tint); box-shadow:inset 0 3px 3px #fff9,0 6px var(--edge),0 12px 16px #263e7612 }
+#pipRoot progress { box-shadow:inset 0 2px 3px #1c2d491a }
+#pipRoot progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transparent 45%,#0001); border-radius:12px }
+@media(min-width:900px) {
+#pipRoot nav .toy { display:inline-block; margin:0 9px 0 0; --size:34px }
+}
+@media(min-width:1020px) {
+#pipRoot nav .toy { --size:39px; margin:0 }
+#pipRoot .logo { --size:64px }
+}
+@media(max-width:380px) {
+#pipRoot .logo { --size:44px }
+#pipRoot nav .toy { --size:27px }
+}
+#pipRoot .subject { margin:24px 0 }
+#pipRoot .subject h3 { font-size:19px; color:#365170; margin:0 0 12px }
+#pipRoot .gameGroup { scroll-margin-top:12px; border:1px solid var(--edge); border-radius:18px; margin-bottom:10px; background:white; overflow:hidden }
+#pipRoot .gameGroup summary { cursor:pointer; display:flex; align-items:center; gap:12px; padding:12px; background:var(--tint); font-size:17px; font-weight:800; color:var(--accent) }
+#pipRoot .gameGroup summary::-webkit-details-marker { display:none }
+#pipRoot .gameGroup summary:after { content:'+'; font-size:21px }
+#pipRoot .gameGroup[open] summary:after { content:'−' }
+#pipRoot .gameGroup summary small { margin-left:auto; white-space:nowrap; font-weight:600 }
+#pipRoot .gameGroup summary:focus-visible { outline:3px solid #2856a4; outline-offset:-3px }
+#pipRoot .gameGroup .catalog { padding:12px; margin:0 }
+#pipRoot .heart { min-width:44px }
+@media(max-width:380px) {
+#pipRoot .gameGroup summary { font-size:15px; gap:7px; padding:10px }
+}
+#pipRoot .departments { display:grid; gap:24px; padding-bottom:18px }
+#pipRoot .departments .subject { margin:0 }
+#pipRoot .departments .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); padding:0 }
+#pipRoot .departments .world { gap:6px; padding:12px; font-size:18px }
+#pipRoot .departments .toy { --size:48px }
+@media(min-width:760px) {
+#pipRoot .departments { grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px }
+#pipRoot .departments .world { padding:16px }
+}
+@media(max-width:400px) {
+#pipRoot .departments .world { font-size:16px }
+#pipRoot .departments .world small { font-size:13px }
+}
+#pipRoot .badges .box { margin:0; display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:14px; min-width:0 }
+#pipRoot .badges h3 { margin:0; font-size:clamp(16px,2.6vw,21px); overflow-wrap:anywhere; max-width:100%; display:block }
+#pipRoot .badges small { margin-top:auto }
+#pipRoot .badges .locked { color:#56657c }
+#pipRoot .badges .box progress { margin-top:2px }
+#pipRoot .departments .world:last-child:nth-child(odd) { grid-column:1/-1; display:grid; grid-template-columns:58px 1fr; gap:4px 10px; align-items:center; padding-right:46px }
+#pipRoot .departments .world:last-child:nth-child(odd) .toy { grid-row:1/4; margin:0 }
+#pipRoot .departments .world:last-child:nth-child(odd) progress { grid-column:2 }
+#pipRoot #choices.compact { grid-template-columns:repeat(var(--columns),minmax(0,1fr)) }
+#pipRoot #choices.compact button { padding-inline:4px }
+@media(max-width:639px) {
+#pipRoot:has(#play:not([hidden])) nav { display:none }
+#pipRoot:has(#play:not([hidden])) { padding:0 }
+#pipRoot #play { padding-bottom:6px }
+#pipRoot #play .top { padding-bottom:10px }
+#pipRoot #panel { padding:14px 10px 18px }
+#pipRoot #panel h1 { font-size:22px; margin:10px 0 }
+#pipRoot #options label { display:grid; gap:2px; text-align:left; font-size:13px }
+#pipRoot #options { justify-content:space-evenly }
+#pipRoot #dots { margin:10px 0 }
+#pipRoot #prompt { margin:12px auto }
+#pipRoot #prompt.picture { font-size:62px }
+#pipRoot #choices { gap:10px; margin:14px auto }
+#pipRoot #choices button { min-height:52px; font-size:18px; padding:7px 10px }
+#pipRoot #choices.compact button { min-height:60px; font-size:22px; padding:6px 2px }
+#pipRoot #feedback { font-size:16px }
+#pipRoot #panel p { margin:10px 0 }
+#pipRoot #actions button { width:100% }
+}
+#pipRoot .resume { display:flex; align-items:center; text-align:left; gap:14px; margin:0 0 24px; width:100%; padding:12px 16px; background:#2856a4; color:white; box-shadow:0 4px #153d80 }
+#pipRoot .resume small { display:block; color:#e6f0ff; font-weight:600 }
+#pipRoot .resume:after { content:'➜'; margin-left:auto; font-size:22px }
+#pipRoot .resume .toy { --size:42px }
+@media(max-width:380px) {
+#pipRoot .departments .world { padding:11px 9px }
+#pipRoot .departments .world small { font-size:12px }
+}
+#pipRoot .passport { background:#fff; border:1px solid #dae4ec; border-radius:18px; padding:12px 16px; margin:0 0 20px }
+#pipRoot .passport summary { font-size:18px; font-weight:800; cursor:pointer; padding:8px 0 }
+#pipRoot .passport>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:8px; padding-top:10px }
+#pipRoot .passport button, #pipRoot .flagLink { display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; background:#f4f8fa; box-shadow:none; font-size:15px }
+#pipRoot .flags { display:inline-flex; gap:6px; align-items:center; flex:none }
+#pipRoot .flags i { width:18px; height:24px; background:#c6d2db; clip-path:polygon(0 0,100% 0,75% 30%,100% 60%,16% 60%,16% 100%,0 100%) }
+#pipRoot .flags .won { background:#ef7c27 }
+#pipRoot .flags .won:nth-child(2) { background:#088f78 }
+#pipRoot .flags .won:nth-child(3) { background:#7654ce }
+#pipRoot .earnedFlag { display:flex; flex-direction:column; align-items:center; gap:6px; border-radius:18px; background:#fff1cd; padding:12px; color:#714312; margin-top:10px }
+#pipRoot .rail .flagLink:after { display:none }
+#pipRoot .rail .flagLink { justify-content:space-between }
+#pipRoot .mobileQuick .flagLink { flex:1 0 100%; padding:10px 16px }
+#pipRoot #score { font-size:16px; font-weight:800; color:#245b56 }
+#pipRoot #dots .miss { background:#ed7855 }
+#pipRoot #score:not([hidden]) + #dots { margin-top:7px }
+#pipRoot #catcher { max-width:580px; margin:auto; text-align:center }
+#pipRoot #catcher .top { gap:6px }
+#pipRoot #catchTopic { font-size:15px; padding:8px }
+#pipRoot #catchPrompt { margin:8px 0; font-size:clamp(22px,5vw,30px) }
+#pipRoot #catchScore { color:#365170 }
+#pipRoot #catchInfo { margin:6px 0; min-height:28px }
+#pipRoot #field { height:clamp(200px,40dvh,420px); border-radius:22px; position:relative; overflow:hidden; background:linear-gradient(90deg,transparent 33%,#fff8 33% 33.6%,transparent 33.6% 66.3%,#fff8 66.3% 67%,transparent 67%),linear-gradient(#a6dbfa,#e4fbff 80%,#bce5cd 80%); touch-action:manipulation; cursor:pointer }
+#pipRoot .drop, #pipRoot #basket { position:absolute; transform:translateX(-50%); left:50% }
+#pipRoot .drop { display:grid; place-items:center; color:#633717; font-size:24px; font-weight:900; background:#ffd36e; border:3px solid #fff7d2; width:52px; height:52px; border-radius:50%; box-shadow:0 4px #dfa93b }
+#pipRoot .drop:first-child { left:16.6667% }
+#pipRoot .drop:nth-child(3) { left:83.3333% }
+#pipRoot .drop.hit { background:#6be5ad; box-shadow:0 4px #16a17b }
+#pipRoot .drop.missed { background:#ffa69b; box-shadow:0 4px #cc7158 }
+#pipRoot #basket { bottom:0; width:clamp(66px,12dvh,100px); height:clamp(60px,12dvh,94px) }
+#pipRoot #basket .pip { width:100% }
+#pipRoot #basket:after { content:''; position:absolute; bottom:2px; left:0; right:0; height:31%; background:repeating-linear-gradient(90deg,#c98346 0 8px,#df9c54 8px 15px); border-top:7px solid #99552f; border-radius:6px 6px 24px 24px }
+#pipRoot #catchKeys { display:flex; gap:8px; margin:8px 0 14px }
+#pipRoot #catchKeys button { flex:1; padding:6px; background:#edf3f7 }
+#pipRoot #catchKeys [aria-pressed=true] { background:#194d71; color:white }
+#pipRoot #catchToggle { min-width:170px }
+@media(max-width:639px) {
+#pipRoot:has(#catcher:not([hidden])) nav { display:none }
+#pipRoot #catcher .top { padding-bottom:0 }
+}
+#pipRoot .wallet { margin:0; display:flex; align-items:center; gap:7px; background:#fff4d3; color:#764200; border:2px solid #ffe39a; padding:6px 12px; border-radius:28px; box-shadow:none; font-size:18px }
+#pipRoot .gold { width:24px; height:24px; display:inline-grid; place-items:center; background:#ffbd19; color:#fff5b0; border-radius:50%; border:3px solid #ffda50; box-shadow:0 2px #d98b00,inset 0 2px #ed9913; line-height:1; font-size:15px }
+#pipRoot .arcade, #pipRoot .mini { max-width:800px; margin:24px auto; color:#163550 }
+#pipRoot .arcade h2, #pipRoot .mini h2 { font-size:32px; margin:18px 0 10px }
+#pipRoot .arcade p, #pipRoot .mini p { color:#3a6075; margin:0 0 18px }
+#pipRoot .shelves { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:18px 0 }
+#pipRoot .shelves article { display:flex; flex-direction:column; background:white; border:1px solid #d9e9ef; box-shadow:0 4px #deedf0; padding:14px; border-radius:22px; min-width:0 }
+#pipRoot .shelves h3 { font-size:clamp(17px,4vw,23px); margin:14px 0 6px; letter-spacing:-.03em }
+#pipRoot .shelves p { font-size:15px; font-weight:500; flex:1 }
+#pipRoot .poster { background:#c8f0f4; border-radius:14px; text-align:center; padding:6px }
+#pipRoot .poster svg { display:block; height:clamp(74px,12vw,116px); width:100% }
+#pipRoot .shelves article:nth-child(2) .poster { background:#ffedc4 }
+#pipRoot .shelves article:nth-child(3) .poster { background:#e3e1ff }
+#pipRoot .shelves article:nth-child(4) .poster { background:#d1f5e3 }
+#pipRoot .shelves button, #pipRoot .mini .primary, #pipRoot #catchToggle, #pipRoot .practiceLink { color:white; background:#096d72; box-shadow:0 4px #054e57; font-size:15px; padding:10px }
+@media(max-width:420px) {
+#pipRoot .shelves { gap:10px }
+#pipRoot .shelves article { padding:10px }
+#pipRoot .shelves p { font-size:14px }
+#pipRoot .shelves button { font-size:14px; padding:8px 2px }
+}
+#pipRoot .mini { max-width:460px; text-align:center }
+#pipRoot .mini .primary { min-width:190px }
+#pipRoot .board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:22px auto }
+#pipRoot .board button { font-size:30px; background:#167299; color:white; box-shadow:0 5px #0a536f; padding:3px; min-width:0; aspect-ratio:1.22; opacity:1 }
+#pipRoot .board .face, #pipRoot .board .matched { background:white; color:#164361; font-size:clamp(13px,3.4vw,19px); overflow-wrap:anywhere }
+#pipRoot .board .matched { background:#a6efd9; box-shadow:0 4px #62c8ad }
+#pipRoot .board.game2 { grid-template-columns:1fr 1fr }
+#pipRoot .game2 button { font-size:40px; box-shadow:0 4px #22374f40 }
+#pipRoot .game2 button:nth-child(2) { background:#dc572a }
+#pipRoot .game2 button:nth-child(3) { background:#008573 }
+#pipRoot .game2 button:nth-child(4) { background:#8655b6 }
+#pipRoot .game2 .lit { transform:scale(.89); outline:6px solid #ffbf22; background:white!important; color:#132e44 }
+#pipRoot .game3 button:disabled { background:#7999af; box-shadow:0 4px #5b7e95 }
+#pipRoot .game3 button.empty { background:#e4f1f4; box-shadow:none }
+@media(max-width:520px) {
+#pipRoot .arcade { margin:14px auto }
+#pipRoot .arcade h2 { margin:10px 0 6px; font-size:27px }
+#pipRoot .arcade p { margin-bottom:10px; line-height:1.3 }
+#pipRoot .shelves { margin:12px 0 18px }
+#pipRoot .shelves h3 { margin:9px 0 5px }
+#pipRoot .poster svg { height:64px }
+#pipRoot .shelves button { min-height:42px }
+}
+#pipRoot .mountain { display:block; width:100%; height:190px; pointer-events:none; mask-image:linear-gradient(black 78%, transparent) }
+@media(max-width:799px) {
+#pipRoot:has(#home:not([hidden]) .route) main { width:100% }
+#pipRoot .journey .chapter, #pipRoot .journey .lessonProgress, #pipRoot .route .mobileQuick { margin-inline:3.5% }
+}
+#pipRoot .climb { position:relative; isolation:isolate; max-width:640px; margin:14px auto 0 }
+#pipRoot .trailRow { height:clamp(108px,15svh,142px); position:relative }
+#pipRoot .trailRow.active { height:196px }
+#pipRoot .trailRow .launch { position:absolute; top:49px; left:5%; width:90%; text-align:center }
+#pipRoot .launch button { max-width:380px; padding:12px 8px }
+#pipRoot .trailRow .stone { top:0; margin-top:-29px; width:70px; height:58px }
+#pipRoot .trailRow .locked { margin-top:-26px; width:60px; height:52px }
+#pipRoot .trailRow svg { position:absolute; width:100%; height:100%; fill:none; stroke:#bdd4df; stroke-width:7; stroke-linecap:round; stroke-dasharray:2 14; z-index:-2 }
+#pipRoot .trailRow.done svg:first-child { stroke:#30ab94; stroke-dasharray:none }
+#pipRoot .trailRow .pip { position:absolute; top:-56px; width:clamp(70px,23%,98px); z-index:-1 }
+#pipRoot .trailRow .scenery { width:min(34%,165px); height:auto; top:32px; transform:translateY(-50%); left:3%; stroke:none; pointer-events:none; stroke-dasharray:none }
+#pipRoot .trailRow .scenery.compact { width:min(21%,94px); top:0; left:auto; right:3% }
+#pipRoot .trailRow .scenery.shift { top:6px }
+@media(max-width:359px) {
+#pipRoot .trailRow .scenery:not(.compact) { width:31% }
+}
+#pipRoot .trailRow .east { left:auto; right:3% }
+#pipRoot .summit { position:relative; top:auto; margin-top:-18px }
+#pipRoot .journey>.launch { text-align:center }
+#pipRoot .earnings { background:#f5fbfe; border-radius:12px; padding:3px 8px; width:fit-content; margin-inline:auto; display:flex; align-items:center; justify-content:center; gap:7px; margin-top:8px; font-size:14px; color:#79500e }
+#pipRoot .earnings .gold { width:19px; height:19px; font-size:11px }
+#pipRoot .wallet { margin:0 auto 12px; width:fit-content; font-style:normal }
+#pipRoot .arcade .wallet { margin-left:0 }
+@media(min-width:800px) {
+#pipRoot .route { grid-template-columns:minmax(0,1fr) clamp(256px,24vw,324px); gap:clamp(22px,3vw,46px) }
+#pipRoot .route .rail { align-self:start; top:20px }
+#pipRoot .rail .box { margin-bottom:16px }
+#pipRoot .route .rail .coinLink { padding:12px; gap:7px; background:#fff; border:2px solid #dceae8; border-radius:18px; box-shadow:0 3px #dfe9ec; color:#14534e }
+#pipRoot .rail .coinLink .gold { font-size:15px }
+#pipRoot .rail .coinLink strong { margin-left:auto; white-space:nowrap; color:#86540c }
+#pipRoot .rail .coinLink:after { margin-left:0 }
+#pipRoot .climb { max-width:760px }
+}
+@media(min-width:1020px) {
+#pipRoot:has(#home:not([hidden]) .route) main { width:min(93%,1240px); margin:20px auto }
+}
+@media(min-width:800px) and (max-height:815px) {
+#pipRoot .route .rail { top:12px }
+#pipRoot .rail .box { margin-bottom:12px; padding:15px 18px }
+#pipRoot .rail button { padding:6px 0 }
+#pipRoot .rail h3 { margin-bottom:6px; font-size:20px }
+#pipRoot .rail .companion .pip { width:92px; margin-bottom:0 }
+}
+@media(min-width:800px) and (max-height:680px) {
+#pipRoot .rail .mascot { display:none }
+#pipRoot .rail .box { padding:12px 16px }
+#pipRoot .rail button { padding:4px 0 }
+}
+@media(min-width:800px) and (max-height:560px) {
+#pipRoot .route .rail { position:static }
+}
+@media(max-width:799px) {
+#pipRoot .route:has(.jumpStep) .mobileQuick { padding-bottom:72px }
+}
+#pipRoot .jumpStep { position:fixed; bottom:calc(90px + env(safe-area-inset-bottom)); right:12px; z-index:3; background:white; border:2px solid #c6dce6; color:#195d7a; padding:10px 14px; font-size:15px; box-shadow:0 3px #b2cbd7 }
+@media(min-width:800px) and (min-height:561px) {
+#pipRoot .jumpStep { display:none }
+#pipRoot .rail .returnStep { margin-top:12px; padding:10px 16px; border-radius:16px; background:#0b7463; color:white; box-shadow:0 4px #045449 }
+#pipRoot .rail .returnStep:after { display:none }
+}
+@media(max-height:560px) {
+#pipRoot .returnStep { display:none!important }
+}
+@media(min-width:800px) and (max-height:560px) {
+#pipRoot .jumpStep { bottom:12px }
+}
+
+
+/* ===== Vereinte App: Lernfuchs-Shell + Pips Bergpfad ===== */
+[hidden] { display: none !important; }
+/* Pips Bergpfad rechnet mit sofortigem Scrollen (Rücksprung, Pfad-Position). */
+html { scroll-behavior: auto; }
+
+#pipRoot {
+  --purple: var(--primary);
+  color: var(--ink);
+  font-family: var(--font-body);
+  padding-bottom: 78px;
+}
+#pipRoot .pipBar { display: contents; }
+
+/* Der Bergpfad-Marker heisst bei Pip ebenfalls .summit – R2-Stile dafür zurücksetzen. */
+#pipRoot .summit {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: 0;
+}
+
+/* ---------- Kopfzeile/Navigation von Pip unter dem gemeinsamen Header ---------- */
+@media (min-width: 900px) {
+  #pipRoot { padding-bottom: 0; }
+  #pipRoot .pipBar {
+    display: flex;
+    position: static;
+    width: min(1260px, 92%);
+    margin: 0 auto;
+    padding: 4px 0 2px;
+    background: transparent;
+    border: 0;
+    justify-content: center;
+  }
+  #pipRoot .pipBar nav {
+    position: static;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    padding: 6px;
+    gap: 4px;
+  }
+  #pipRoot .pipBar nav button { border-radius: 999px; }
+  #pipRoot .pipBar nav [aria-current] {
+    background: var(--accent-soft);
+    color: var(--ink);
+    box-shadow: none;
+    border-color: transparent;
+  }
+}
+
+/* Mobile: Pips Navigationsleiste bleibt unten angeheftet und folgt dem Design. */
+#pipRoot nav {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 22px -16px rgba(30, 20, 5, 0.45);
+}
+#pipRoot nav button { color: var(--muted); background: transparent; }
+#pipRoot nav [aria-current] { background: var(--accent-soft); color: var(--ink); box-shadow: none; }
+#pipRoot nav button.navLernwelt { color: var(--primary); }
+#pipRoot nav .navFox { font-size: 20px; line-height: 1.3; }
+
+/* ---------- Themen-Brücke: Pips Karten folgen dem gewählten Design ---------- */
+#pipRoot button { background: var(--surface); color: var(--ink); }
+#pipRoot input, #pipRoot select { background: var(--surface); color: var(--ink); border-color: var(--border); }
+#pipRoot .primary { color: var(--primary-ink); background: var(--primary); box-shadow: 0 4px 0 var(--primary-dark); }
+#pipRoot .box,
+#pipRoot .entry,
+#pipRoot .gameGroup,
+#pipRoot .passport,
+#pipRoot .shelves article,
+#pipRoot .lessons,
+#pipRoot .lessons .row,
+#pipRoot #panel,
+#pipRoot #choices button,
+#pipRoot .lessons > button {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+}
+#pipRoot .entry,
+#pipRoot .tiles .box,
+#pipRoot #panel,
+#pipRoot .passport,
+#pipRoot .shelves article,
+#pipRoot .lessons { box-shadow: var(--shadow-sm); }
+#pipRoot .heart { background: var(--accent-soft); color: #c62e67; border-color: transparent; }
+#pipRoot #choices button { box-shadow: 0 3px 0 var(--border); }
+#pipRoot #actions button { background: var(--surface); color: var(--ink); border-color: var(--border); }
+#pipRoot #actions .primary { background: var(--primary); color: var(--primary-ink); border-color: transparent; }
+#pipRoot #catchKeys button { background: var(--surface-2); color: var(--ink); border-color: var(--border); }
+#pipRoot #catchKeys [aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+#pipRoot .passport button,
+#pipRoot .flagLink { background: var(--surface-2); color: var(--ink); }
+#pipRoot .lessons button[aria-current] { background: var(--accent-soft); color: var(--ink); }
+#pipRoot .lessons button:disabled,
+#pipRoot .lessons button:disabled small { background: var(--surface-2); color: var(--muted); }
+#pipRoot .jumpStep { background: var(--surface); color: var(--ink); border-color: var(--border); box-shadow: var(--shadow-sm); }
+#pipRoot .route .rail .coinLink {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+#pipRoot .route .rail .coinLink strong { color: var(--primary); }
+#pipRoot .earned { background: var(--gold-soft) !important; color: var(--ink) !important; }
+#pipRoot .shelves p { color: var(--muted); }
+#pipRoot .arcade, #pipRoot .mini, #pipRoot .arcade h2, #pipRoot .mini h2, #pipRoot #catchScore, #pipRoot #score { color: var(--ink); }
+#pipRoot .arcade p, #pipRoot .mini p, #pipRoot .lessonProgress, #pipRoot .subject h3, #pipRoot .badges small, #pipRoot .lessons small { color: var(--muted); }
+#pipRoot small { color: var(--muted); }
+#pipRoot .world small, #pipRoot .gameGroup summary small { color: var(--accent); opacity: 0.85; }
+#pipRoot .chapter small { color: #fff9eb; opacity: 1; }
+#pipRoot .badges .locked { color: var(--muted); }
+#pipRoot .locked { color: var(--muted); }
+#pipRoot .passport summary { color: var(--ink); }
+#pipRoot .goal progress { background: var(--surface-3); }
+#pipRoot .goal small { color: var(--muted); }
+#pipRoot .shelves h3 { color: var(--ink); }
+#pipRoot .launch button { color: #fff; }
+#pipRoot .rail .companion,
+#pipRoot .rail .companion strong,
+#pipRoot .rail .companion h3,
+#pipRoot .rail .companion small { color: #72511f; }
+
+/* ---------- Einstieg in die Lernfuchs-Lernwelt (83 Spiele) ---------- */
+#pipRoot .lernweltBanner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0 0 22px;
+  padding: 14px 18px;
+  text-align: left;
+  border-radius: 24px;
+  border: 2px solid var(--border);
+  background: linear-gradient(135deg, var(--surface), var(--surface-2));
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+#pipRoot .lernweltBanner .lwIco { font-size: 34px; line-height: 1; flex: none; }
+#pipRoot .lernweltBanner .lwText { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+#pipRoot .lernweltBanner strong { font-size: clamp(17px, 2.4vw, 21px); font-weight: 900; letter-spacing: -0.02em; }
+#pipRoot .lernweltBanner small { font-size: 13px; color: var(--muted); font-weight: 700; white-space: normal; }
+#pipRoot .lernweltBanner .lwArrow { font-size: 24px; color: var(--accent); flex: none; }
+#pipRoot .lernweltLink { display: flex; align-items: center; gap: 8px; color: var(--primary); font-weight: 800; }
+#pipRoot .lernweltLink .lwIco { font-size: 24px; line-height: 1; }
+@media (min-width: 800px) {
+  #pipRoot .rail .lernweltLink { color: var(--primary); }
+}
+
+/* ---------- Lernfuchs-Begleiter im Bergpfad ---------- */
+@media (max-width: 899px) {
+  body[data-view="pip"] .fox {
+    left: max(10px, env(safe-area-inset-left));
+    right: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    align-items: flex-start;
+  }
+  body[data-view="pip"] .fox-bubble { border-radius: 20px 20px 20px 6px; }
+  body[data-view="pip"] .site-footer { display: none; }
+  body[data-view="pip"] #pipRoot { padding-bottom: 92px; }
+}

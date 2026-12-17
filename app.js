@@ -8,9 +8,13 @@
   const CHILD_PREFIX = "lernwelt-v2:child:";
   const LEGACY_KEY = "lernwelt-v1";
   const LEGACY_PIP_KEY = "lernfuchs-v1";
+  const PIP_PREFIX = "lernpip-v1:child:";
+  const PIP_LEGACY_KEY = "lernfuchs-classic-v1";
+  const PIP_CLAIM_KEY = "lernpip-v1:legacy-claimed";
   const GOAL = 10;
   const GAME_COUNT = GAMES.length;
   const HOME_TITLE = "Lernfuchs – " + GAME_COUNT + " Lernspiele & 9 Designs";
+  const PIP_TITLE = "Lernfuchs – Pips Bergpfad & Lernwelten";
   const CAT_COLORS = { sprache: "#ff8a65", schreiben: "#b07cff", zahlen: "#4fa8ff", wissen: "#4fbf7f", welt: "#2fb8b0", denken: "#ffb020", alltag: "#ff6f91" };
   const AVATARS = ["🦊", "🐼", "🦁", "🐯", "🐰", "🐸", "🐨", "🐙", "🦄", "🚀", "🌈", "⭐", "🐶", "🐱", "🐧", "🦕", "🌸", "⚽", "🎨", "🧸"];
   const FLAG_STEPS = [{ answered: 10, correct: 8 }, { answered: 30, correct: 24 }, { answered: 60, correct: 48 }];
@@ -36,7 +40,7 @@
 
   const speechOK = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
 
-  let stage, homeView, playView, profileView, adminView, treasureModal, themeModal, treasureBody, themeBody, factorSelect;
+  let stage, homeView, playView, profileView, adminView, pipRoot, treasureModal, themeModal, treasureBody, themeBody, factorSelect;
   let foxCompanion, foxBubble;
   let audioCtx = null;
   let toastTimer = null;
@@ -238,6 +242,7 @@
   function migrateLegacy() {
     let legacy = null;
     let pip = null;
+    let pipClassic = null;
     try {
       const raw = window.localStorage.getItem(LEGACY_KEY);
       if (raw) {
@@ -249,8 +254,13 @@
         const parsed = safeParse(pipRaw);
         if (parsed && typeof parsed === "object") pip = parsed;
       }
+      const classicRaw = window.localStorage.getItem(PIP_LEGACY_KEY);
+      if (classicRaw) {
+        const parsed = safeParse(classicRaw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) pipClassic = parsed;
+      }
     } catch (e) { return null; }
-    if (!legacy && !pip) return null;
+    if (!legacy && !pip && !pipClassic) return null;
     const freshApp = defaultApp();
     const child = { id: newChildId(), name: "Mein Kind", birthdate: "", avatar: "🦊", createdAt: Date.now() };
     freshApp.children.push(child);
@@ -262,12 +272,20 @@
       });
       st = normalizeChildState(source);
       if (Number.isFinite(Number(legacy.stars)) && Number(legacy.stars) > st.stars) st.stars = Math.floor(Number(legacy.stars));
+    } else if (pipClassic && Number.isFinite(Number(pipClassic.stars))) {
+      st.stars = Math.max(0, Math.floor(Number(pipClassic.stars)));
     } else if (pip && Number.isFinite(Number(pip.stars))) {
       st.stars = Math.max(0, Math.floor(Number(pip.stars)));
     }
     freshApp.lastTheme = st.theme;
     saveChildStateTo(child.id, st);
-    try { window.localStorage.setItem(APP_KEY, JSON.stringify(freshApp)); } catch (e) { /* ignore */ }
+    try {
+      if (pipClassic && window.localStorage.getItem(PIP_PREFIX + child.id) == null) {
+        window.localStorage.setItem(PIP_PREFIX + child.id, JSON.stringify(pipClassic));
+        window.localStorage.setItem(PIP_CLAIM_KEY, child.id);
+      }
+      window.localStorage.setItem(APP_KEY, JSON.stringify(freshApp));
+    } catch (e) { /* ignore */ }
     return freshApp;
   }
 
@@ -292,6 +310,77 @@
     saveApp();
   }
 
+  /* ================= PIP-BERGPHAD: BRÜCKE & FORTSCHRITT PRO KIND ================= */
+
+  function readPipBlob(childId) {
+    try {
+      const raw = window.localStorage.getItem(PIP_PREFIX + childId);
+      if (raw == null) return null;
+      const parsed = safeParse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  function claimLegacyPip() {
+    if (!app.children.length) return;
+    try {
+      if (window.localStorage.getItem(PIP_CLAIM_KEY)) return;
+      const legacy = window.localStorage.getItem(PIP_LEGACY_KEY);
+      if (!legacy) return;
+      const parsed = safeParse(legacy);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+      const first = app.children[0];
+      if (window.localStorage.getItem(PIP_PREFIX + first.id) == null) {
+        window.localStorage.setItem(PIP_PREFIX + first.id, legacy);
+      }
+      window.localStorage.setItem(PIP_CLAIM_KEY, first.id);
+    } catch (e) { /* ignore */ }
+  }
+
+  function pipDataFor(childId) {
+    const blob = readPipBlob(childId);
+    if (!blob) return null;
+    const arr = v => (Array.isArray(v) ? v : []);
+    const climbs = blob.climbs && typeof blob.climbs === "object" ? blob.climbs : {};
+    let cleared = arr(blob.trails).length;
+    for (const key of Object.keys(climbs)) {
+      const c = climbs[key];
+      if (c && Number.isFinite(Number(c.cleared))) cleared += Math.max(0, Math.floor(Number(c.cleared)));
+    }
+    return {
+      blob,
+      coins: Number.isFinite(Number(blob.coins)) ? Math.max(0, Math.floor(Number(blob.coins))) : 4,
+      cleared,
+      classicPlayed: arr(blob.played).length,
+      trails: arr(blob.trails).length
+    };
+  }
+
+  function syncPipCounters(stars, daily) {
+    if (!activeChild) return;
+    const s = Math.max(0, Math.floor(Number(stars) || 0));
+    const d = Math.max(0, Math.floor(Number(daily) || 0));
+    let changed = false;
+    if (state.stars !== s) { state.stars = s; changed = true; }
+    if (!state.daily || state.daily.date !== todayKey()) state.daily = { date: todayKey(), count: 0 };
+    if (state.daily.count !== d) { state.daily.count = d; changed = true; }
+    if (!changed) return;
+    saveChildStateTo(activeChild.id, state);
+    saveApp();
+    updateHeader();
+    updateDailyUI();
+    if (document.body.dataset.view === "home" && !session) updateHeroPersonal();
+  }
+
+  function savePipProgress(progress) {
+    if (!activeChild || !progress || typeof progress !== "object") return false;
+    let ok = true;
+    try { window.localStorage.setItem(PIP_PREFIX + activeChild.id, JSON.stringify(progress)); }
+    catch (e) { ok = false; }
+    syncPipCounters(progress.stars, progress.daily);
+    return ok;
+  }
+
   let app = loadApp();
   let state = defaultChildState();
   let activeChild = null;
@@ -309,6 +398,22 @@
   function childById(id) {
     return app.children.find(c => c.id === id) || null;
   }
+
+  /* Die App-Hälften sprechen nur über diese Brücke miteinander. */
+  window.LernBridge = {
+    hasChild() { return !!activeChild; },
+    loadPip(childId) { return readPipBlob(childId) || {}; },
+    savePip(progress) { return savePipProgress(progress); },
+    syncStarsDaily(stars, daily) { syncPipCounters(stars, daily); },
+    getStars() { return activeChild ? state.stars : 0; },
+    getDaily() {
+      if (!activeChild) return 0;
+      if (!state.daily || state.daily.date !== todayKey()) return 0;
+      return state.daily.count;
+    },
+    openLernwelt() { openLernwelt(); },
+    speechAllowed() { return app.admin.speech !== false && (!activeChild || state.sound !== false); }
+  };
 
   function currentAge() {
     return activeChild ? calcAge(activeChild.birthdate) : null;
@@ -438,7 +543,15 @@
       if (!app.children.length) return "Hallo! Hier ist noch kein Kinderprofil. Eine erwachsene Person kann über „Für Erwachsene“ ein Kind anlegen.";
       return "Hallo! Tippe auf dein Bild, dann geht es los. Wenn du Hilfe brauchst, tippe jederzeit auf mich!";
     }
-    if (view === "home") return homeGreeting() + " Wähle ein Spiel oder tippe auf „Zufallsspiel starten“.";
+    if (view === "pip") {
+      const play = $("#play");
+      const catcher = $("#catcher");
+      if (play && !play.hidden) return "Lies die Aufgabe. Tippe auf die richtige Antwort oder auf „Vorlesen“. Bei einem Fehler hilft dir Pip wieder.";
+      if (catcher && !catcher.hidden) return "Fange mit dem Korb die richtige Antwort. Mit den Knöpfen oder den Pfeiltasten bewegst du Pip.";
+      if ($("#content .route")) return "Das ist dein Bergpfad. Tippe auf den leuchtenden Schritt und löse die Aufgaben. Jede geschaffte Runde bringt Sterne und Münzen.";
+      return "Wähle eine Lernwelt für deinen Bergpfad. Oder tippe auf „Lernwelt“, um die 83 Lernfuchs-Spiele zu öffnen.";
+    }
+    if (view === "home") return homeGreeting() + " Hier sind deine 83 Lernfuchs-Spiele. Wähle ein Spiel oder tippe auf „Zufallsspiel starten“.";
     if (view === "play" && session) return foxTipForGame(session.game);
     return "";
   }
@@ -550,6 +663,9 @@
     if (readBtn) readBtn.hidden = !speechAllowed();
     const foxSpeak = $("#foxSpeakBtn");
     if (foxSpeak) foxSpeak.hidden = !speechAllowed();
+    if (window.PipWorld && typeof window.PipWorld.refreshSpeech === "function") {
+      try { window.PipWorld.refreshSpeech(); } catch (e) { /* ignore */ }
+    }
     updateFoxVisibility();
   }
 
@@ -780,12 +896,19 @@
 
   function hideAllViews() {
     [profileView, adminView, homeView, playView].forEach(v => { if (v) v.hidden = true; });
+    if (pipRoot) pipRoot.hidden = true;
+  }
+
+  function pausePip() {
+    if (window.PipWorld && typeof window.PipWorld.pause === "function") {
+      try { window.PipWorld.pause(); } catch (e) { /* ignore */ }
+    }
   }
 
   function showProfileView() {
+    pausePip();
     cancelSpeech();
     if (session) { cancelDemo(); clearSessionTimers(); }
-    cancelSpeech();
     session = null;
     activeChild = null;
     app.activeChildId = "";
@@ -799,6 +922,50 @@
     applyTheme(app.lastTheme, { save: false });
     renderProfiles();
     updateHeader();
+    window.scrollTo(0, 0);
+  }
+
+  /* ================= VEREINTE APP: PIP <-> LERNWELT ================= */
+
+  function openLernwelt() {
+    if (!activeChild) return;
+    pausePip();
+    cancelSpeech();
+    if (session) { cancelDemo(); clearSessionTimers(); }
+    session = null;
+    closeAllModals();
+    foxHide();
+    hideAllViews();
+    document.body.dataset.view = "home";
+    if (homeView) homeView.hidden = false;
+    document.title = HOME_TITLE;
+    renderHome();
+    updateHeader();
+    window.scrollTo(0, 0);
+    foxSay(homeGreeting() + " Hier sind deine 83 Lernfuchs-Spiele. Mit „🏔️ Zu Pips Bergpfad“ oder oben links geht es zurück zum Berg.", { ms: 8000 });
+  }
+
+  function showPipView(fresh) {
+    if (!activeChild) { showProfileView(); return; }
+    pausePip();
+    cancelSpeech();
+    if (session) { cancelDemo(); clearSessionTimers(); }
+    session = null;
+    closeAllModals();
+    foxHide();
+    [profileView, adminView, homeView, playView].forEach(v => { if (v) v.hidden = true; });
+    if (pipRoot) pipRoot.hidden = false;
+    document.body.dataset.view = "pip";
+    document.title = PIP_TITLE;
+    if (window.PipWorld) {
+      if (fresh) window.PipWorld.activate(activeChild.id);
+      else window.PipWorld.show();
+    }
+    updateHeader();
+    if (fresh) {
+      const age = calcAge(activeChild.birthdate);
+      foxSay("Hallo, " + activeChild.name + "! " + (age == null ? "" : "Deine Lernwelten sind für " + age + "-Jährige. ") + "Wähle eine Lernwelt oder tippe auf „Lernwelt“ für die 83 Lernfuchs-Spiele.", { ms: 8500 });
+    }
     window.scrollTo(0, 0);
   }
 
@@ -822,15 +989,23 @@
       const prof = ageProfile(age);
       const lastId = st.resume ? st.resume.gameId : Object.keys(st.played).sort((a, b) => (st.played[b].last || 0) - (st.played[a].last || 0))[0];
       const lastGame = lastId ? GAMES.find(g => g.id === lastId) : null;
+      const pip = pipDataFor(c.id);
+      const coins = pip ? pip.coins : 4;
+      const cleared = pip ? pip.cleared : 0;
       const ageText = age == null ? "Alter noch offen" : age + " Jahre · " + prof.name;
+      const lastLine = st.resume && lastGame
+        ? "▶️ " + esc(lastGame.title) + " · weitermachen"
+        : cleared > 0
+          ? "🏔️ Bergpfad · " + cleared + (cleared === 1 ? " Schritt" : " Schritte")
+          : lastGame
+            ? "🦊 " + esc(lastGame.title)
+            : "✨ Bereit für das erste Abenteuer";
       return '<button class="profile-card" type="button" data-child="' + esc(c.id) + '" aria-label="Profil von ' + esc(c.name) + ' öffnen">' +
         '<span class="pc-avatar" aria-hidden="true">' + c.avatar + "</span>" +
         '<span class="pc-name">' + esc(c.name) + "</span>" +
         '<span class="pc-age">' + esc(ageText) + "</span>" +
-        (lastGame
-          ? '<span class="pc-last">▶️ ' + esc(lastGame.title) + (st.resume ? " · weitermachen" : "") + "</span>"
-          : '<span class="pc-last">✨ Bereit für das erste Spiel</span>') +
-        '<span class="pc-stars">⭐ ' + st.stars + " · 🎁 " + st.stickers.length + "</span></button>";
+        '<span class="pc-last">' + lastLine + "</span>" +
+        '<span class="pc-stars">⭐ ' + st.stars + " · 🪙 " + coins + " · 🎁 " + st.stickers.length + "</span></button>";
     }).join("");
   }
 
@@ -846,8 +1021,10 @@
     foxHide();
     activeChild = child;
     app.activeChildId = id;
+    saveApp();
     state = loadChildState(id);
     if (app.admin.lockedThemes.includes(state.theme)) { state.theme = "fuchs"; saveState(); }
+    if (!state.daily || state.daily.date !== todayKey()) state.daily = { date: todayKey(), count: 0 };
     ui.filter = "all";
     ui.query = "";
     ui.ageFilter = "all";
@@ -856,23 +1033,20 @@
     if (searchInput) searchInput.value = "";
     hideAllViews();
     applyTheme(state.theme, { save: false });
-    const resume = state.resume;
-    if (resume && GAMES.some(g => g.id === resume.gameId)) {
-      const game = GAMES.find(g => g.id === resume.gameId);
-      startGame(game.id, { resume });
+    if (pipRoot && window.PipWorld) {
+      showPipView(true);
+    } else if (state.resume && GAMES.some(g => g.id === state.resume.gameId)) {
+      const game = GAMES.find(g => g.id === state.resume.gameId);
+      startGame(game.id, { resume: state.resume });
       showToast("Willkommen zurück, " + child.name + "! Du machst bei " + game.title + " weiter.");
-      foxSay("Willkommen zurück, " + child.name + "! " + foxTipForGame(game), { ms: 8500 });
     } else {
-      if (resume) { state.resume = null; saveState(); }
       document.body.dataset.view = "home";
       if (homeView) homeView.hidden = false;
       document.title = HOME_TITLE;
       renderHome();
-      const age = calcAge(child.birthdate);
-      foxSay("Hallo, " + child.name + "! " + (age == null ? "" : "Deine Spiele sind für " + age + "-Jährige ausgewählt. ") + "Tippe auf ein Spiel oder frage mich, wenn du Hilfe brauchst!", { ms: 8000 });
+      updateHeader();
+      window.scrollTo(0, 0);
     }
-    updateHeader();
-    window.scrollTo(0, 0);
   }
 
   function updateAgeBanner() {
@@ -1077,6 +1251,7 @@
   /* ================= ADMINBEREICH ================= */
 
   function openAdmin(newChild) {
+    pausePip();
     pendingNewChild = !!newChild;
     adminAuthed = false;
     adminTab = "kinder";
@@ -1202,19 +1377,26 @@
     const prof = ageProfile(age);
     const played = GAMES.filter(g => st.played[g.id] && st.played[g.id].runs > 0);
     const flags = CATEGORIES.reduce((n, c) => n + countFlagsFor(st, c.id), 0);
+    const pip = pipDataFor(child.id);
+    const pipCoins = pip ? pip.coins : 4;
+    const pipCleared = pip ? pip.cleared : 0;
+    const pipPlayed = pip ? pip.classicPlayed : 0;
     const stats = [
       [st.stars, "Sterne"],
       [st.stickers.length + "/" + GAMES.length, "Sticker"],
       [played.length + "/" + GAMES.length, "Gespielte Spiele"],
       [st.totals.correct + "/" + st.totals.answered, "Richtig beantwortet"],
       [st.mistakes.length, "Fehler zum Üben"],
-      [flags + "/" + (CATEGORIES.length * 3), "Gipfelfahnen"]
+      [flags + "/" + (CATEGORIES.length * 3), "Gipfelfahnen"],
+      [pipCoins, "Münzen"],
+      [pipCleared, "Bergpfad-Schritte"]
     ];
     return "<h3>Fortschritt ansehen</h3>" +
       '<div class="admin-child-pick" role="group" aria-label="Kind wählen">' + app.children.map(c =>
         '<button class="chip" type="button" data-progress-child="' + esc(c.id) + '" aria-pressed="' + (c.id === child.id ? "true" : "false") + '">' + c.avatar + " " + esc(c.name) + "</button>").join("") + "</div>" +
       '<p class="admin-progress-sub">' + child.avatar + " <b>" + esc(child.name) + "</b> · " + (age == null ? "Alter offen (Standard 5–6)" : age + " Jahre · " + prof.name + " (" + prof.range + ")") +
-      " · Tagesziel " + Math.min(st.daily.count, GOAL) + "/" + GOAL + " · Design: " + esc(themeNameOf(st.theme)) + "</p>" +
+      " · Tagesziel " + Math.min(st.daily.count, GOAL) + "/" + GOAL + " · Design: " + esc(themeNameOf(st.theme)) +
+      " · 🪙 " + pipCoins + " Münzen · 🏔️ " + pipCleared + (pipCleared === 1 ? " Bergpfad-Schritt" : " Bergpfad-Schritte") + " · " + pipPlayed + "/72 Klassiker</p>" +
       '<div class="admin-stats">' + stats.map(s => '<div class="admin-stat"><b>' + esc(s[0]) + "</b><small>" + esc(s[1]) + "</small></div>").join("") + "</div>" +
       "<h4>Bereiche</h4>" +
       '<div class="admin-cats">' + CATEGORIES.map(c => {
@@ -3278,6 +3460,7 @@
     if (i < 0) return;
     app.children.splice(i, 1);
     try { window.localStorage.removeItem(CHILD_PREFIX + id); } catch (e) { /* ignore */ }
+    try { window.localStorage.removeItem(PIP_PREFIX + id); } catch (e) { /* ignore */ }
     if (app.activeChildId === id) {
       app.activeChildId = "";
       activeChild = null;
@@ -3292,6 +3475,7 @@
     const fresh = defaultChildState();
     fresh.theme = themeAllowed(old.theme) ? old.theme : "fuchs";
     saveChildStateTo(id, fresh);
+    try { window.localStorage.removeItem(PIP_PREFIX + id); } catch (e) { /* ignore */ }
     if (activeChild && activeChild.id === id) state = fresh;
     showToast("Fortschritt zurückgesetzt");
   }
@@ -3517,9 +3701,12 @@
       const view = document.body.dataset.view;
       if (view === "admin") { adminExit(); return; }
       if (view === "profile") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+      if (!activeChild) { showProfileView(); return; }
       if (session) leaveGame();
-      else if (activeChild) { renderHome(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      if (document.body.dataset.view === "home") { showPipView(false); return; }
+      if (document.body.dataset.view === "pip") window.scrollTo({ top: 0, behavior: "smooth" });
     });
+    if ($("#toPipBtn")) $("#toPipBtn").addEventListener("click", () => { sfx.click(); showPipView(false); });
     if ($("#backBtn")) $("#backBtn").addEventListener("click", () => { sfx.click(); leaveGame(); });
     if ($("#soundBtn")) $("#soundBtn").addEventListener("click", toggleSound);
     if ($("#themeBtn")) $("#themeBtn").addEventListener("click", () => { sfx.click(); openThemeModal(); });
@@ -3619,6 +3806,8 @@
     playView = $("#playView");
     profileView = $("#profileView");
     adminView = $("#adminView");
+    pipRoot = $("#pipRoot");
+    claimLegacyPip();
     stage = $("#gameStage");
     treasureModal = $("#treasureModal");
     themeModal = $("#themeModal");

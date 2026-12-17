@@ -1,13 +1,16 @@
 /* Lernfuchs Service Worker – Offline-Cache mit Versionierung */
-const CACHE_VERSION = "lernfuchs-v3.0.1";
+const CACHE_VERSION = "lernfuchs-v4.0.0";
 const PRECACHE = [
   "./",
   "./index.html",
   "./styles.css",
   "./data.js",
   "./games.js",
+  "./pip-app.js",
   "./app.js",
+  "./koa-3d.png",
   "./manifest.webmanifest",
+  "./sw.js",
   "./icons/icon-32.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
