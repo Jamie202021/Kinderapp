@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-uQlnHAqXSIG/jK0KoAMwJExNsbFYd3GLUrE8dvEkXWY='; style-src 'sha256-cGwxMw7/IchJxxfhWKoZ9PIl4m/Do9FtmTiGeieY4g0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-h3xDonpVBcZV/szbvEsK03u4kFK+3edtMU+wTZZ0Soc='; style-src 'sha256-ROL7WlWv6WDownOt1P5ICecbnLgcTsLXZdn+D0YXE/w='">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pip – Spielen und lernen</title>
 <style>
@@ -451,56 +451,18 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
  nav .toy { --size:28px; margin:0 }
  .pathRow .stone { scroll-margin-top:230px }
 }
-/* Die Karte wächst mit dem Dokument. Nur die Navigation bleibt erreichbar. */
-body { background:#f5fbfc; color:#163550; --ink:#163550; font-family:"Trebuchet MS","Segoe UI",sans-serif }
-body:has(#home:not([hidden]) .route) { background:#c8f0f4 }
-header { height:70px; width:100%; padding:8px max(4%,calc((100% - 1060px)/2)); background:#fff; border-bottom:1px solid #dae8ec; gap:8px; position:relative }
-.logo { color:#113d58; font-size:26px }
-header .goal,header .stars { display:none }
-.wallet { margin-left:auto; display:flex; align-items:center; gap:7px; background:#fff4d3; color:#764200; border:2px solid #ffe39a; padding:6px 12px; border-radius:28px; box-shadow:none; font-size:18px }
+.wallet { margin:0; display:flex; align-items:center; gap:7px; background:#fff4d3; color:#764200; border:2px solid #ffe39a; padding:6px 12px; border-radius:28px; box-shadow:none; font-size:18px }
 .gold { width:24px; height:24px; display:inline-grid; place-items:center; background:#ffbd19; color:#fff5b0; border-radius:50%; border:3px solid #ffda50; box-shadow:0 2px #d98b00,inset 0 2px #ed9913; line-height:1; font-size:15px }
-nav button { display:flex; flex-direction:column; align-items:center; gap:3px; color:#486779; padding:6px 9px; border-radius:14px; background:transparent; font-weight:800; line-height:1.4 }
-nav button svg { width:25px; height:25px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round }
-nav [aria-current] { background:#daf5ef; color:#00766e; box-shadow:none }
-nav { box-shadow:0 -1px 0 #cee5ea; padding:7px 0 calc(7px + env(safe-area-inset-bottom)) }
-@media(min-width:900px){
- nav { box-shadow:none; padding:0; margin:0 auto; gap:6px }
- nav button { flex-direction:row; gap:7px }
- .wallet { margin:0 }
+
+@media(max-width:980px) and (min-width:900px) { .goal progress { display:none } nav button { padding:6px; font-size:14px } }
+@media(max-width:480px) {
+ header { gap:5px }
+ .goal { padding-right:0; gap:3px }
+ .goal progress { display:none }
+ .wallet,.stars { font-size:15px; padding:4px 7px; gap:4px }
+ .gold { width:20px; height:20px; font-size:12px }
 }
-@media(max-width:359px){nav button { font-size:11px; padding:5px 4px }}
-.route { max-width:580px }
-.pathHead { position:relative; top:auto; background:none; padding:0; margin:0 auto }
-.chapter { color:#133e5b; border-radius:0; background:none; box-shadow:none; display:grid; grid-template-columns:1fr auto; align-items:center; padding:20px 0 0; gap:8px }
-.chapter button { color:inherit; padding:6px 12px; background:#ffffffbd; border-radius:16px; min-height:40px; font-size:14px }
-.chapter button:hover { background:white }
-.chapter .worldMenu,.chapter .listButton { border:none; font-size:14px }
-.chapter .worldMenu { justify-self:start }
-.chapter .overview { background:transparent; padding:8px 0 0; grid-column:1/-1; grid-row:2; text-align:center }
-.chapter .overview:hover { background:transparent }
-.chapter small { color:#276477; font-size:12px; font-weight:900; letter-spacing:1.4px }
-.chapter strong { font-size:clamp(26px,5vw,37px); letter-spacing:-1px; margin-top:1px }
-.lessonProgress { margin:10px auto 0; width:min(94%,370px); font-size:13px; color:#22556c; gap:10px }
-.lessonProgress progress,.lessonProgress progress::-webkit-progress-bar { background:#fff; box-shadow:none; height:10px }
-.lessonProgress progress::-webkit-progress-value { background:#069a80 }
-.pathFlow { padding-top:84px }
-.pathRow { height:clamp(105px,14svh,132px) }
-.pathRow svg.track { stroke:#fff; stroke-width:8; stroke-dasharray:6 17 }
-.pathRow:has(.passed) svg.track { stroke:#139e89 }
-.pathRow:after { display:none }
-.pathRow .stone { scroll-margin-top:30px; background:#ff8d32; box-shadow:0 7px #ce5816,0 12px 0 5px #7acfd860,inset 0 4px #ffb55d; width:84px; height:70px; top:-35px }
-.pathRow .ready { outline:4px solid #fff; outline-offset:8px }
-.pathRow .ready span { color:#10415a; font-size:15px; background:white; border:0; border-radius:13px; padding:9px 13px; box-shadow:0 3px #8acdd8; left:calc(100% + 20px) }
-.pathRow .ready.leftLabel span { left:auto; right:calc(100% + 20px) }
-.pathRow .passed { background:#10b49a; box-shadow:0 6px #058675,inset 0 4px #67dbc6 }
-.pathRow .locked { background:#80c2ce; width:72px; height:60px; top:-30px; box-shadow:0 6px #589aa9,inset 0 4px #aae0ea }
-.pathRow .locked span,.pathRow .passed span { color:#326779; font-size:14px }
-.pathRow .pip { width:clamp(72px,22%,105px); top:-52px }
-.pathRow svg.islet { width:clamp(100px,32%,170px); height:auto; stroke:none; fill:none; position:absolute; top:-65px; left:3%; z-index:-1 }
-.pathRow svg.islet.east { left:auto; right:3% }
-.pathRow svg.ripple { width:52px; height:22px; top:10px; left:9%; stroke:#7dd1dc; stroke-width:4; stroke-dasharray:none }
-.pathRow svg.ripple.east { left:auto; right:9% }
-.pathRow .stone:hover:enabled { filter:brightness(1.04) }
+@media(max-width:355px) { .goal .toy { display:none } .logo .pip { width:36px } }
 .arcade,.mini { max-width:800px; margin:24px auto; color:#163550 }
 .arcade h2,.mini h2 { font-size:32px; margin:18px 0 10px }
 .arcade p,.mini p { color:#3a6075; margin:0 0 18px }
@@ -544,11 +506,10 @@ nav { box-shadow:0 -1px 0 #cee5ea; padding:7px 0 calc(7px + env(safe-area-inset-
 <header>
   <div class="logo">Pip</div>
   <nav aria-label="Hauptmenü">
-    <button data-page="start"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h9a4 4 0 0 0 0-8h-2a4 4 0 1 1 0-8h8M16 1l4 3-4 3M4 18v4"/></svg>Lernpfad</button>
-    <button data-page="arcade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 6h10q4 0 5 12q-2 5-7-1H9q-5 6-7 1Q3 6 7 6ZM6 12h4M8 10v4M16 12h.1M18 10h.1"/></svg>Spiele</button>
-    <button data-page="all"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Üben</button>
-    <button data-page="likes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 4 13C-3 5 7 0 12 7c5-7 15-2 8 6Z"/></svg>Lieblinge</button>
-    <button data-page="awards"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5q0 7-6 7T6 8ZM6 5H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-5 1h10"/></svg>Erfolge</button>
+    <button data-page="worlds"><i class="toy" data-art="1" aria-hidden="true"></i>Lernwelten</button>
+    <button data-page="arcade"><i class="toy" data-art="2" aria-hidden="true"></i>Spiele</button>
+    <button data-page="likes"><i class="toy" data-art="3" aria-hidden="true"></i>Lieblinge</button>
+    <button data-page="awards"><i class="toy" data-art="4" aria-hidden="true"></i>Erfolge</button>
   </nav>
   <div class="goal" aria-label="Tagesziel"><i class="toy" data-art="7" aria-hidden="true"></i> <progress max="10" value="0" aria-label="Heute gelöst"></progress><small></small></div>
   <div class="stars"><i class="toy" data-art="5" aria-hidden="true"></i><strong id="stars">0</strong></div>
@@ -1015,7 +976,7 @@ function showPage(target,restore=false) {
   $('#play').hidden=true;
   
   for(const tab of document.querySelectorAll('nav button')) {
-    if(tab.dataset.page===(page==='worlds'?'start':page)) tab.setAttribute('aria-current','page');
+    if(tab.dataset.page===(page==='start'?'worlds':page==='all'?'arcade':page)) tab.setAttribute('aria-current','page');
     else tab.removeAttribute('aria-current');
   }
   content.replaceChildren();
@@ -1028,7 +989,9 @@ function showPage(target,restore=false) {
   if(page==='start') {
     const target=content.querySelector('.ready, .summit.reached');
     if(target && target.getBoundingClientRect().top>Math.max(360,innerHeight*.55)) {
-      window.scrollBy(0,target.getBoundingClientRect().top-innerHeight*.4);
+      const bar=content.querySelector('.pathHead');
+      const top=getComputedStyle(bar).position==='sticky'?bar.offsetHeight+(parseFloat(getComputedStyle(bar).top)||0):0;
+      window.scrollBy(0,target.getBoundingClientRect().top-Math.max(top+36,innerHeight*.4));
     }
   }
 }
@@ -1139,21 +1102,11 @@ function lessonSymbol(symbol,passed) {
   ctx.fill(new Path2D(shapes[passed?'check':symbol]));
   return canvas;
 }
-function scenery(row,i,bend){
-  const east=bend<=0?' east':'';
-  const island=i%6===2||i%6===5;
-  const boat=i%12===5;
-  const art=boat?
-    '<path fill="#ffffff" d="M77 18 31 77h46z"/><path fill="#ff7755" d="M83 32v45h32z"/><path stroke="#275375" stroke-width="5" d="M80 20v64"/><path fill="#24516a" d="M21 82h108l-18 19H42z"/><path fill="#f7ae3e" d="M21 82h108l-5 7H29z"/>':
-    '<ellipse cx="78" cy="95" rx="65" ry="17" fill="#ffce74"/><ellipse cx="78" cy="90" rx="62" ry="16" fill="#ffe5a3"/><path fill="#b77742" d="M80 91Q95 65 68 36L61 40Q82 68 66 91Z"/><path fill="#118b79" d="M65 40Q36 7 15 40L39 36 44 32 43 37ZM65 40Q90 5 122 38L98 33 95 28 93 35ZM63 40Q80 21 68 8Q48 12 63 40"/><path fill="#26b68e" d="M66 38Q33 25 28 69L45 53 45 47 49 51ZM65 39Q103 25 108 68L89 52 88 46 85 50Z"/><circle fill="#965834" cx="65" cy="43" r="6"/><circle fill="#c87b40" cx="73" cy="42" r="5"/><path fill="#2caa78" d="M92 87Q82 65 99 79Q109 57 111 79Q132 69 117 87Z"/>';
-  if(island) row.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="islet'+east+'" viewBox="0 0 156 125"><ellipse cx="78" cy="99" rx="77" ry="22" fill="#fff" opacity=".66"/><ellipse cx="78" cy="99" rx="72" ry="19" fill="#74d5dd"/>'+art+'</svg>');
-  else if(i%3===1) row.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="ripple'+east+'" viewBox="0 0 60 24"><path d="M3 5q7 8 14 0q7 8 14 0q7 8 14 0M21 16q7 8 14 0q7 8 14 0"/></svg>');
-}
 function drawClimb(container,station,completed) {
   const size=trails[station.leg].size;
   const map=document.createElement('div');
   map.className='climb';
-  const turns=[0,-18,-23,0,18,23];
+  const turns=[0,-19,-22,0,19,22,0,-19,-20,-18];
   const bends=Array.from({length:size},(_,i)=>turns[i%turns.length]);
 
   const active=Math.min(size-1,completed);
@@ -1176,13 +1129,12 @@ function drawClimb(container,station,completed) {
     const row=document.createElement('div');
     row.className='pathRow';
     const x=50+bends[i], nextX=50+(bends[i+1]??0);
-    row.innerHTML='<svg class="track" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M'+x+' 0 C'+x+' 45 '+nextX+' 55 '+nextX+' 100"/></svg>';
+    row.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M'+x+' 0 C'+x+' 45 '+nextX+' 55 '+nextX+' 100"/></svg>';
     row.append(node);
     if(i===active) {
       addPip(row,station.passed?'book':'wave');
       row.querySelector('.pip').style[bends[i]>0?'left':'right']='3%';
     }
-    if(i!==active) scenery(row,i,bends[i]);
     map.append(row);
   }
   const summit=document.createElement('div');
@@ -1274,12 +1226,12 @@ function dashboard() {
   route.innerHTML=`
     <article class="journey">
       <div class="pathHead"><div class="chapter">
-        <button class="worldMenu">‹ Welten</button>
+        <button class="worldMenu">Welten</button>
         <button class="overview">
           <small>${worlds[chapter][1]} · ${trail.name}</small>
           <strong>${games[current.id][1]}</strong>
         </button>
-        <button class="listButton" aria-label="Alle Lektionen">Lektionen ☰</button>
+        <button class="listButton" aria-label="Alle Lektionen">☰</button>
       </div>
       <div class="lessonProgress">
         <span>Lektion ${stops.indexOf(current)+1} von ${stops.length}</span>
@@ -1796,7 +1748,6 @@ function awards() {
 for(const tab of document.querySelectorAll('nav button')) tab.onclick=()=>{
   search='';
   expanded=-1;
-  if(tab.dataset.page==='start') selectedKey=null;
   showPage(tab.dataset.page);
 };
 let game,round,position,points,spoken,firstTry;
@@ -2307,7 +2258,7 @@ $('#read').onclick=()=>speakText(spoken);
 addPip($('#basket'),'wave');
 addPip($('.logo'),'logo');
 save();
-showPage('start');
+showPage('worlds');
 </script>
 </body>
 </html>
