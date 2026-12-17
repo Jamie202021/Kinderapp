@@ -1,0 +1,2313 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-uQlnHAqXSIG/jK0KoAMwJExNsbFYd3GLUrE8dvEkXWY='; style-src 'sha256-cGwxMw7/IchJxxfhWKoZ9PIl4m/Do9FtmTiGeieY4g0='">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pip – Spielen und lernen</title>
+<style>
+* { box-sizing:border-box }
+:root { --ink:#272344; --purple:#6243bd }
+body { margin:0; background:#fffaf0; color:var(--ink); font:600 16px/1.45 "Trebuchet MS",system-ui,sans-serif }
+main,header { width:min(1040px,92%); margin:auto }
+header,.row,.logo,.stars,.top { display:flex; align-items:center; gap:10px }
+header,.top { justify-content:space-between; padding:18px 0 }
+.logo,h1,h2,h3 { font-weight:900; letter-spacing:-.04em; line-height:1.12; margin:0 }
+.logo { font-size:clamp(22px,5vw,31px); gap:6px }
+.logo span { font-size:1.3em; transform:rotate(-12deg) }
+.stars { background:#fff; border:2px solid #f1dfb0; padding:8px 14px; border-radius:30px; font-size:18px }
+.stars span { color:#ffb600; font-size:24px; line-height:1 }
+button,select { font:inherit; color:inherit; cursor:pointer; border:0; border-radius:16px; background:white; min-height:48px; padding:10px 15px; touch-action:manipulation }
+button { font-weight:800; box-shadow:0 4px 0 #29204b22; transition:transform .15s }
+button:enabled:hover { transform:translateY(-2px) }
+button:enabled:active { transform:translateY(2px) }
+button:focus-visible,select:focus-visible { outline:3px solid #35218b; outline-offset:3px }
+button:disabled { cursor:default }
+html { scroll-padding-bottom:96px }
+
+.primary { color:white; background:var(--purple); box-shadow:0 4px 0 #42268f }
+h2 { font-size:clamp(23px,4vw,32px); margin:28px 0 18px }
+
+.group { background:var(--tint); padding:16px; border-radius:24px; border:2px solid var(--edge); box-shadow:0 5px 0 var(--edge) }
+h3 { display:flex; align-items:center; gap:12px; color:var(--accent); font-size:25px; margin:0 0 14px }
+.symbol { display:inline-block; font-size:36px; transform:rotate(-8deg) }
+.game { display:flex; align-items:center; text-align:left; width:100%; margin-top:10px; gap:12px; padding:13px; font-size:17px }
+.game span { font-size:24px; width:32px; text-align:center }
+.game:after { content:'›'; margin-left:auto; font-size:24px; color:var(--accent) }
+.game b { margin-left:auto; color:#087353 }
+.game:has(b):after { margin-left:0 }
+#play { max-width:690px; margin:auto; padding-bottom:48px }
+.top { padding-top:4px; flex-wrap:wrap }
+#panel { padding:20px 14px 26px; text-align:center }
+#panel h1 { font-size:26px; margin:12px 0 }
+#panel p { margin:14px 0 }
+#dots { display:flex; justify-content:center; gap:7px; margin:14px 0 }
+#dots i { height:9px; width:38px; border-radius:9px; background:#fff }
+#dots .filled { background:var(--accent) }
+#prompt { font-size:clamp(32px,7vw,52px); margin:22px 0; font-weight:900; overflow-wrap:anywhere }
+#prompt.picture { font-size:76px; line-height:1.2 }
+#prompt.count { font-size:clamp(26px,7vw,40px); max-width:7.4em; margin:auto; display:grid; grid-template-columns:repeat(5,1fr); justify-content:center }
+#choices { display:grid; gap:12px; margin:20px auto }
+#choices button { font-size:22px; min-height:58px; border:3px solid transparent; overflow-wrap:anywhere }
+#choices .right { background:#efffdd; border-color:#23814c; color:#09512f }
+#choices .wrong { background:#fff1ee; border-color:#c74e41; color:#91261d }
+#feedback { min-height:26px }
+#table { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center }
+#table[hidden] { display:none }
+#actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap }
+@media(min-width:640px) {
+ #panel { padding:30px }
+ #choices { grid-template-columns:repeat(3,1fr) }
+ #choices button { font-size:20px; padding:12px 4px }
+}
+@media(min-width:840px) {
+ .grid { grid-template-columns:repeat(3,1fr) }
+}
+body { background:#f6f6fc; padding-bottom:86px }
+main,header { width:min(1260px,92%) }
+header { padding:16px 0 }
+nav { position:fixed; bottom:0; left:0; right:0; display:flex; justify-content:space-evenly; z-index:5; background:white; padding:8px 2px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid #e7e5f5 }
+nav button { font-size:12px; padding:6px; color:#655e7c; box-shadow:none }
+nav span { display:block; font-size:20px }
+nav [aria-current] { background:#eee7ff; color:#5531ae }
+h2 { margin-top:30px }
+h3 { font-size:22px }
+.tiles,.catalog,.stats { display:grid; gap:14px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.tiles { padding:4px 0 18px }
+.world { position:relative; display:flex; flex-direction:column; justify-content:space-between; text-align:left; gap:8px; padding:16px 12px; background:var(--tint); border-radius:24px; box-shadow:0 5px 0 var(--edge); border:2px solid var(--edge); color:var(--accent); font-size:clamp(16px,3vw,24px); line-height:1.15; overflow-wrap:anywhere }
+.world:after { content:'↗'; position:absolute; top:12px; right:12px; background:#ffffffa8; border-radius:50%; padding:5px 8px; font-size:16px }
+.world .symbol { font-size:44px }
+small { font-size:14px; font-weight:700; color:#504b67 }
+progress { width:100%; height:9px; border:0; background:#ffffffbc; border-radius:20px; overflow:hidden; accent-color:var(--accent,#6841ce) }
+progress::-webkit-progress-bar { background:#ffffffbc }
+progress::-webkit-progress-value { background:var(--accent,#6841ce) }
+.stats>div,.box,.entry { background:white; border:1px solid #e5e3f1; border-radius:20px; padding:16px }
+.stats strong { display:block; font-size:25px; color:var(--purple) }
+.stats { margin-top:16px }
+.box { margin:16px 0 }
+.box progress { background:#efeafb }
+.box progress::-webkit-progress-bar { background:#efeafb }
+.catalog { grid-template-columns:minmax(0,1fr); margin:18px 0 }
+.entry { display:flex; align-items:center; padding:6px; gap:4px }
+.entry button { box-shadow:none; margin:0 }
+.entry .game { padding:10px 6px; gap:7px; min-width:0; overflow-wrap:anywhere }
+.heart { color:#c62e67; font-size:23px; padding:4px 10px; background:#fff0f6 }
+input,select { font:inherit; border:2px solid #ded8f5; color:inherit; background:white; padding:12px; border-radius:14px; min-width:0; max-width:100% }
+input { width:100% }
+.filters { display:flex; gap:10px; margin:16px 0; flex-wrap:wrap }
+.filters input { flex:1 1 230px }
+#play { max-width:900px }
+#panel { padding:24px 12px; margin-bottom:20px }
+#prompt { font-size:clamp(36px,7vw,64px); line-height:1.25 }
+#prompt.long { font-size:clamp(23px,4vw,34px) }
+#choices button { font-size:clamp(20px,3vw,28px); min-height:70px }
+#question { font-size:clamp(18px,3vw,24px) }
+#dots { gap:4px }
+#feedback { font-size:18px }
+#options { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:10px; font-size:14px }
+#options label { display:flex; align-items:center; gap:6px }
+#options select { padding:6px 10px; min-height:44px }
+#options [hidden] { display:none }
+[hidden] { display:none!important }
+.earned { background:#fff2c5!important }
+.locked { color:#766d88 }
+#home { padding-bottom:30px }
+#home .top { padding:6px 0; gap:12px }
+#home .top h2 { margin:18px 0 }
+@media(min-width:580px) {
+ .tiles { grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px }
+ .catalog { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .stats { grid-template-columns:repeat(4,minmax(0,1fr)) }
+ .world { padding:22px }
+}
+@media(min-width:900px) {
+ nav { position:static; border:none; border-radius:22px; padding:6px; gap:5px }
+ nav span { display:inline; margin-right:6px }
+ nav button { font-size:16px; padding:8px 14px }
+ .tiles { grid-template-columns:repeat(4,minmax(0,1fr)) }
+ .world { padding:24px; gap:14px }
+ .world .symbol { font-size:58px }
+ .catalog { grid-template-columns:repeat(3,minmax(0,1fr)) }
+ #panel { padding:36px }
+ #choices { gap:18px }
+ #choices button { min-height:94px }
+ .stats>div { padding:20px }
+}
+ 
+:root { --ink:#183c45; --purple:#087c70 }
+body { background:#f6faf7; font-family:"Trebuchet MS","Segoe UI",sans-serif }
+main,header { width:min(1120px,93%) }
+.primary { box-shadow:0 4px 0 #06574f }
+.logo { color:#2856a4; letter-spacing:-1px }
+
+nav [aria-current] { background:#e8f1ff; color:#244880 }
+nav button { color:#526967 }
+header { padding:10px 0 }
+.stars { padding:6px 14px }
+.route { max-width:540px; margin:auto }
+body { background:#fffefa }
+.journey { min-width:0 }
+.chapter { display:flex; align-items:stretch; border-radius:18px; background:#e97e08; box-shadow:0 4px #b55707; overflow:hidden }
+.chapter button { background:transparent; box-shadow:none; color:white; border-radius:0; transform:none!important; padding:12px; font-size:15px }
+.chapter .overview { flex:1; text-align:left; line-height:1.3 }
+.chapter small { display:block; font-size:12px; color:#fff9eb; text-transform:uppercase; letter-spacing:.6px }
+.chapter strong { display:block; font-size:20px }
+.chapter .worldMenu { border-right:2px solid #cc6907 }
+.chapter .listButton { border-left:2px solid #cc6907; font-size:23px; min-width:52px }
+.chapter button:focus-visible { outline-offset:-4px }
+.chapter button:hover { background:#ce6606 }
+.lessonProgress { display:flex; align-items:center; gap:14px; font-size:14px; color:#38546a; margin:16px 4px 12px; white-space:nowrap }
+.lessonProgress progress { background:#e2eae7; --accent:#12997f; height:11px }
+.lessonProgress progress::-webkit-progress-bar { background:#e2eae7 }
+.pathHead { position:sticky; top:0; z-index:3; padding:8px 0 1px; background:#fffefa }
+.pathFlow { max-width:660px; margin:auto; padding:64px 0 12px }
+.climb { position:relative; isolation:isolate }
+.pathRow { position:relative; height:clamp(98px,13svh,126px) }
+.pathRow svg { position:absolute; width:100%; height:100%; fill:none; stroke:#dbe8e5; stroke-width:10; stroke-linecap:round; stroke-dasharray:1 18; z-index:-2 }
+.pathRow:has(.passed) svg { stroke:#62cab3 }
+.pathRow .pip { position:absolute; top:-48px; width:clamp(78px,25%,120px); z-index:-1 }
+.pathRow:nth-child(5n+3):not(:has(.pip)):after,.pathRow:nth-child(5n+1):not(:has(.pip)):after { content:''; position:absolute; left:12%; top:22%; width:32px; height:22px; background:radial-gradient(ellipse at 50% 100%,#b8e4cb 18%,transparent 20%),radial-gradient(ellipse at 22% 95%,#d4edda 14%,transparent 16%),radial-gradient(ellipse at 78% 95%,#d4edda 14%,transparent 16%); z-index:-1 }
+.pathRow:nth-child(5n+3):after { left:auto!important; right:12% }
+.stone { display:grid; place-items:center; width:68px; height:58px; min-height:0; position:absolute; transform:translateX(-50%); padding:0; border-radius:50%; background:#f99a13; box-shadow:0 6px #c66808; transition:scale .15s }
+.stone:enabled:hover { transform:translateX(-50%) translateY(-2px) }
+.stone:enabled:active { transform:translateX(-50%) translateY(3px) }
+.stone b { display:grid; place-items:center }
+.stone canvas { width:31px; height:31px; filter:drop-shadow(0 3px 0 #8f4e1e40) }
+.stone span { position:absolute; top:50%; left:calc(100% + 9px); transform:translateY(-50%); background:white; border-radius:14px; color:#52677a; font-size:13px; padding:3px 8px; box-shadow:0 2px #cbdde6; white-space:nowrap }
+.stone.ready { outline:3px solid #ffbd46; outline-offset:6px; animation:arrive .42s ease-out }
+.stone.ready span { left:calc(100% + 14px); color:#984604; font-size:15px }
+.stone.leftLabel span { left:auto; right:calc(100% + 13px) }
+.stone.passed { background:#14a58d; box-shadow:0 6px #087e6b }
+.stone.passed span { color:#087e6b }
+.stone.locked { background:#c7d6df; box-shadow:0 5px #9bafbd; width:56px; height:49px; margin-bottom:4px; opacity:1 }
+.padlock { position:relative; background:white; border-radius:4px; height:16px; width:21px; margin-top:8px }
+.padlock:before { position:absolute; content:''; border:3px solid white; border-bottom:0; height:10px; width:10px; top:-10px; border-radius:12px 12px 0 0 }
+.padlock:after { content:''; width:4px; height:7px; border-radius:4px; background:#9bafbd }
+.summit { position:relative; margin:-22px auto 0; width:74px; height:68px; display:grid; justify-items:center; color:#244960; font-weight:900 }
+.summit i { width:4px; height:41px; background:#40506c; position:relative; border-radius:4px }
+.summit i:after { content:''; position:absolute; top:1px; left:4px; background:#ff704f; width:34px; height:22px; clip-path:polygon(0 0,100% 0,74% 50%,100% 100%,0 100%) }
+.summit.reached i:after { background:#09886e }
+.summit span { padding:3px 12px; font-size:14px; border-radius:18px; background:#fffffff2 }
+.launch { margin:12px auto }
+.launch:empty { display:none }
+@media(max-height:520px) { .pathHead,header { position:static } }
+.launch button { width:100%; background:#097761; font-size:17px }
+.lessons { padding:0 18px 16px; color:var(--ink); border:0; border-radius:22px; width:min(92vw,460px); max-height:80dvh; background:#fffefa }
+.lessons::backdrop { background:#0e283a70 }
+.lessons .row { position:sticky; top:0; background:#fffefa; justify-content:space-between; padding:10px 0; z-index:1 }
+.lessons h2 { margin:0; font-size:22px }
+.lessons h3 { margin:18px 0 6px; font-size:18px }
+.lessons>button { display:flex; text-align:left; align-items:center; justify-content:space-between; gap:8px; width:100%; box-shadow:none; border-radius:10px; padding:10px }
+.lessons button[aria-current] { background:#ffedcc }
+.lessons button:disabled,.lessons button:disabled small { color:#687580; background:#eef2f5 }
+.lessons small { font-size:12px; white-space:nowrap }
+.pip { display:block; width:120px; height:auto; pointer-events:none }
+.logo .pip { width:46px }
+.companion .pip { width:140px; margin:0 auto 12px }
+.toy[data-art="0"] { background:none; filter:none }
+.toy[data-art="0"] .pip { width:100% }
+@keyframes arrive { from {outline-offset:14px} to {outline-offset:6px} }
+@media(prefers-reduced-motion:reduce) { .stone.ready { animation:none } }
+@media(max-width:480px) {
+  .chapter button { padding:10px 8px; font-size:14px }
+  .chapter strong { font-size:17px }
+  .chapter small { font-size:11px }
+  .stone { width:58px; height:50px }
+  .stone span { font-size:12px; padding:3px 6px }
+  .stone.ready span { font-size:13px }
+  .lessonProgress { gap:10px; font-size:13px }
+}
+
+.rail { display:none }
+.mobileQuick { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
+.mobileQuick button { flex:1; padding:8px }
+.goal { display:flex; align-items:center; gap:8px; margin-left:auto; color:#076e63; font-size:14px; padding-right:10px }
+.goal progress { width:60px; background:#d8eae2; --accent:#22b486 }
+.goal progress::-webkit-progress-bar,.rail progress::-webkit-progress-bar { background:#e2eee9 }
+.goal small { color:#146958 }
+.stars { padding:6px 10px; gap:5px }
+@media(max-width:420px) { .goal progress { display:none } .logo { gap:1px } }
+@media(min-width:900px) {
+ body { padding-bottom:32px }
+ header { position:sticky; top:0; background:#fffefa; z-index:5; height:84px }
+ nav { background:transparent; margin:auto }
+ nav button { display:flex; align-items:center; gap:6px; padding:8px; font-size:15px }
+ .goal { margin-left:0 }
+ .pathHead { top:84px }
+ .pathRow .stone { scroll-margin-top:240px }
+}
+#panel { background:white; border-color:#dcece6; box-shadow:0 6px 0 #dcece6 }
+#choices button { border-color:#dcece6; background:#f6faf7 }
+#dots i { background:#e4f0ec }
+#dots .filled { background:#19b38c }
+#actions button { border:1px solid #d7e8e4 }
+#actions .primary { border:0; min-width:160px }
+.toy[data-art="0"] { --x:0%; --y:0% }
+.toy[data-art="1"] { --x:33.333333333333336%; --y:0% }
+.toy[data-art="2"] { --x:66.66666666666667%; --y:0% }
+.toy[data-art="3"] { --x:100%; --y:0% }
+.toy[data-art="4"] { --x:0%; --y:33.333333333333336% }
+.toy[data-art="5"] { --x:33.333333333333336%; --y:33.333333333333336% }
+.toy[data-art="6"] { --x:66.66666666666667%; --y:33.333333333333336% }
+.toy[data-art="7"] { --x:100%; --y:33.333333333333336% }
+.toy[data-art="8"] { --x:0%; --y:66.66666666666667% }
+.toy[data-art="9"] { --x:33.333333333333336%; --y:66.66666666666667% }
+.toy[data-art="10"] { --x:66.66666666666667%; --y:66.66666666666667% }
+.toy[data-art="11"] { --x:100%; --y:66.66666666666667% }
+.toy[data-art="12"] { --x:0%; --y:100% }
+.toy[data-art="13"] { --x:33.333333333333336%; --y:100% }
+.toy[data-art="14"] { --x:66.66666666666667%; --y:100% }
+.toy[data-art="15"] { --x:100%; --y:100% }
+
+/* Gemeinsamer Bildbogen für die plastischen Symbole. */
+.toy {
+  display:inline-block;
+  width:var(--size,34px);
+  aspect-ratio:1;
+  flex:none;
+  vertical-align:middle;
+  background-image:url("koa-3d.png");
+  background-repeat:no-repeat;
+  background-size:400% 400%;
+  background-position:var(--x) var(--y);
+  filter:drop-shadow(0 3px 2px #21356622);
+}
+
+.toy[data-art="9"] { background-size:405% 400%; background-position:33.6% 66.6667% }
+.toy[data-art="10"] { background-size:400% 405%; background-position:66.6667% 66% }
+.toy[data-art="1"] { background-size:420% 400%; background-position:34.5% 0 }
+.logo { color:#26394b; font-weight:900 }
+.logo .pip { order:-1 }
+.goal,.stars { --size:26px }
+nav .toy { display:block; margin:auto; --size:31px }
+nav button { line-height:1.65 }
+nav [aria-current] { box-shadow:inset 0 2px 3px #ffffffdc,0 3px 0 #b4cef5 }
+
+
+.world .toy,.tiles .box .toy { --size:62px; margin-bottom:6px }
+.locked .toy { filter:grayscale(1); opacity:.5 }
+#prompt .toy { --size:120px }
+#feedback .toy { --size:28px; margin-right:6px }
+.training .toy,.game .toy { --size:38px }
+.mobileQuick .toy { --size:28px; margin-right:4px }
+.entry,.tiles .box,#choices button,.rail .box,#panel { box-shadow:0 3px #e1e6e8 }
+.world { background:linear-gradient(155deg,#ffffff75,transparent 65%),var(--tint); box-shadow:inset 0 3px 3px #fff9,0 6px var(--edge),0 12px 16px #263e7612 }
+progress { box-shadow:inset 0 2px 3px #1c2d491a }
+progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transparent 45%,#0001); border-radius:12px }
+@media(min-width:900px) {
+  nav .toy { display:inline-block; margin:0 9px 0 0; --size:34px }
+}
+@media(min-width:1020px) {
+  nav .toy { --size:39px; margin:0 }
+  .logo { --size:64px }
+}
+@media(max-width:380px) {
+  .logo { --size:44px }
+  nav .toy { --size:27px }
+}
+.subject { margin:24px 0 }
+.subject h3 { font-size:19px; color:#365170; margin:0 0 12px }
+.gameGroup { scroll-margin-top:12px; border:1px solid var(--edge); border-radius:18px; margin-bottom:10px; background:white; overflow:hidden }
+.gameGroup summary { cursor:pointer; display:flex; align-items:center; gap:12px; padding:12px; background:var(--tint); font-size:17px; font-weight:800; color:var(--accent) }
+.gameGroup summary::-webkit-details-marker { display:none }
+.gameGroup summary:after { content:'+'; font-size:21px }
+.gameGroup[open] summary:after { content:'−' }
+.gameGroup summary small { margin-left:auto; white-space:nowrap; font-weight:600 }
+.gameGroup summary:focus-visible { outline:3px solid #2856a4; outline-offset:-3px }
+.gameGroup .catalog { padding:12px; margin:0 }
+.heart { min-width:44px }
+@media(max-width:380px) {
+  .gameGroup summary { font-size:15px; gap:7px; padding:10px }
+}
+.departments { display:grid; gap:24px; padding-bottom:18px }
+.departments .subject { margin:0 }
+.departments .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); padding:0 }
+.departments .world { gap:6px; padding:12px; font-size:18px }
+.departments .toy { --size:48px }
+@media(min-width:760px) {
+  .departments { grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px }
+  .departments .world { padding:16px }
+}
+@media(max-width:400px) {
+  .departments .world { font-size:16px }
+  .departments .world small { font-size:13px }
+}
+.badges .box { margin:0; display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:14px; min-width:0 }
+.badges h3 { margin:0; font-size:clamp(16px,2.6vw,21px); overflow-wrap:anywhere; max-width:100%; display:block }
+.badges small { margin-top:auto }
+.badges .locked { color:#56657c }
+.badges .box progress { margin-top:2px }
+.departments .world:last-child:nth-child(odd) { grid-column:1/-1; display:grid; grid-template-columns:58px 1fr; gap:4px 10px; align-items:center; padding-right:46px }
+.departments .world:last-child:nth-child(odd) .toy { grid-row:1/4; margin:0 }
+.departments .world:last-child:nth-child(odd) progress { grid-column:2 }
+#choices.compact { grid-template-columns:repeat(var(--columns),minmax(0,1fr)) }
+#choices.compact button { padding-inline:4px }
+@media(max-width:639px) {
+  body:has(#play:not([hidden])) nav { display:none }
+  body:has(#play:not([hidden])) { padding:0 }
+  #play { padding-bottom:6px }
+  #play .top { padding-bottom:10px }
+  #panel { padding:14px 10px 18px }
+  #panel h1 { font-size:22px; margin:10px 0 }
+  #options label { display:grid; gap:2px; text-align:left; font-size:13px }
+  #options { justify-content:space-evenly }
+  #dots { margin:10px 0 }
+  #prompt { margin:12px auto }
+  #prompt.picture { font-size:62px }
+  #choices { gap:10px; margin:14px auto }
+  #choices button { min-height:52px; font-size:18px; padding:7px 10px }
+  #choices.compact button { min-height:60px; font-size:22px; padding:6px 2px }
+  #feedback { font-size:16px }
+  #panel p { margin:10px 0 }
+  #actions button { width:100% }
+}
+.resume { display:flex; align-items:center; text-align:left; gap:14px; margin:0 0 24px; width:100%; padding:12px 16px; background:#2856a4; color:white; box-shadow:0 4px #153d80 }
+.resume small { display:block; color:#e6f0ff; font-weight:600 }
+.resume:after { content:'➜'; margin-left:auto; font-size:22px }
+.resume .toy { --size:42px }
+@media(max-width:380px) {
+  .departments .world { padding:11px 9px }
+  .departments .world small { font-size:12px }
+}
+.passport { background:#fff; border:1px solid #dae4ec; border-radius:18px; padding:12px 16px; margin:0 0 20px }
+.passport summary { font-size:18px; font-weight:800; cursor:pointer; padding:8px 0 }
+.passport>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:8px; padding-top:10px }
+.passport button,.flagLink { display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; background:#f4f8fa; box-shadow:none; font-size:15px }
+.flags { display:inline-flex; gap:6px; align-items:center; flex:none }
+.flags i { width:18px; height:24px; background:#c6d2db; clip-path:polygon(0 0,100% 0,75% 30%,100% 60%,16% 60%,16% 100%,0 100%) }
+.flags .won { background:#ef7c27 }
+.flags .won:nth-child(2) { background:#088f78 }
+.flags .won:nth-child(3) { background:#7654ce }
+.earnedFlag { display:flex; flex-direction:column; align-items:center; gap:6px; border-radius:18px; background:#fff1cd; padding:12px; color:#714312; margin-top:10px }
+.rail .flagLink:after { display:none }
+.rail .flagLink { justify-content:space-between }
+.mobileQuick .flagLink { flex:1 0 100%; padding:10px 16px }
+#score { font-size:16px; font-weight:800; color:#245b56 }
+#dots .miss { background:#ed7855 }
+#score:not([hidden]) + #dots { margin-top:7px }
+
+.stone.locked canvas { filter:none; opacity:.92; width:24px }
+.stone.locked b:after { content:''; width:10px; height:8px; background:#61778a; border:2px solid white; border-radius:4px; position:absolute; right:2px; bottom:1px }
+.stone.locked b:before { content:''; width:6px; height:7px; position:absolute; bottom:9px; right:4px; border:2px solid white; border-radius:6px }
+.stone.locked { background:#9eb5c5; box-shadow:0 5px #798f9f }
+.stone.ready span { white-space:normal; max-width:98px; font-size:13px; line-height:1.2 }
+#module { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center }
+#module:empty { display:none }
+#module small { flex-basis:100% }
+#module audio { max-width:100%; height:42px }
+#module form { width:min(100%,450px); display:flex; gap:10px; flex-wrap:wrap; justify-content:center }
+#module input { text-align:center; font-size:21px }
+#module input.right { border-color:#008961 }
+#module input.wrong { border-color:#ce5739 }
+.wordBank { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; width:100% }
+.wordBank button { min-width:42px; padding:8px; font-size:20px; background:#e9f3ff }
+.wordBank button { flex:1 1 auto; max-width:100%; overflow-wrap:anywhere; border:2px solid #cbe0f5; min-height:48px }
+.wordBank button[aria-pressed=true] { color:#076854; border-color:#17ae8a; background:#def9ec }
+#module input[readonly] { width:100%; min-width:0; font-size:17px }
+.catchCard { display:flex; width:100%; align-items:center; gap:15px; text-align:left; background:#d6f6ed; color:#155d51; margin:0 0 20px; border:2px solid #a3e1d0; box-shadow:0 4px #9cd7c9 }
+.catchCard .pip { width:62px }
+.catchCard small { display:block; margin-top:4px }
+.catchCard:after { content:'▶'; margin-left:auto }
+#catcher { max-width:580px; margin:auto; text-align:center }
+#catcher .top { gap:6px }
+#catchTopic { font-size:15px; padding:8px }
+#catchPrompt { margin:8px 0; font-size:clamp(22px,5vw,30px) }
+#catchScore { color:#365170 }
+#catchInfo { margin:6px 0; min-height:28px }
+#field { height:clamp(200px,40dvh,420px); border-radius:22px; position:relative; overflow:hidden; background:linear-gradient(90deg,transparent 33%,#fff8 33% 33.6%,transparent 33.6% 66.3%,#fff8 66.3% 67%,transparent 67%),linear-gradient(#a6dbfa,#e4fbff 80%,#bce5cd 80%); touch-action:manipulation; cursor:pointer }
+.drop,#basket { position:absolute; transform:translateX(-50%); left:50% }
+.drop { display:grid; place-items:center; color:#633717; font-size:24px; font-weight:900; background:#ffd36e; border:3px solid #fff7d2; width:52px; height:52px; border-radius:50%; box-shadow:0 4px #dfa93b }
+.drop:first-child { left:16.6667% }
+.drop:nth-child(3) { left:83.3333% }
+.drop.hit { background:#6be5ad; box-shadow:0 4px #16a17b }
+.drop.missed { background:#ffa69b; box-shadow:0 4px #cc7158 }
+#basket { bottom:0; width:clamp(66px,12dvh,100px); height:clamp(60px,12dvh,94px) }
+#basket .pip { width:100% }
+#basket:after { content:''; position:absolute; bottom:2px; left:0; right:0; height:31%; background:repeating-linear-gradient(90deg,#c98346 0 8px,#df9c54 8px 15px); border-top:7px solid #99552f; border-radius:6px 6px 24px 24px }
+#catchKeys { display:flex; gap:8px; margin:8px 0 14px }
+#catchKeys button { flex:1; padding:6px; background:#edf3f7 }
+#catchKeys [aria-pressed=true] { background:#194d71; color:white }
+#catchToggle { min-width:170px }
+@media(max-width:639px) {
+ body:has(#catcher:not([hidden])) nav { display:none }
+ #catcher .top { padding-bottom:0 }
+}
+.pathRow .stone { width:78px; height:66px; top:-33px; scroll-margin-top:160px }
+.pathRow .locked { width:68px; height:58px; top:-29px; background:#b2c6cf; box-shadow:0 6px #86a0ac }
+.pathRow .stone canvas { width:34px; height:34px }
+.pathRow .stone.locked canvas { width:29px; height:29px }
+.pathRow .ready span { font-size:14px; padding:6px 9px; border:1px solid #f5dfa5 }
+@media(max-width:360px) { .pathRow .ready span { font-size:12px; padding:5px }
+ .pathRow .pip { width:70px } }
+/* Der aktive Schritt ist der Einstieg in die Runde. */
+.pathRow .ready span { background:#fff5dc; color:#904200; font-size:16px; padding:7px 13px }
+.pathRow .locked span,.pathRow .passed span { background:transparent; box-shadow:none; padding:0; color:#577382 }
+.pathRow .locked { background:#bccdd3; box-shadow:0 5px #93aab3 }
+.pathRow .locked b:before,.pathRow .locked b:after { display:none }
+.pathRow .locked { cursor:default }
+.pathRow .stone:focus-visible { outline:3px solid #24548b }
+@media(min-width:900px) {
+ nav .toy { --size:28px; margin:0 }
+ .pathRow .stone { scroll-margin-top:230px }
+}
+/* Die Karte wächst mit dem Dokument. Nur die Navigation bleibt erreichbar. */
+body { background:#f5fbfc; color:#163550; --ink:#163550; font-family:"Trebuchet MS","Segoe UI",sans-serif }
+body:has(#home:not([hidden]) .route) { background:#c8f0f4 }
+header { height:70px; width:100%; padding:8px max(4%,calc((100% - 1060px)/2)); background:#fff; border-bottom:1px solid #dae8ec; gap:8px; position:relative }
+.logo { color:#113d58; font-size:26px }
+header .goal,header .stars { display:none }
+.wallet { margin-left:auto; display:flex; align-items:center; gap:7px; background:#fff4d3; color:#764200; border:2px solid #ffe39a; padding:6px 12px; border-radius:28px; box-shadow:none; font-size:18px }
+.gold { width:24px; height:24px; display:inline-grid; place-items:center; background:#ffbd19; color:#fff5b0; border-radius:50%; border:3px solid #ffda50; box-shadow:0 2px #d98b00,inset 0 2px #ed9913; line-height:1; font-size:15px }
+nav button { display:flex; flex-direction:column; align-items:center; gap:3px; color:#486779; padding:6px 9px; border-radius:14px; background:transparent; font-weight:800; line-height:1.4 }
+nav button svg { width:25px; height:25px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round }
+nav [aria-current] { background:#daf5ef; color:#00766e; box-shadow:none }
+nav { box-shadow:0 -1px 0 #cee5ea; padding:7px 0 calc(7px + env(safe-area-inset-bottom)) }
+@media(min-width:900px){
+ nav { box-shadow:none; padding:0; margin:0 auto; gap:6px }
+ nav button { flex-direction:row; gap:7px }
+ .wallet { margin:0 }
+}
+@media(max-width:359px){nav button { font-size:11px; padding:5px 4px }}
+.route { max-width:580px }
+.pathHead { position:relative; top:auto; background:none; padding:0; margin:0 auto }
+.chapter { color:#133e5b; border-radius:0; background:none; box-shadow:none; display:grid; grid-template-columns:1fr auto; align-items:center; padding:20px 0 0; gap:8px }
+.chapter button { color:inherit; padding:6px 12px; background:#ffffffbd; border-radius:16px; min-height:40px; font-size:14px }
+.chapter button:hover { background:white }
+.chapter .worldMenu,.chapter .listButton { border:none; font-size:14px }
+.chapter .worldMenu { justify-self:start }
+.chapter .overview { background:transparent; padding:8px 0 0; grid-column:1/-1; grid-row:2; text-align:center }
+.chapter .overview:hover { background:transparent }
+.chapter small { color:#276477; font-size:12px; font-weight:900; letter-spacing:1.4px }
+.chapter strong { font-size:clamp(26px,5vw,37px); letter-spacing:-1px; margin-top:1px }
+.lessonProgress { margin:10px auto 0; width:min(94%,370px); font-size:13px; color:#22556c; gap:10px }
+.lessonProgress progress,.lessonProgress progress::-webkit-progress-bar { background:#fff; box-shadow:none; height:10px }
+.lessonProgress progress::-webkit-progress-value { background:#069a80 }
+.pathFlow { padding-top:84px }
+.pathRow { height:clamp(105px,14svh,132px) }
+.pathRow svg.track { stroke:#fff; stroke-width:8; stroke-dasharray:6 17 }
+.pathRow:has(.passed) svg.track { stroke:#139e89 }
+.pathRow:after { display:none }
+.pathRow .stone { scroll-margin-top:30px; background:#ff8d32; box-shadow:0 7px #ce5816,0 12px 0 5px #7acfd860,inset 0 4px #ffb55d; width:84px; height:70px; top:-35px }
+.pathRow .ready { outline:4px solid #fff; outline-offset:8px }
+.pathRow .ready span { color:#10415a; font-size:15px; background:white; border:0; border-radius:13px; padding:9px 13px; box-shadow:0 3px #8acdd8; left:calc(100% + 20px) }
+.pathRow .ready.leftLabel span { left:auto; right:calc(100% + 20px) }
+.pathRow .passed { background:#10b49a; box-shadow:0 6px #058675,inset 0 4px #67dbc6 }
+.pathRow .locked { background:#80c2ce; width:72px; height:60px; top:-30px; box-shadow:0 6px #589aa9,inset 0 4px #aae0ea }
+.pathRow .locked span,.pathRow .passed span { color:#326779; font-size:14px }
+.pathRow .pip { width:clamp(72px,22%,105px); top:-52px }
+.pathRow svg.islet { width:clamp(100px,32%,170px); height:auto; stroke:none; fill:none; position:absolute; top:-65px; left:3%; z-index:-1 }
+.pathRow svg.islet.east { left:auto; right:3% }
+.pathRow svg.ripple { width:52px; height:22px; top:10px; left:9%; stroke:#7dd1dc; stroke-width:4; stroke-dasharray:none }
+.pathRow svg.ripple.east { left:auto; right:9% }
+.pathRow .stone:hover:enabled { filter:brightness(1.04) }
+.arcade,.mini { max-width:800px; margin:24px auto; color:#163550 }
+.arcade h2,.mini h2 { font-size:32px; margin:18px 0 10px }
+.arcade p,.mini p { color:#3a6075; margin:0 0 18px }
+.shelves { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:18px 0 }
+.shelves article { display:flex; flex-direction:column; background:white; border:1px solid #d9e9ef; box-shadow:0 4px #deedf0; padding:14px; border-radius:22px; min-width:0 }
+.shelves h3 { font-size:clamp(17px,4vw,23px); margin:14px 0 6px; letter-spacing:-.03em }
+.shelves p { font-size:15px; font-weight:500; flex:1 }
+.poster { background:#c8f0f4; border-radius:14px; text-align:center; padding:6px }
+.poster svg { display:block; height:clamp(74px,12vw,116px); width:100% }
+.shelves article:nth-child(2) .poster { background:#ffedc4 }
+.shelves article:nth-child(3) .poster { background:#e3e1ff }
+.shelves article:nth-child(4) .poster { background:#d1f5e3 }
+.shelves button,.mini .primary,#catchToggle,.practiceLink { color:white; background:#096d72; box-shadow:0 4px #054e57; font-size:15px; padding:10px }
+@media(max-width:420px){.shelves { gap:10px } .shelves article { padding:10px } .shelves p { font-size:14px } .shelves button { font-size:14px; padding:8px 2px }}
+.mini { max-width:460px; text-align:center }
+.mini .primary { min-width:190px }
+.board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:22px auto }
+.board button { font-size:30px; background:#167299; color:white; box-shadow:0 5px #0a536f; padding:3px; min-width:0; aspect-ratio:1.22; opacity:1 }
+.board .face,.board .matched { background:white; color:#164361; font-size:clamp(13px,3.4vw,19px); overflow-wrap:anywhere }
+.board .matched { background:#a6efd9; box-shadow:0 4px #62c8ad }
+.board.game2 { grid-template-columns:1fr 1fr }
+.game2 button { font-size:40px; box-shadow:0 4px #22374f40 }
+.game2 button:nth-child(2) { background:#dc572a }
+.game2 button:nth-child(3) { background:#008573 }
+.game2 button:nth-child(4) { background:#8655b6 }
+.game2 .lit { transform:scale(.89); outline:6px solid #ffbf22; background:white!important; color:#132e44 }
+.game3 button:disabled { background:#7999af; box-shadow:0 4px #5b7e95 }
+.game3 button.empty { background:#e4f1f4; box-shadow:none }
+@media(max-width:520px){
+ .arcade { margin:14px auto }
+ .arcade h2 { margin:10px 0 6px; font-size:27px }
+ .arcade p { margin-bottom:10px; line-height:1.3 }
+ .shelves { margin:12px 0 18px }
+ .shelves h3 { margin:9px 0 5px }
+ .poster svg { height:64px }
+ .shelves button { min-height:42px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Pip</div>
+  <nav aria-label="Hauptmenü">
+    <button data-page="start"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h9a4 4 0 0 0 0-8h-2a4 4 0 1 1 0-8h8M16 1l4 3-4 3M4 18v4"/></svg>Lernpfad</button>
+    <button data-page="arcade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 6h10q4 0 5 12q-2 5-7-1H9q-5 6-7 1Q3 6 7 6ZM6 12h4M8 10v4M16 12h.1M18 10h.1"/></svg>Spiele</button>
+    <button data-page="all"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Üben</button>
+    <button data-page="likes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 4 13C-3 5 7 0 12 7c5-7 15-2 8 6Z"/></svg>Lieblinge</button>
+    <button data-page="awards"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5q0 7-6 7T6 8ZM6 5H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-5 1h10"/></svg>Erfolge</button>
+  </nav>
+  <div class="goal" aria-label="Tagesziel"><i class="toy" data-art="7" aria-hidden="true"></i> <progress max="10" value="0" aria-label="Heute gelöst"></progress><small></small></div>
+  <div class="stars"><i class="toy" data-art="5" aria-hidden="true"></i><strong id="stars">0</strong></div>
+  <button class="wallet" aria-label="Münzen und Spielhalle"><i class="gold" aria-hidden="true">★</i><strong id="coins">0</strong></button>
+</header>
+<main>
+  <p id="storageNotice" role="status" hidden></p>
+  <section id="home">
+    <div id="content"></div>
+  </section>
+  <section id="play" hidden>
+    <div class="top">
+      <button id="back">‹ Zurück</button>
+      <button id="read">🔊 Vorlesen</button>
+    </div>
+    <div id="panel" class="group">
+      <div id="options">
+        <label>Aufgaben<select id="length"><option>5</option><option>10</option><option>20</option></select></label>
+        <label id="table" hidden>Reihe<select id="factor"><option value="0">Gemischt</option></select></label>
+        <label id="range" hidden>Zahlen bis<select id="limit"><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label>
+      </div>
+      <h1 id="name" tabindex="-1"></h1>
+      <div id="score" hidden></div>
+      <div id="dots"></div>
+      <div id="question"></div>
+      <div id="prompt"></div>
+      <div id="module"></div>
+      <div id="choices"></div>
+      <p id="feedback" role="status"></p>
+      <div id="actions"></div>
+    </div>
+  </section>
+  <section id="catcher" hidden>
+    <div class="top">
+      <button id="exitCatch">‹ Spiele</button>
+      <select id="catchTopic" aria-label="Fangspiel-Thema">
+        <option value="plus">Plus bis 20</option>
+        <option value="times">Einmaleins</option>
+        <option value="letters">Anfangsbuchstaben</option>
+      </select>
+    </div>
+    <div id="catchScore"></div>
+    <h1 id="catchPrompt"></h1>
+    <div id="field">
+      <div class="drop"></div><div class="drop"></div><div class="drop"></div>
+      <div id="basket"></div>
+    </div>
+    <div id="catchKeys"></div>
+    <p id="catchInfo" role="status"></p>
+    <button id="catchToggle" class="primary">Spiel starten</button>
+  </section>
+</main>
+<script>
+const $ = selector => document.querySelector(selector);
+const artIndex={
+  '📚':9,'🧮':10,'🚀':11,'📖':9,'✏️':12,'🎯':7,'⏰':14,'🌳':1,'💬':13,'🧠':6,'🌍':13,'🎨':15,
+  '🐣':0,'⭐':5,'🏆':4,'💎':7,'🗺️':13,'👑':4,'🎲':6,'🔁':7
+};
+function toy(id,extra='') {
+  return '<i class="toy '+extra+'" data-art="'+id+'" aria-hidden="true"></i>';
+}
+const words = [
+ ['🍎','Apfel'],['🐶','Hund'],['🐱','Katze'],['🌞','Sonne'],['🌙','Mond'],
+ ['🐟','Fisch'],['🐭','Maus'],['🐘','Elefant'],['🌳','Baum'],['🚗','Auto'],
+ ['🦊','Fuchs'],['🐸','Frosch'],['🐝','Biene'],['🏠','Haus'],['🚲','Fahrrad'],
+ ['🐰','Hase'],['🦁','Löwe'],['🐢','Schildkröte'],['🍐','Birne'],['🌷','Tulpe']
+];
+const rhymes = [['Haus','Maus'],['Hose','Rose'],['Tisch','Fisch'],['Hut','Mut'],['Ball','Schall'],['Brot','Boot'],['Stein','Bein'],['Nase','Vase'],['Hase','Blase'],['Baum','Traum']];
+const digits = ['null','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn','zwanzig'];
+function random(min,max) { return min + Math.floor(Math.random()*(max-min+1)); }
+function pick(list) { return list[random(0,list.length-1)]; }
+function shuffle(list) {
+  const copy = [...list];
+  for (let i=copy.length-1;i>0;i--) {
+    const j=random(0,i);
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+function task(question,prompt,answer,pool,spoken=prompt,style='') {
+  const others = shuffle([...new Set(pool)].filter(value => value !== answer)).slice(0,2);
+  return {question,prompt,answer,options:shuffle([answer,...others]),spoken,style};
+}
+function math(question,prompt,answer,spoken) {
+  const pool = [-2,-1,1,2,5,10].map(delta => answer+delta).filter(n=>n>=0 && n<=100);
+  return task(question,prompt,answer,pool,spoken);
+}
+const games = [
+  ['🖼️','Bilder lesen',()=>{
+    const [icon,word]=pick(words);
+    return task('Welches Wort passt zum Bild?',icon,word,words.map(pair=>pair[1]),'','picture');
+  }],
+  ['🔤','Anfangslaut',()=>{
+    const [icon,word]=pick(words);
+    return task('Mit welchem Buchstaben beginnt das Wort?',icon,word[0],words.map(pair=>pair[1][0]),word,'picture');
+  }],
+  ['✏️','Wortlücken',()=>{
+    const word=pick(words)[1];
+    const index=random(1,word.length-1);
+    return task('Welcher Buchstabe fehlt?',word.slice(0,index)+'_'+word.slice(index+1),word[index],[...'abcdefghijklmnopqrstuvwxyz'],word);
+  }],
+  ['🎵','Reimpaare',()=>{
+    const [word,answer]=pick(rhymes);
+    return task('Was reimt sich auf …',word,answer,rhymes.map(pair=>pair[1]).filter(other=>other.slice(-3)!==answer.slice(-3)));
+  }],
+  ['🍓','Zählen',()=>{
+    const amount=random(1,10);
+    return task('Wie viele Erdbeeren siehst du?',amount,amount,[1,2,3,4,5,6,7,8,9,10],'','count');
+  }],
+  ['🔢','Zahlwörter',()=>{
+    const number=random(0,20);
+    return task('Welche Zahl ist das?',digits[number],number,digits.map((_,i)=>i));
+  }],
+  ['➕','Plusrechnen',()=>{
+    const a=random(1,limit-1), b=random(1,limit-a);
+    return math('Wie viel ist das?',a+' + '+b,a+b,a+' plus '+b);
+  }],
+  ['➖','Minusrechnen',()=>{
+    const a=random(2,limit), b=random(1,a);
+    return math('Was bleibt übrig?',a+' − '+b,a-b,a+' minus '+b);
+  }],
+  ['⭐','Malnehmen',()=>{
+    const [a,b]=factors();
+    return math('Wie viel ist das?',a+' × '+b,a*b,a+' mal '+b);
+  }],
+  ['🔎','Fehlende Zahl',()=>{
+    const [a,b]=factors();
+    return task('Welche Zahl fehlt?',a+' × ? = '+a*b,b,range,a+' mal welche Zahl ergibt '+a*b+'?');
+  }],
+  ['🍰','Teilen',()=>{
+    const [a,b]=factors();
+    return task('Teile gleichmässig auf.',a*b+' ÷ '+a,b,range,a*b+' geteilt durch '+a);
+  }],
+  ['🐾','Zahlenreihen',()=>{
+    const [a]=factors();
+    const start=random(0,7);
+    const series=[start*a,(start+1)*a,(start+2)*a];
+    return task('Wie geht die Reihe weiter?',series.join(' · ')+' · ?', (start+3)*a,range.map(n=>n*a).filter(n=>!series.includes(n)),series.join(', '));
+  }]
+];
+
+// Die ersten zwölf Spielnummern bleiben für vorhandene Spielstände erhalten.
+function pairs(icon,title,question,data,reverse=false) {
+  const rows=data.split('|').map(entry=>entry.split(':'));
+  games.push([icon,title,()=>{
+    const row=pick(rows);
+    const answers=reverse ? 0 : 1;
+    return task(question,row[1-answers],row[answers],rows.map(pair=>pair[answers]));
+  }]);
+}
+const animals='🐶:Hund|🐱:Katze|🐴:Pferd|🐭:Maus|🐰:Hase|🐮:Kuh|🐷:Schwein|🐵:Affe|🐯:Tiger|🦉:Eule|🐘:Elefant|🐸:Frosch';
+const fruits='🍏:Apfel|🍐:Birne|🍊:Orange|🍋:Zitrone|🍌:Banane|🍉:Melone|🍇:Trauben|🍓:Erdbeere|🍒:Kirschen|🍍:Ananas';
+pairs('🐾','Tiernamen','Finde das passende Tier.',animals,true);
+pairs('🍒','Obstladen','Was liegt im Obstkorb?',fruits);
+pairs('↔️','Gegenteile','Was bedeutet das Gegenteil?','heiss:kalt|gross:klein|lang:kurz|hoch:tief|hell:dunkel|langsam:schnell|laut:leise|schwer:leicht|jung:alt|nass:trocken|voll:leer|dick:dünn');
+pairs('📚','Einzahl & Mehrzahl','Wie heisst die Mehrzahl?','Buch:Bücher|Haus:Häuser|Apfel:Äpfel|Hund:Hunde|Katze:Katzen|Maus:Mäuse|Kind:Kinder|Ball:Bälle|Fuss:Füsse|Blume:Blumen|Baum:Bäume|Auto:Autos');
+pairs('🧩','Wörter verbinden','Setze die Wörter zusammen.','Sonne + Brille:Sonnenbrille|Haus + Tür:Haustür|Regen + Bogen:Regenbogen|Schule + Tasche:Schultasche|Zahn + Bürste:Zahnbürste|Hand + Schuh:Handschuh|Baum + Haus:Baumhaus|Wasser + Fall:Wasserfall|Schnee + Mann:Schneemann');
+pairs('📖','Lesedetektive','Lies genau und finde die Antwort.','Mia hat einen roten Ball. Welche Farbe hat er?:Rot|Noah nimmt den Bus zur Schule. Womit fährt er?:Bus|Lina pflückt drei Äpfel. Wie viele sind es?:Drei|Der Hund schläft im Garten. Wo schläft er?:Im Garten|Am Dienstag geht Ben schwimmen. Wann?:Dienstag|Die Katze jagt eine Maus. Wen jagt sie?:Eine Maus|Lea trinkt Wasser zum Frühstück. Was trinkt sie?:Wasser|Im Winter baut Emil einen Schneemann. Wann?:Im Winter');
+const abc=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+for(const step of [1,-1]) {
+  games.push([step===1?'➡️':'⬅️',step===1?'ABC vorwärts':'ABC rückwärts',()=>{
+    const i=random(1,24);
+    return task(step===1?'Was kommt im ABC danach?':'Was kommt im ABC davor?',abc[i],abc[i+step],abc);
+  }]);
+}
+games.push(['🔡','Kleinbuchstaben',()=>{
+  const letter=pick(abc);
+  return task('Finde den kleinen Buchstaben.',letter,letter.toLowerCase(),abc.map(x=>x.toLowerCase()));
+}]);
+pairs('📝','Der, die, das','Welcher Artikel gehört davor?','Haus:das|Maus:die|Tisch:der|Brot:das|Banane:die|Wald:der|Buch:das|Fuchs:der|Sonne:die|Auto:das|Zug:der|Schule:die|Kissen:das|Garten:der|Katze:die');
+games.push(['🔍','Letzter Buchstabe',()=>{
+  const word=pick(words)[1];
+  return task('Wie endet das Wort?',word,word.at(-1),[...'abcdefghijklmnopqrstuvwxyz']);
+}]);
+games.push(['🥁','Silben klatschen',()=>{
+  const word=pick(['Kat-ze','Son-ne','Hund','Ba-na-ne','E-le-fant','Scho-ko-la-de','Baum','Feu-er-wehr','Schmet-ter-ling','Was-ser','To-ma-te','Ball','An-a-nas','Mar-me-la-de']);
+  return task('Wie viele Silben hörst du?',word.replaceAll('-',''),word.split('-').length,[1,2,3,4]);
+}]);
+let limit=20;
+for(const step of [-1,1]) {
+  games.push([step<0?'⏪':'⏩',step<0?'Vorgänger':'Nachfolger',()=>{
+    const n=random(1,limit-1);
+    return math(step<0?'Eins weniger als …':'Eins mehr als …',n,n+step,String(n));
+  }]);
+}
+for(const highest of [true,false]) {
+  games.push([highest?'🐘':'🐜',highest?'Grösste Zahl':'Kleinste Zahl',()=>{
+    const pool=shuffle(Array.from({length:limit+1},(_,i)=>i)).slice(0,3);
+    return task('Welche Zahl ist am '+(highest?'grössten?':'kleinsten?'),highest?'🐘':'🐜',highest?Math.max(...pool):Math.min(...pool),pool,'');
+  }]);
+}
+games.push(['⚖️','Vergleichen',()=>{
+  const a=random(0,limit), b=random(0,4)===0?a:random(0,limit);
+  return task('Welches Zeichen passt?',a+' ? '+b,a>b?'>':a<b?'<':'=',['>','<','='],a+' verglichen mit '+b);
+}],['👯','Gerade Zahlen',()=>{
+  const half=limit/2;
+  const even=random(0,half)*2;
+  const odds=Array.from({length:half},(_,i)=>2*i+1);
+  return task('Welche Zahl ist gerade?','👯',even,odds,'');
+}]);
+games.push(['🍒','Verdoppeln',()=>{
+  const n=random(1,limit/2);
+  return math('Was ist das Doppelte?',n,n*2,String(n));
+}],['🍕','Halbieren',()=>{
+  const n=random(1,limit/2);
+  return math('Was ist die Hälfte?',n*2,n,String(n*2));
+}],['🎯','Zahlenfreunde',()=>{
+  const a=random(0,limit);
+  return math('Was fehlt bis '+limit+'?',a+' + ? = '+limit,limit-a,a+' plus welche Zahl ergibt '+limit);
+}],['🕵️','Rechenzeichen',()=>{
+  const a=random(2,limit-1), b=random(1,Math.min(a,limit-a));
+  const sign=pick(['+','−']);
+  return task('Welches Zeichen fehlt?',a+' ? '+b+' = '+(sign==='+'?a+b:a-b),sign,['+','−'],'');
+}],['🛒','Einkaufen',()=>{
+  const a=random(1,limit-1), b=random(1,limit-a);
+  return math('Wie viele Franken zahlst du?', 'Buch: '+a+' Fr. · Ball: '+b+' Fr.',a+b,'Ein Buch kostet '+a+' Franken und ein Ball '+b+' Franken.');
+}],['🎈','Ballongeschichten',()=>{
+  const a=random(3,limit), b=random(1,a);
+  const story='Du hast '+a+' Ballons. '+b+' fliegen weg.';
+  return math('Wie viele bleiben?',story,a-b,story);
+}]);
+const hours=[...'🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚🕛'];
+const halves=[...'🕜🕝🕞🕟🕠🕡🕢🕣🕤🕥🕦🕧'];
+for(const half of [false,true]) {
+  games.push(['🕒',half?'Halbe Stunden':'Volle Stunden',()=>{
+    const i=random(0,11);
+    const times=hours.map((_,n)=>(n+1)+(half?':30':':00'));
+    return task('Wie spät ist es?',(half?halves:hours)[i],times[i],times,'','picture');
+  }]);
+}
+function calendar(icon,title,question,values) {
+  games.push([icon,title,()=>{
+    const i=random(0,values.length-1);
+    return task(question,values[i],values[(i+1)%values.length],values);
+  }]);
+}
+calendar('📅','Wochentage','Welcher Tag kommt danach?','Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag'.split(' '));
+calendar('🗓️','Monate','Welcher Monat folgt darauf?','Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' '));
+calendar('🍂','Jahreszeiten','Welche Jahreszeit folgt darauf?',['Frühling','Sommer','Herbst','Winter']);
+games.push(['⏰','Später am Tag',()=>{
+  const a=random(1,18), b=random(1,5);
+  return task('Wie spät ist es in '+b+(b===1?' Stunde?':' Stunden?'),a+' Uhr',(a+b)+' Uhr',[a+b-1,a+b+1,a,a+b-2].map(n=>n+' Uhr'));
+}]);
+pairs('🦆','Tierkinder','Wie heisst das Junge?','Kuh:Kalb|Pferd:Fohlen|Schaf:Lamm|Hund:Welpe|Schwein:Ferkel|Huhn:Küken|Ziege:Zicklein|Reh:Kitz');
+pairs('🐝','Tierstimmen','Wer macht dieses Geräusch?','Miau:Katze|Wau wau:Hund|Kikeriki:Hahn|Muh:Kuh|Oink:Schwein|Mäh:Schaf|I-ah:Esel|Quak quak im Teich:Frosch');
+pairs('🌿','Tiere und Futter','Was frisst dieses Tier besonders gern?','Koala:Eukalyptus|Panda:Bambus|Ameisenbär:Ameisen|Grosser Blauwal:Krill|Raupe des Seidenspinners:Maulbeerblätter|Vampirfledermaus:Blut');
+pairs('🌻','Pflanzenwissen','Was passt?','Nimmt Wasser aus der Erde auf:Wurzel|Daraus keimt eine Pflanze:Samen|Lockt mit bunten Blättern Bienen an:Blüte|Dicke Mitte eines Baumes:Stamm|Grüner Farbstoff im Blatt:Chlorophyll|Schützt den Baum von aussen:Rinde');
+pairs('🌦️','Wetter','Welches Wetter zeigt das Bild?','🌧️:Regen|❄️:Schnee|🌫️:Nebel|☀️:Sonnenschein|🌈:Regenbogen|🌪️:Wirbelsturm|⚡:Blitz|☁️:Wolken');
+pairs('🪐','Weltraum','Was ist gesucht?','Der rote Planet:Mars|Unser Heimatplanet:Erde|Unser nächster Stern:Sonne|Umkreist die Erde als natürlicher Begleiter:Mond|Grösster Planet im Sonnensystem:Jupiter|Planet mit den auffälligsten Ringen:Saturn|Nächster Planet an der Sonne:Merkur|Unsere Galaxie:Milchstrasse');
+const english=[
+ ['🐕','Animals','Hund:dog|Katze:cat|Vogel:bird|Maus:mouse|Pferd:horse|Hase:hare|Fisch:fish|Affe:monkey|Löwe:lion|Bär:bear'],
+ ['🎨','Colours','rot:red|blau:blue|gelb:yellow|grün:green|weiss:white|schwarz:black|braun:brown|grau:grey|rosa:pink|lila:purple'],
+ ['🔢','Numbers','eins:one|zwei:two|drei:three|vier:four|fünf:five|sechs:six|sieben:seven|acht:eight|neun:nine|zehn:ten|elf:eleven|zwölf:twelve'],
+ ['🥪','Food','Brot:bread|Milch:milk|Apfel:apple|Käse:cheese|Wasser:water|Ei:egg|Erdbeere:strawberry|Reis:rice|Kartoffel:potato|Kuchen:cake'],
+ ['🎒','School','Buch:book|Bleistift:pencil|Stuhl:chair|Schule:school|Papier:paper|Lineal:ruler|Fenster:window|Tür:door|Tafel:blackboard|Tasche:bag'],
+ ['💬','Hello!','Hallo:Hello|Danke:Thank you|Bitte beim Bitten:Please|Guten Morgen:Good morning|Gute Nacht:Good night|Auf Wiedersehen:Goodbye|Wie geht es dir?:How are you?|Ja:Yes|Nein:No|Bis bald:See you soon']
+];
+for(const [icon,title,data] of english) pairs(icon,title,'Wie sagst du das auf Englisch?',data);
+
+const icons=[...'🍓🍏🍋🍇🐸🐵🦊🐼🐯🐝🐙🐳'];
+for(const length of [2,3]) {
+  games.push(['🧩',length===2?'Zweiermuster':'Dreiermuster',()=>{
+    const pattern=shuffle(icons).slice(0,length);
+    const row=Array.from({length:length*2+1},(_,i)=>pattern[i%length]);
+    return task('Was kommt als Nächstes?',row.join(' ')+' ?',pattern[1],icons,'');
+  }]);
+}
+games.push(['🪞','Spiegelbilder',()=>{
+  const row=shuffle(icons).slice(0,3);
+  const [a,b,c]=row;
+  return task('Welche Folge ist rückwärts gelesen?',row.join(''),c+b+a,[a+b+c,b+c+a,c+a+b],'');
+}],['👀','Ausreisser',()=>{
+  const [a,b]=shuffle(icons);
+  const row=Array(7).fill(a);
+  row[random(0,6)]=b;
+  return task('Was siehst du nur einmal?',row.join(' '),b,[a,...icons.filter(x=>x!==b).slice(0,2)],'');
+}],['🔎','Suchbild',()=>{
+  const [a,b]=shuffle(icons);
+  const n=random(1,7);
+  const row=shuffle([...Array(n).fill(a),...Array(8-n).fill(b)]);
+  return task('Wie oft siehst du '+a+'?',row.join(' '),n,range,'');
+}],['🧠','Merk dir das!',()=>{
+  const set=shuffle(icons);
+  return task('Merke dir die drei Bilder.',set.slice(0,3).join(' '),pick(set.slice(0,3)),set.slice(3),'','memory');
+}]);
+pairs('🏔️','Schweiz','Was passt zur Schweiz?','Bundesstadt:Bern|Währung:Franken|Grösste Stadt:Zürich|Langer Fluss durch Basel:Rhein|Berg bei Zermatt:Matterhorn|Kanton mit Lugano:Tessin|See zwischen Lausanne und Genf:Genfersee|Anzahl Kantone:26');
+pairs('🌍','Hauptstädte','Wie heisst die Hauptstadt?','Deutschland:Berlin|Frankreich:Paris|Italien:Rom|Österreich:Wien|Spanien:Madrid|Portugal:Lissabon|Griechenland:Athen|Japan:Tokio|Ägypten:Kairo|Schweden:Stockholm|Norwegen:Oslo|Dänemark:Kopenhagen');
+pairs('🧭','Kontinente','Auf welchem Kontinent liegt das Land?','Schweiz:Europa|Italien:Europa|China:Asien|Japan:Asien|Kenia:Afrika|Marokko:Afrika|Kanada:Nordamerika|Mexiko:Nordamerika|Brasilien:Südamerika|Chile:Südamerika');
+pairs('🗺️','Himmelsrichtungen','Was liegt auf einer genordeten Karte …','oben:Norden|unten:Süden|rechts:Osten|links:Westen|oben rechts:Nordosten|unten links:Südwesten|oben links:Nordwesten|unten rechts:Südosten');
+pairs('🏝️','Landschaften','Welcher Begriff passt?','Land ganz von Wasser umgeben:Insel|Sand direkt am Meer:Strand|Wasser fliesst über eine hohe Kante:Wasserfall|Hoher Gipfel:Berg|Gebiet mit sehr vielen Bäumen:Wald|Sehr trockenes Gebiet:Wüste|Grosse, langsam fliessende Eismasse:Gletscher');
+pairs('🚂','Unterwegs','Welches Fahrzeug ist gemeint?','Fährt auf Schienen:Zug|Taucht unter Wasser:U-Boot|Hat Pedale und zwei Räder:Fahrrad|Fliegt mit einem grossen Rotor:Helikopter|Schwebt mit warmer Luft:Heissluftballon|Segelt über den See:Segelboot|Bringt Satelliten ins All:Rakete');
+const colours='🔴:Rot|🟠:Orange|🟡:Gelb|🟢:Grün|🔵:Blau|🟣:Lila|⚫:Schwarz|⚪:Weiss|🟤:Braun';
+pairs('🎨','Farben erkennen','Welche Farbe siehst du?',colours);
+pairs('🖌️','Farbkleckse','Tippe auf die passende Farbe.',colours,true);
+pairs('🔺','Ecken zählen','Wie viele Ecken hat die Form?','Dreieck:3|Rechteck:4|Quadrat:4|Kreis:0|Fünfeck:5|Sechseck:6|Achteck:8|Siebeneck:7');
+pairs('🧊','Körper','Welche Form passt am besten?','Fussball:Kugel|Getränkedose:Zylinder|Spielwürfel:Würfel|Schuhkarton:Quader|Eistüte ohne Eis:Kegel|Pyramide von Gizeh:Pyramide');
+pairs('📐','Formen finden','Welche Form ist das?','🔺:Dreieck|🟦:Quadrat|🔵:Kreis|🔶:Raute|⭐:Stern|💚:Herz');
+pairs('🎭','Farben mischen','Was entsteht beim Mischen von Malfarben?','Rot + Gelb:Orange|Blau + Gelb:Grün|Rot + Blau:Violett|Rot + Weiss:Rosa|Schwarz + Weiss:Grau|Blau + Weiss:Hellblau');
+const range = [1,2,3,4,5,6,7,8,9,10];
+for (const n of range) $('#factor').add(new Option(n+'er-Reihe',n));
+function factors() {
+  return [(!$('#options').hidden && !$('#table').hidden && Number($('#factor').value)) || pick(range),pick(range)];
+}
+const storageKey='lernfuchs-v1';
+let canStore=true;
+function storageNotice(message) {
+  const notice=$('#storageNotice');
+  notice.textContent=message;
+  notice.hidden=false;
+}
+function readProgress() {
+  try {
+    const raw=localStorage.getItem(storageKey);
+    if(raw===null) return {};
+    if(raw.length<=2000000) {
+      const data=JSON.parse(raw);
+      if(isRecord(data)) return data;
+    }
+  } catch {
+    // Auch bei gesperrtem Browserspeicher kann die App lokal weiterlaufen.
+  }
+  canStore=false;
+  storageNotice('Spielstand nicht lesbar. Du kannst für diese Sitzung weiterspielen.');
+  return {};
+}
+function isRecord(value) {
+  return value!==null && typeof value==='object' && !Array.isArray(value);
+}
+function validCount(value,max=Number.MAX_SAFE_INTEGER) {
+  return Number.isSafeInteger(value) && value>=0 && value<=max;
+}
+function validQuestion(item) {
+  const text=value=>typeof value==='string' && value.length<=512;
+  const part=value=>text(value)||validCount(value,10000);
+  return isRecord(item) && ids.includes(item.id) && text(item.question) &&
+    part(item.prompt) && part(item.spoken) && part(item.answer) &&
+    ['', 'picture', 'count', 'memory'].includes(item.style) &&
+    (item.style!=='count'||(validCount(item.prompt,10)&&item.prompt>0)) &&
+    Array.isArray(item.options) && item.options.length>=2 && item.options.length<=3 &&
+    item.options.every(part) && item.options.includes(item.answer);
+}
+function validAttempt(attempt) {
+  if(!isRecord(attempt)) return false;
+  const {round,results,pending}=attempt;
+  if(!Array.isArray(round)||round.length!==roundSize||!round.every(validQuestion)) return false;
+  if(!Array.isArray(results)||results.length!==roundSize||
+     !results.every(value=>value===null||typeof value==='boolean')) return false;
+  // Offene Aufgaben stehen genau einmal in der Warteschlange. Zuerst
+  // kommen unbeantwortete Aufgaben, erst danach die Wiederholungen.
+  const fresh=results.indexOf(null);
+  if(fresh<0 && results.filter(Boolean).length>=passMark) return false;
+  const openCount=results.filter(value=>value!==true).length;
+  return Array.isArray(pending) && pending.length===openCount &&
+    new Set(pending).size===openCount &&
+    pending.every(i=>validCount(i,roundSize-1)&&results[i]!==true) &&
+    (fresh<0 || results.slice(fresh).every((value,i)=>value===null && pending[i]===fresh+i));
+}
+function cleanProgress(data) {
+  const list=value=>Array.isArray(value)?value:[];
+  const gameIds=value=>[...new Set(list(value).filter(id=>ids.includes(id)))];
+  const state={
+    played:gameIds(data.played),likes:gameIds(data.likes),best:{},trails:[],climbs:{},
+    errors:list(data.errors).filter(validQuestion).slice(0,20),
+    chapter:validCount(data.chapter,worlds.length-1)?data.chapter:0,
+    day:data.day===today()?data.day:''
+  };
+  for(const key of ['stars','daily','rounds','perfect']) state[key]=validCount(data[key])?data[key]:0;
+  state.coins=validCount(data.coins)?data.coins:4;
+  state.perfect=Math.min(state.perfect,state.rounds);
+  const finished=new Set(list(data.trails));
+  // Vor der Einführung des Bergpfads zählten gespielte Spiele zur ersten Etappe.
+  if(!Object.hasOwn(data,'climbs')) {
+    for(const id of state.played) finished.add('0-'+id);
+  }
+  for(const id of ids) {
+    if(isRecord(data.best)&&validCount(data.best[id],100)) state.best[id]=data.best[id];
+    for(const [leg,trail] of trails.entries()) {
+      const key=leg+'-'+id;
+      if(finished.has(key)) {
+        state.trails.push(key);
+        continue;
+      }
+      const saved=isRecord(data.climbs)?data.climbs[key]:null;
+      if(!isRecord(saved)||!validCount(saved.cleared,trail.size-1)) continue;
+      const points=validCount(saved.points,saved.cleared*roundSize)?saved.points:0;
+      const climb={cleared:saved.cleared,points};
+      if(validAttempt(saved.attempt)) climb.attempt=saved.attempt;
+      state.climbs[key]=climb;
+    }
+  }
+  return state;
+}
+function save() {
+  $('#stars').textContent=progress.stars;
+  $('#coins').textContent=progress.coins;
+  $('.wallet').setAttribute('aria-label',progress.coins+' Münzen · Spielhalle');
+  $('.goal progress').value=Math.min(progress.daily,10);
+  $('.goal small').textContent=Math.min(progress.daily,10)+' / 10';
+  if(!canStore) return;
+  try {
+    localStorage.setItem(storageKey,JSON.stringify(progress));
+  } catch {
+    canStore=false;
+    storageNotice('Speichern nicht möglich. Dein Fortschritt bleibt nur in dieser Sitzung erhalten.');
+  }
+}
+function button(text,action,style='') {
+  const element=document.createElement('button');
+  element.textContent=text;
+  element.onclick=action;
+  element.className=style;
+  return element;
+}
+const worlds=[
+  ['📚','Wortspiele',0,[0,1,2,3,12,13]],
+  ['🧮','Zahlen',1,[4,5,6,7,24,25]],
+  ['🚀','Einmaleins',2,[8,9,10,11]],
+  ['📖','Lesen',3,[14,15,16,17]],
+  ['✏️','ABC-Schule',4,[18,19,20,21,22,23]],
+  ['🎯','Rechenprofis',5,[26,27,28,29,30,31,32,33,34,35]],
+  ['⏰','Zeit',2,[36,37,38,39,40,41]],
+  ['🌳','Natur',1,[42,43,44,45,46,47]],
+  ['💬','Englisch',5,[48,49,50,51,52,53]],
+  ['🧠','Logik',4,[54,55,56,57,58,59]],
+  ['🌍','Weltreise',3,[60,61,62,63,64,65]],
+  ['🎨','Farben & Formen',5,[66,67,68,69,70,71]]
+];
+// Die Anzeige ist nach Themen sortiert. Gespeicherte IDs folgen weiter der ursprünglichen Reihenfolge.
+const subjects=[
+  {title:'Sprachen',worlds:[0,4,3,8]},
+  {title:'Mathematik',worlds:[1,2,5]},
+  {title:'Wissen & Alltag',worlds:[6,7,10]},
+  {title:'Denken & Gestalten',worlds:[9,11]}
+];
+const worldOrder=subjects.flatMap(subject=>subject.worlds);
+const palettes=[
+ ['#ebe4ff','#dbceff','#57339f'],['#d8f6ea','#b4e8d3','#11664d'],
+ ['#ffe5cd','#facdab','#98441a'],['#dcefff','#beddf9','#225681'],
+ ['#ffe2ef','#f9c8dc','#95285b'],['#fff0b7','#f7df8e','#73500d']
+];
+function paint(element,theme) {
+  ['--tint','--edge','--accent'].forEach((key,i)=>element.style.setProperty(key,palettes[theme][i]));
+}
+const content=$('#content');
+const ids=games.map((_,i)=>i);
+function worldOf(i) { return worlds.find(world=>world[3].includes(i)); }
+function done(list) { return list.filter(id=>progress.played.includes(id)).length; }
+function today() { return new Date().toDateString(); }
+function updateDay() {
+  if(progress.day!==today()) {
+    progress.day=today();
+    progress.daily=0;
+  }
+}
+let page='start',search='',expanded=-1,scrollPosition=0;
+function showPage(target,restore=false) {
+  closeCatch?.();
+  stopAudio();
+
+  page=target;
+  updateDay();
+  save();
+  $('#home').hidden=false;
+  $('#play').hidden=true;
+  
+  for(const tab of document.querySelectorAll('nav button')) {
+    if(tab.dataset.page===(page==='worlds'?'start':page)) tab.setAttribute('aria-current','page');
+    else tab.removeAttribute('aria-current');
+  }
+  content.replaceChildren();
+  if(page==='start') dashboard();
+  else if(page==='worlds') worldMenu();
+  else if(page==='arcade') hall();
+  else if(page==='awards') awards();
+  else catalog();
+  window.scrollTo(0,restore?scrollPosition:0);
+  if(page==='start') {
+    const target=content.querySelector('.ready, .summit.reached');
+    if(target && target.getBoundingClientRect().top>Math.max(360,innerHeight*.55)) {
+      window.scrollBy(0,target.getBoundingClientRect().top-innerHeight*.4);
+    }
+  }
+}
+function heading(text) {
+  const h=document.createElement('h2');
+  h.textContent=text;
+  content.append(h);
+}
+function selectChapter(i) {
+  selectedKey=null;
+  chapter=i;
+  progress.chapter=i;
+  save();
+  showPage('start');
+}
+const trails=[
+  {name:'Entdecken',size:25},
+  {name:'Üben',size:35},
+  {name:'Meistern',size:50}
+];
+function drawPip(canvas,pose) {
+  canvas.width=320;
+  canvas.height=340;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(2,2);
+  const navy='#26394b', orange='#f99b25', teal='#099e90', white='#fffdf6';
+  function oval(x,y,rx,ry,color,angle=0) {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.ellipse(x,y,rx,ry,angle,0,2*Math.PI);
+    ctx.fill();
+  }
+  function shape(path,color) {
+    ctx.fillStyle=color;
+    ctx.fill(new Path2D(path));
+  }
+  if(pose==='logo') {
+    ctx.translate(-36,8);
+    ctx.scale(1.45,1.45);
+  } else {
+    oval(79,154,61,9,'#eae9e5');
+    oval(56,150,21,8,orange,-.12);
+    oval(105,150,21,8,orange,.14);
+    oval(80,106,48,47,navy);
+    oval(80,113,37,36,white);
+    oval(32,103,11,28,navy,.52);
+    oval(128,pose==='wave'?75:103,12,30,navy,pose==='wave'?.65:-.52);
+    shape('M91 93 L110 89 L127 126 L108 131 Z',teal);
+    oval(80,95,46,12,teal);
+  }
+  oval(80,64,49,40,navy);
+  shape('M42 75 C40 45 67 43 80 61 C93 43 120 45 118 75 C114 110 46 110 42 75',white);
+  for(const x of [62,98]) {
+    if(pose==='wave' && x===98) {
+      ctx.strokeStyle=navy;
+      ctx.lineWidth=4;
+      ctx.lineCap='round';
+      ctx.stroke(new Path2D('M92 72 Q98 63 104 72'));
+    } else oval(x,70,4,6,navy);
+    oval(x<80?53:107,81,7,4,'#ffb397');
+  }
+  shape('M69 78 Q80 68 91 78 Q80 92 69 78',orange);
+  ctx.save();
+  ctx.translate(77,37);
+  ctx.rotate(-.12);
+  oval(0,-24,11,11,'#ffbd42');
+  shape('M-42 3 C-42 -36 42 -36 42 3 Z',teal);
+  ctx.fillStyle='#33c2a5';
+  ctx.beginPath();
+  ctx.roundRect(-46,-5,92,15,7);
+  ctx.fill();
+  ctx.restore();
+  if(pose==='book') {
+    shape('M35 103 L80 115 L125 103 L121 139 L80 151 L39 139 Z','#d57619');
+    shape('M38 100 Q63 100 80 112 Q97 100 122 100 L121 131 L80 143 L39 131 Z','#fff3d2');
+    shape('M34 105 L78 116 L78 147 L38 136 Z M82 116 L126 105 L122 136 L82 147 Z','#ffa826');
+    oval(37,121,10,15,navy,-.7);
+    oval(123,121,10,15,navy,.7);
+  }
+}
+function addPip(parent,pose) {
+  const canvas=document.createElement('canvas');
+  canvas.className='pip '+pose;
+  canvas.setAttribute('aria-hidden','true');
+  drawPip(canvas,pose);
+  parent.append(canvas);
+}
+function lessonSymbol(symbol,passed) {
+  const canvas=document.createElement('canvas');
+  canvas.width=96;
+  canvas.height=96;
+  canvas.setAttribute('aria-hidden','true');
+  const ctx=canvas.getContext('2d');
+  ctx.scale(3,3);
+  ctx.fillStyle='white';
+  const shapes={
+    mic:'M11 6 A5 5 0 0 1 21 6 V15 A5 5 0 0 1 11 15 Z M5 12 H8 V15 A8 8 0 0 0 24 15 V12 H27 V15 Q27 24 18 26 V29 H22 V32 H10 V29 H14 V26 Q5 24 5 15 Z',
+    tiles:'M2 2H14V14H2Z M18 2H30V14H18Z M2 18H14V30H2Z M18 18H30V30H18Z',
+    book:'M2 6 Q8 3 15 7 V28 Q9 24 2 26 Z M17 7 Q24 3 30 6 V26 Q24 24 17 28 Z',
+    pencil:'M4 22 L21 5 L28 12 L11 29 L3 30 Z M23 3 Q26 0 29 4 Q33 8 30 10 Z',
+    listen:'M2 16 A14 14 0 0 1 30 16 V25 Q30 29 26 29 H22 V15 H26 A10 10 0 0 0 6 15 H10 V29 H6 Q2 29 2 25 Z',
+    star:'M16 1 L21 11 L32 12 L24 20 L26 31 L16 25 L6 31 L8 20 L0 12 L11 11 Z',
+    check:'M1 17 L6 12 L13 19 L26 5 L31 10 L13 29 Z',
+    plus:'M12 3 H20 V12 H29 V20 H20 V29 H12 V20 H3 V12 H12 Z',
+    minus:'M3 12 H29 V20 H3 Z',
+    times:'M3 8 L8 3 L16 11 L24 3 L29 8 L21 16 L29 24 L24 29 L16 21 L8 29 L3 24 L11 16 Z'
+  };
+  ctx.fill(new Path2D(shapes[passed?'check':symbol]));
+  return canvas;
+}
+function scenery(row,i,bend){
+  const east=bend<=0?' east':'';
+  const island=i%6===2||i%6===5;
+  const boat=i%12===5;
+  const art=boat?
+    '<path fill="#ffffff" d="M77 18 31 77h46z"/><path fill="#ff7755" d="M83 32v45h32z"/><path stroke="#275375" stroke-width="5" d="M80 20v64"/><path fill="#24516a" d="M21 82h108l-18 19H42z"/><path fill="#f7ae3e" d="M21 82h108l-5 7H29z"/>':
+    '<ellipse cx="78" cy="95" rx="65" ry="17" fill="#ffce74"/><ellipse cx="78" cy="90" rx="62" ry="16" fill="#ffe5a3"/><path fill="#b77742" d="M80 91Q95 65 68 36L61 40Q82 68 66 91Z"/><path fill="#118b79" d="M65 40Q36 7 15 40L39 36 44 32 43 37ZM65 40Q90 5 122 38L98 33 95 28 93 35ZM63 40Q80 21 68 8Q48 12 63 40"/><path fill="#26b68e" d="M66 38Q33 25 28 69L45 53 45 47 49 51ZM65 39Q103 25 108 68L89 52 88 46 85 50Z"/><circle fill="#965834" cx="65" cy="43" r="6"/><circle fill="#c87b40" cx="73" cy="42" r="5"/><path fill="#2caa78" d="M92 87Q82 65 99 79Q109 57 111 79Q132 69 117 87Z"/>';
+  if(island) row.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="islet'+east+'" viewBox="0 0 156 125"><ellipse cx="78" cy="99" rx="77" ry="22" fill="#fff" opacity=".66"/><ellipse cx="78" cy="99" rx="72" ry="19" fill="#74d5dd"/>'+art+'</svg>');
+  else if(i%3===1) row.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="ripple'+east+'" viewBox="0 0 60 24"><path d="M3 5q7 8 14 0q7 8 14 0q7 8 14 0M21 16q7 8 14 0q7 8 14 0"/></svg>');
+}
+function drawClimb(container,station,completed) {
+  const size=trails[station.leg].size;
+  const map=document.createElement('div');
+  map.className='climb';
+  const turns=[0,-18,-23,0,18,23];
+  const bends=Array.from({length:size},(_,i)=>turns[i%turns.length]);
+
+  const active=Math.min(size-1,completed);
+  for(let i=0;i<size;i++) {
+    const cleared=i<completed,locked=i>completed;
+    const node=button('',()=>start(station.id,station,i),cleared?'passed':locked?'locked':'ready');
+    const kind=modeAt(i);
+    const name='Schritt '+(i+1)+' · '+modes[kind];
+    node.dataset.kind=kind;
+    node.title=name;
+    node.disabled=locked;
+    node.setAttribute('aria-label',name+(cleared?' wiederholen':locked?' gesperrt':' starten'));
+    node.classList.add('stone');
+    node.style.left=(50+bends[i])+'%';
+    if(bends[i]>=0) node.classList.add('leftLabel');
+
+    node.innerHTML='<b></b><span>'+ (cleared?'✓ '+(i+1):locked?String(i+1):progress.climbs[station.key]?.attempt?'Weiter':'Start')+'</span>';
+    node.firstElementChild.append(lessonSymbol(kind,cleared));
+    if(!cleared&&!locked) node.setAttribute('aria-current','step');
+    const row=document.createElement('div');
+    row.className='pathRow';
+    const x=50+bends[i], nextX=50+(bends[i+1]??0);
+    row.innerHTML='<svg class="track" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M'+x+' 0 C'+x+' 45 '+nextX+' 55 '+nextX+' 100"/></svg>';
+    row.append(node);
+    if(i===active) {
+      addPip(row,station.passed?'book':'wave');
+      row.querySelector('.pip').style[bends[i]>0?'left':'right']='3%';
+    }
+    if(i!==active) scenery(row,i,bends[i]);
+    map.append(row);
+  }
+  const summit=document.createElement('div');
+  summit.className='summit'+(station.passed?' reached':'');
+  summit.innerHTML='<i></i><span>'+(station.passed?'Geschafft!':'Ziel')+'</span>';
+  map.append(summit);
+
+  container.append(map);
+}
+const roundSize=10;
+const passMark=8;
+const progress=cleanProgress(readProgress());
+updateDay();
+let chapter=progress.chapter;
+let attempt=null;
+let activeStop=null;
+let selectedKey=null;
+function stations(worldIndex=chapter) {
+  const list=worlds[worldIndex][3];
+  let open=true;
+  return trails.flatMap((trail,leg)=>list.map((id,index)=>{
+    const key=leg+'-'+id;
+    const passed=progress.trails.includes(key);
+    const station={id,leg,index,key,passed,open};
+    if(!passed) open=false;
+    return station;
+  }));
+}
+function clearedCount(station) {
+  return station.passed?trails[station.leg].size:progress.climbs[station.key]?.cleared??0;
+}
+function summits(stops) {
+  return trails.filter((trail,leg)=>stops.every(stop=>stop.leg!==leg||stop.passed)).length;
+}
+function flags(stops) {
+  const earned=summits(stops);
+  const row=document.createElement('span');
+  row.className='flags';
+  row.setAttribute('role','img');
+  row.setAttribute('aria-label',earned+' von drei Gipfelfahnen');
+  for(const [index,trail] of trails.entries()) {
+    const flag=document.createElement('i');
+    flag.title=trail.name;
+    flag.className=index<earned?'won':'';
+    row.append(flag);
+  }
+  return row;
+}
+function lessonPicker(stops,current) {
+  const dialog=document.createElement('dialog');
+  dialog.className='lessons';
+  dialog.setAttribute('aria-label','Lektionen in '+worlds[chapter][1]);
+  const top=document.createElement('div');
+  top.className='row';
+  const title=document.createElement('h2');
+  title.textContent=worlds[chapter][1];
+  top.append(title,button('Schliessen',()=>dialog.close()));
+  dialog.append(top);
+  for(const [leg,trail] of trails.entries()) {
+    const label=document.createElement('h3');
+    label.textContent=(leg+1)+'. '+trail.name+(leg<summits(stops)?' ✓':'');
+    dialog.append(label);
+    for(const stop of stops.filter(item=>item.leg===leg)) {
+      const item=button('',()=>{
+        if(!stop.open) return;
+        dialog.close();
+        selectedKey=stop.key;
+        showPage('start');
+      });
+      item.disabled=!stop.open;
+      if(stop.key===current.key) item.setAttribute('aria-current','step');
+      const status=stop.passed?'Geschafft':stop.open?clearedCount(stop)+' / '+trail.size:'Gesperrt';
+      item.innerHTML='<span>'+games[stop.id][1]+'</span><small>'+status+'</small>';
+      dialog.append(item);
+    }
+  }
+  content.append(dialog);
+  dialog.showModal();
+  dialog.querySelector('[aria-current]').scrollIntoView({block:'center'});
+}
+function dashboard() {
+  const stops=stations();
+  const next=stops.find(stop=>!stop.passed);
+  const current=stops.find(stop=>stop.key===selectedKey && stop.open)??next??stops.at(-1);
+  const trail=trails[current.leg];
+  const cleared=clearedCount(current);
+  const route=document.createElement('div');
+  route.className='route';
+  route.innerHTML=`
+    <article class="journey">
+      <div class="pathHead"><div class="chapter">
+        <button class="worldMenu">‹ Welten</button>
+        <button class="overview">
+          <small>${worlds[chapter][1]} · ${trail.name}</small>
+          <strong>${games[current.id][1]}</strong>
+        </button>
+        <button class="listButton" aria-label="Alle Lektionen">Lektionen ☰</button>
+      </div>
+      <div class="lessonProgress">
+        <span>Lektion ${stops.indexOf(current)+1} von ${stops.length}</span>
+        <progress aria-label="Schritte geschafft" max="${trail.size}" value="${cleared}"></progress>
+        <strong>${cleared} / ${trail.size}</strong>
+      </div>
+      </div>
+      <section class="pathFlow" aria-label="Lernpfad von oben nach unten"></section>
+      <div class="launch"></div>
+    </article>
+    `;
+  content.append(route);
+  route.querySelector('.worldMenu').onclick=()=>{
+    showPage('worlds');
+    const tile=document.querySelectorAll('.world')[worldOrder.indexOf(chapter)];
+    tile.focus({preventScroll:true});
+    tile.scrollIntoView({block:'nearest'});
+  };
+  for(const trigger of route.querySelectorAll('.overview,.listButton')) {
+    trigger.onclick=()=>lessonPicker(stops,current);
+  }
+  drawClimb(route.querySelector('.pathFlow'),current,cleared);
+  if(current.passed) {
+    const launch=route.querySelector('.launch');
+    if(next) launch.append(button('Weiter zu „'+games[next.id][1]+'“',()=>{
+      selectedKey=next.key;
+      showPage('start');
+    },'primary go'));
+    else launch.append(button('Welt geschafft · Zur Sammlung',()=>showPage('awards'),'primary go'));
+  }
+}
+function worldMenu() {
+  heading('Deine Lernwelten');
+  const path=stations();
+  const next=path.find(stop=>!stop.passed);
+  if(next && (progress.climbs[next.key]?.attempt || clearedCount(next)>0 || path.some(stop=>stop.passed))) {
+    const resume=button('',()=>{
+      selectedKey=next.key;
+      showPage('start');
+    },'resume');
+    resume.innerHTML=toy(artIndex[worlds[chapter][0]])+'<div>Zum Lernpfad<small>'+worlds[chapter][1]+' · '+games[next.id][1]+'</small></div>';
+    content.append(resume);
+  }
+  const sections=document.createElement('div');
+  sections.className='departments';
+  for(const subject of subjects) {
+    const section=document.createElement('section');
+    section.className='subject';
+    const title=document.createElement('h3');
+    title.textContent=subject.title;
+    const tiles=document.createElement('div');
+    tiles.className='tiles';
+    for(const i of subject.worlds) {
+      const [icon,name,theme]=worlds[i];
+      const tile=button('',()=>selectChapter(i),'world');
+      paint(tile,theme);
+      const list=stations(i);
+      const count=list.filter(stop=>stop.passed).length;
+      const current=list.find(item=>!item.passed);
+      const fraction=current?clearedCount(current)/trails[current.leg].size:0;
+      tile.innerHTML=toy(artIndex[icon])+name+'<small>'+count+' von '+list.length+' Lektionen</small><progress aria-label="'+name+'" value="'+(count+fraction)+'" max="'+list.length+'"></progress>';
+      tiles.append(tile);
+    }
+    section.append(title,tiles);
+    sections.append(section);
+  }
+  content.append(sections);
+}
+function gameEntry(i,refresh) {
+  const [icon,title]=games[i];
+  const entry=document.createElement('div');
+  entry.className='entry';
+  const play=button('',()=>start(i),'game');
+  const record=progress.best[i];
+  play.innerHTML=toy(artIndex[icon]??artIndex[worldOf(i)[0]])+'<div>'+title+(record!==undefined?'<br><small>Bestwert '+record+' %</small>':progress.played.includes(i)?' ✓':'')+'</div>';
+  const heart=button('',()=>{
+    const liked=progress.likes.includes(i);
+    progress.likes=liked?progress.likes.filter(id=>id!==i):[...progress.likes,i];
+    save();
+    if(page==='likes') refresh();
+    else mark();
+  },'heart');
+  function mark() {
+    const liked=progress.likes.includes(i);
+    heart.textContent=liked?'♥':'♡';
+    heart.setAttribute('aria-pressed',liked);
+  }
+  heart.setAttribute('aria-label',title+' als Lieblingsspiel');
+  mark();
+  entry.append(play,heart);
+  return entry;
+}
+function searchKey(value) {
+  return value.toLowerCase().trim().replace(/1\s*[x×*]\s*1/g,'einmaleins')
+    .replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
+}
+let closeCatch=null;
+const arcade=[
+  ['Korbfang','Fange die richtige Antwort.'],
+  ['Paarinsel','Verbinde Bild und Wort.'],
+  ['Leuchtbojen','Tippe die Lichter der Reihe nach an.'],
+  ['Zahlenrutsch','Sortiere die Zahlen von 1 bis 8.']
+];
+function spendCoin(){
+  if(progress.coins<1) return false;
+  progress.coins--;
+  save();
+  return true;
+}
+function gameArt(id){
+  const art=[
+    '<path fill="#df8135" d="M46 57h88l-10 33H56z"/><path stroke="#994c21" stroke-width="4" d="M53 74h74m-56-14 4 29m34-29-4 29"/><rect x="40" y="51" width="100" height="12" rx="6" fill="#ffb040"/><g fill="#fff" stroke="#19889a" stroke-width="3"><circle cx="57" cy="27" r="17"/><circle cx="121" cy="20" r="15"/></g><g fill="#17627e"><text x="57" y="35">7</text><text x="121" y="28">3</text></g>',
+    '<g transform="rotate(-12 64 50)"><rect x="32" y="12" width="61" height="76" rx="10" fill="#207c91" stroke="#fff" stroke-width="4"/><path fill="#fbd576" d="m62 27 7 14 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z"/></g><g transform="rotate(11 114 51)"><rect x="86" y="14" width="61" height="76" rx="10" fill="#fff"/><text x="116" y="59" font-size="18" fill="#186978">Stern</text></g>',
+    '<path d="M10 76q12 12 25 0t25 0t25 0t25 0t25 0t25 0" stroke="#978bdc" stroke-width="5" fill="none"/>'+['#ff6955','#ffaf14','#009f93'].map((fill,i)=>'<g transform="translate('+(46+i*44)+' '+(i===1?30:43)+')"><path fill="'+fill+'" d="m-11 0-7 25q18 12 36 0L11 0Z"/><circle fill="'+fill+'" cy="-4" r="10"/><path stroke="#fff" stroke-width="6" d="M-13 12h26"/></g>').join('')+'<path stroke="#ef9823" stroke-linecap="round" stroke-width="4" d="M90 9V3m15 12 5-5m-35 5-5-5"/>',
+    [1,2,3,4,5,6,7,8].map((n,i)=>'<g transform="translate('+(45+i%3*31)+' '+(5+Math.floor(i/3)*31)+')"><rect width="28" height="28" rx="6" fill="'+(i===7?'#fa823e':'#147f78')+'"/><text x="14" y="21" fill="#fff" font-size="19">'+n+'</text></g>').join('')
+  ];
+  return '<svg viewBox="0 0 180 100" aria-hidden="true" text-anchor="middle" font-size="22" font-weight="900">'+art[id]+'</svg>';
+}
+function hall(){
+  const area=document.createElement('section');
+  area.className='arcade';
+  area.innerHTML='<h2>Spielhalle</h2><p>Ein neuer Lernschritt bringt 2 Münzen. Eine Spielrunde kostet 1 Münze.</p>';
+  if(!progress.coins) area.append(button('Münzen verdienen → Zum Lernpfad',()=>showPage('start'),'primary'));
+  const grid=document.createElement('div');
+  grid.className='shelves';
+  for(const [i,[name,description]] of arcade.entries()){
+    const card=document.createElement('article');
+    card.innerHTML='<div class="poster" aria-hidden="true">'+gameArt(i)+'</div><h3>'+name+'</h3><p>'+description+'</p>';
+    const play=button('Spiel öffnen',()=>i?miniGame(i):openCatch());
+    card.append(play);
+    grid.append(card);
+  }
+  area.append(grid,button('Kostenlos üben →',()=>showPage('all'),'practiceLink'));
+  content.append(area);
+}
+function miniGame(id){
+  const [name]=arcade[id];
+  content.replaceChildren();
+  const area=document.createElement('section');
+  area.className='mini';
+  area.append(button('‹ Spielhalle',()=>showPage('arcade')));
+  const title=document.createElement('h2');
+  title.textContent=name;
+  const status=document.createElement('p');
+  status.setAttribute('role','status');
+  status.textContent=id===1?'Finde sechs Paare aus Bildern und Wörtern.':id===2?'Schau zuerst zu und tippe dann die leuchtenden Formen in derselben Reihenfolge an.':'Tippe auf eine Zahl neben dem freien Feld. Sortiere von 1 bis 8.';
+  const board=document.createElement('div');
+  board.className='board game'+id;
+  const play=button('Start · 1 Münze',()=>{
+    if(!area.isConnected||play.hidden) return;
+    if(!spendCoin()) return showPage('start');
+    play.hidden=true;
+    board.replaceChildren();
+    if(id===1) pairsGame();
+    if(id===2) lightsGame();
+    if(id===3) slideGame();
+  },'primary');
+  function price(again=false){
+    play.hidden=false;
+    play.textContent=progress.coins?(again?'Nochmal':'Start')+' · 1 Münze':'Münzen verdienen → Zum Lernpfad';
+  }
+  function end(message){
+    status.textContent=message;
+    for(const key of board.children) key.disabled=true;
+    price(true);
+  }
+  function later(fn,ms){
+    setTimeout(()=>{if(board.isConnected) fn()},ms);
+  }
+  area.append(title,status,board,play);
+  content.append(area);
+  window.scrollTo(0,0);
+  price();
+  function pairsGame(){
+    let first=null,busy=false,found=0,turns=0;
+    const cards=shuffle(shuffle([...words]).slice(0,6).flatMap(([icon,word])=>[[icon,word],[word,word]]));
+    status.textContent='Finde Bild und Wort · 0 / 6';
+    for(const [label,word] of cards){
+      const key=button('?',()=>{
+        if(busy||key.disabled) return;
+        key.textContent=label;
+        key.disabled=true;
+        key.className='face';
+        if(!first){first={key,word};return}
+        turns++;
+        if(word===first.word){
+          found++;
+          key.className=first.key.className='matched';
+          first=null;
+          if(found===6) return end('Alle Paare in '+turns+' Zügen gefunden!');
+        }else{
+          busy=true;
+          later(()=>{
+            for(const tile of [key,first.key]){tile.disabled=false;tile.textContent='?';tile.className=''}
+            first=null;
+            busy=false;
+          },1100);
+        }
+        status.textContent=found+' / 6 Paare · '+turns+' Züge';
+      });
+      board.append(key);
+    }
+  }
+  function lightsGame(){
+    const sequence=[];
+    let pos=0,waiting=true;
+    function flash(i,duration){
+      const tile=board.children[i];
+      tile.classList.add('lit');
+      later(()=>tile.classList.remove('lit'),duration);
+    }
+    function showLights(){
+      waiting=true;
+      pos=0;
+      sequence.push(random(0,3));
+      status.textContent='Schau genau hin · '+sequence.length+' / 8';
+      sequence.forEach((n,i)=>later(()=>flash(n,510),500+i*800));
+      later(()=>{waiting=false;status.textContent='Du bist dran! · '+sequence.length+' / 8'},500+sequence.length*800);
+    }
+    for(const [i,symbol] of ['●','▲','★','■'].entries()){
+      const key=button(symbol,()=>{
+        if(waiting) return;
+        if(sequence[pos]!==i){
+          waiting=true;
+          return end('Bis Stufe '+sequence.length+'! Jetzt wäre '+board.children[sequence[pos]].textContent+' dran gewesen.');
+        }
+        flash(i,180);
+        if(++pos===sequence.length){
+          if(pos===8) return end('Alle acht Folgen geschafft!');
+          showLights();
+        }
+      });
+      board.append(key);
+    }
+    showLights();
+  }
+  function slideGame(){
+    const tiles=[1,2,3,4,5,6,7,8,0];
+    let moves=0;
+    const solved=()=>tiles.join('')==='123456780';
+    function neighbours(){
+      const blank=tiles.indexOf(0);
+      return tiles.map((_,i)=>i).filter(i=>Math.abs(i%3-blank%3)+Math.abs(Math.floor(i/3)-Math.floor(blank/3))===1);
+    }
+    function swap(i){
+      const blank=tiles.indexOf(0);
+      [tiles[blank],tiles[i]]=[tiles[i],0];
+      return blank;
+    }
+    let prev=-1;
+    for(let n=0;n<18||solved();n++) prev=swap(pick(neighbours().filter(i=>i!==prev)));
+    function draw(){
+      board.replaceChildren();
+      status.textContent='Sortiere 1 bis 8 · '+moves+' Züge';
+      for(const [i,n] of tiles.entries()){
+        const key=button(n?String(n):'',()=>{
+          if(!neighbours().includes(i)) return;
+          swap(i);moves++;draw();
+          if(solved()) end('Geschafft in '+moves+' Zügen!');
+        });
+        key.disabled=!neighbours().includes(i);
+        if(!n) key.className='empty';
+        board.append(key);
+      }
+    }
+    draw();
+  }
+}
+$('.wallet').onclick=()=>showPage('arcade');
+function openCatch() {
+  stopAudio();
+  scrollPosition=window.scrollY;
+  $('#home').hidden=true;
+  $('#catcher').hidden=false;
+  window.scrollTo(0,0);
+  const field=$('#field'), basket=$('#basket'), score=$('#catchScore');
+  const prompt=$('#catchPrompt'), info=$('#catchInfo'), controls=$('#catchKeys');
+  const toggle=$('#catchToggle');
+  const topic=$('#catchTopic');
+  const drops=[...field.querySelectorAll('.drop')];
+  let lane=1,wave=0,caught=0,elapsed=0,last=0,frame=0,delay=0;
+  let target,options,running=false,between=false;
+  const keys=new AbortController();
+  function move(value) {
+    lane=Math.max(0,Math.min(2,value));
+    basket.style.left=(lane+.5)*100/3+'%';
+    for(const [i,key] of [...controls.children].entries()) key.setAttribute('aria-pressed',i===lane);
+  }
+  function prepare() {
+    wave++;
+    elapsed=0;
+    between=false;
+    let pool;
+    if(topic.value==='letters') {
+      const [icon,word]=pick(words);
+      prompt.textContent='Anfang von '+icon+' '+word+'?';
+      target=word[0];
+      pool=abc;
+    } else {
+      const times=topic.value==='times';
+      const a=random(1,10),b=random(1,10);
+      target=times?a*b:a+b;
+      prompt.textContent=a+(times?' × ':' + ')+b+' = ?';
+      pool=[target+1,target-1,target+2,target+3].filter(n=>n<=100);
+    }
+    options=task('', '', target,pool).options;
+    drops.forEach((drop,i)=>{
+      drop.textContent=options[i];
+      drop.style.top='0px';
+      drop.className='drop';
+    });
+    info.textContent='Fange die richtige Antwort!';
+    score.textContent='Runde '+wave+' / 10 · '+caught+' Treffer';
+  }
+  function tick(now) {
+    if(!running) return;
+    const delta=last?Math.min(now-last,80):0;
+    last=now;
+    if(between) {
+      delay-=delta;
+      if(delay<=0) prepare();
+    } else {
+      elapsed+=delta;
+      const fraction=Math.min(1,elapsed/(5400-wave*210));
+      const distance=field.clientHeight-basket.offsetHeight-drops[0].offsetHeight+9;
+      for(const drop of drops) drop.style.top=distance*fraction+'px';
+      if(fraction===1) {
+        const hit=options[lane]===target;
+        drops[options.indexOf(target)].classList.add('hit');
+        if(hit) {
+          caught++;
+          progress.stars++;
+          updateDay();
+          progress.daily++;
+          save();
+        } else drops[lane].classList.add('missed');
+        info.textContent=hit?'Gefangen! +1 Stern':'Richtig war '+target+'.';
+        score.textContent='Runde '+wave+' / 10 · '+caught+' Treffer';
+        between=true;
+        delay=1200;
+        if(wave===10) {
+          pause();
+          toggle.textContent=progress.coins?'Nochmal · 1 Münze':'Zum Lernpfad';
+          topic.disabled=false;
+          prompt.textContent=caught+' von 10 gefangen!';
+          return;
+        }
+      }
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function pause() {
+    running=false;
+    cancelAnimationFrame(frame);
+    toggle.textContent='Weiterspielen';
+  }
+  toggle.onclick=()=>{
+    if(running) return pause();
+    if(!wave||wave===10&&between) {
+      if(!spendCoin()) return showPage('start');
+      wave=0;
+      caught=0;
+      topic.disabled=true;
+      prepare();
+    }
+    last=0;
+    running=true;
+    toggle.textContent='Pause';
+    frame=requestAnimationFrame(tick);
+  };
+  controls.replaceChildren();
+  for(const [i,name] of ['Links','Mitte','Rechts'].entries()) {
+    controls.append(button(name,()=>move(i)));
+  }
+  field.onpointerdown=event=>{
+    const rect=field.getBoundingClientRect();
+    move(Math.floor(3*(event.clientX-rect.left)/rect.width));
+  };
+  window.addEventListener('keydown',event=>{
+    if(event.target===topic) return;
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight') {
+      event.preventDefault();
+      move(lane+(event.key==='ArrowLeft'?-1:1));
+    }
+  },{signal:keys.signal});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && running) pause();
+  },{signal:keys.signal});
+  closeCatch=()=>{
+    pause();
+    keys.abort();
+    field.onpointerdown=null;
+    toggle.onclick=null;
+    $('#catcher').hidden=true;
+    closeCatch=null;
+  };
+  $('#exitCatch').onclick=()=>showPage('arcade',true);
+  topic.disabled=false;
+  toggle.textContent=progress.coins?'Start · 1 Münze':'Münzen verdienen → Zum Lernpfad';
+  prompt.textContent='Korbfang';
+  info.textContent='Tippe auf eine Spur oder benutze die Pfeiltasten.';
+  score.textContent='10 Runden';
+  for(const drop of drops) { drop.className='drop'; drop.textContent='?'; drop.style.top='15%'; }
+  move(1);
+}
+
+function catalog() {
+  const likes=page==='likes';
+  heading(likes?'Meine Lieblinge':'Kostenlos üben');
+  if(!likes) {
+    const practice=document.createElement('div');
+    practice.className='mobileQuick';
+    practice.append(button('Mischrunde',()=>start(-1)));
+    if(progress.errors.length) practice.append(button('Nochmal üben ('+progress.errors.length+')',()=>start(-2)));
+    content.append(practice);
+  }
+  const results=document.createElement('div');
+  const field=document.createElement('input');
+  field.type='search';
+  field.placeholder='Spiel oder Lernwelt suchen';
+  field.setAttribute('aria-label','Spiele suchen');
+  field.value=search;
+  field.oninput=()=>{search=field.value;fill();};
+  function fill() {
+    results.replaceChildren();
+    const query=searchKey(search);
+    for(const subject of subjects) {
+      const section=document.createElement('section');
+      section.className='subject';
+      for(const index of subject.worlds) {
+        const [icon,title,theme,gameIds]=worlds[index];
+        const matches=gameIds.filter(id=>{
+          const label=searchKey([subject.title,title,games[id][1]].join(' '));
+          return (!likes||progress.likes.includes(id)) && label.includes(query);
+        });
+        if(!matches.length) continue;
+        const group=document.createElement('details');
+        group.className='gameGroup';
+        paint(group,theme);
+        const summary=document.createElement('summary');
+        summary.innerHTML=toy(artIndex[icon])+title+'<small>'+matches.length+(matches.length===1?' Spiel':' Spiele')+'</small>';
+        group.open=!!query || likes || expanded===index;
+        group.ontoggle=()=>{
+          if(query||likes||!group.isConnected) return;
+          if(group.open) {
+            if(expanded!==index) group.scrollIntoView({block:'start'});
+            expanded=index;
+          } else if(expanded===index) expanded=-1;
+        };
+        if(!query&&!likes) group.name='games';
+        const grid=document.createElement('div');
+        grid.className='catalog';
+        for(const id of matches) grid.append(gameEntry(id,fill));
+        group.append(summary,grid);
+        section.append(group);
+      }
+      if(section.children.length) {
+        const title=document.createElement('h3');
+        title.textContent=subject.title;
+        section.prepend(title);
+        results.append(section);
+      }
+    }
+    if(!results.children.length) {
+      const empty=document.createElement('div');
+      empty.className='box';
+      empty.textContent=likes&&!progress.likes.length?'Tippe auf das Herz neben einem Spiel, um es hier zu speichern.':'Kein Spiel gefunden. Probiere ein anderes Wort.';
+      results.append(empty);
+      if(likes&&!progress.likes.length) results.append(button('Spiele entdecken',()=>{
+        search='';
+        showPage('all');
+      },'primary'));
+    }
+    field.hidden=likes&&!progress.likes.length;
+  }
+  fill();
+  content.append(field,results);
+}
+function awards() {
+  heading('Meine Sammlung');
+  const record=document.createElement('details');
+  record.className='passport';
+  const total=worlds.reduce((sum,world,i)=>sum+summits(stations(i)),0);
+  record.innerHTML='<summary>Gipfelfahnen · '+total+' / 36</summary>';
+  const table=document.createElement('div');
+  for(const i of worldOrder) {
+    const item=button(worlds[i][1],()=>selectChapter(i));
+    item.append(flags(stations(i)));
+    table.append(item);
+  }
+  record.append(table);
+  content.append(record);
+  const badges=[
+    ['🐣','Erste Runde',progress.rounds,1,'Runde'],
+    ['⭐','Sternfänger',progress.stars,25,'Sterne'],
+    ['🏆','Goldpinguin',progress.stars,100,'Sterne'],
+    ['💎','Fehlerfrei',progress.perfect,5,'perfekte Runden'],
+    ['🗺️','Entdecker',done(ids),20,'Spiele'],
+    ['👑','Lernkrone',done(ids),72,'Spiele'],
+    ...worlds.map(([icon,title,theme,list])=>[icon,title,done(list),list.length,'Spiele'])
+  ];
+  const grid=document.createElement('div');
+  grid.className='tiles badges';
+  for(const [icon,title,value,goal,unit] of badges) {
+    const card=document.createElement('div');
+    const earned=value>=goal;
+    card.className='box '+(earned?'earned':'locked');
+    card.innerHTML=toy(artIndex[icon])+'<h3>'+title+'</h3><small>'+Math.min(value,goal)+' / '+goal+' '+unit+'</small><progress max="'+goal+'" value="'+value+'" aria-label="'+title+'"></progress>';
+    if(artIndex[icon]===0) addPip(card.querySelector('.toy'),'logo');
+    grid.append(card);
+  }
+  content.append(grid);
+}
+for(const tab of document.querySelectorAll('nav button')) tab.onclick=()=>{
+  search='';
+  expanded=-1;
+  if(tab.dataset.page==='start') selectedKey=null;
+  showPage(tab.dataset.page);
+};
+let game,round,position,points,spoken,firstTry;
+const modes={
+  book:'Auswählen', pencil:'Eingeben', listen:'Zuhören', mic:'Sprechen',
+  tiles:'Einsetzen', star:'Merken'
+};
+function modeAt(step) {
+  if(step===3) return 'mic';
+  return ['book','pencil','listen','star','tiles'][step%5];
+}
+let mode='book';
+let endRecording=null;
+function stopAudio() {
+  window.speechSynthesis?.cancel();
+  endRecording?.();
+  endRecording=null;
+}
+function speakText(text,lang='de-DE') {
+  if(!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang=lang;
+  utterance.rate=.82;
+  speechSynthesis.speak(utterance);
+}
+function speakingControls() {
+  const controls=$('#module');
+  const status=document.createElement('small');
+  const recorderButton=button('Aufnehmen',record);
+  const player=document.createElement('audio');
+  player.controls=true;
+  player.hidden=true;
+  let stream,recorder,timer,clip,closed=false;
+  function release() {
+    clearTimeout(timer);
+    if(recorder?.state==='recording') recorder.stop();
+    stream?.getTracks().forEach(track=>track.stop());
+  }
+  function forget() {
+    player.pause();
+    player.removeAttribute('src');
+    player.hidden=true;
+    if(clip) URL.revokeObjectURL(clip);
+    clip=null;
+  }
+  endRecording=()=>{
+    closed=true;
+    release();
+    forget();
+  };
+  async function record() {
+    if(recorder?.state==='recording') {
+      recorderButton.disabled=true;
+      release();
+      return;
+    }
+    recorderButton.disabled=true;
+    window.speechSynthesis?.cancel();
+    forget();
+    try {
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(closed) return release();
+      const chunks=[];
+      recorder=new MediaRecorder(stream);
+      recorder.ondataavailable=event=>chunks.push(event.data);
+      recorder.onstop=()=>{
+        if(closed) return;
+        clip=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));
+        player.src=clip;
+        player.hidden=false;
+        recorderButton.textContent='Noch einmal aufnehmen';
+        recorderButton.disabled=false;
+        status.textContent='Hör dir deine Stimme an und wähle die Antwort.';
+      };
+      recorder.start();
+      recorderButton.textContent='Stopp';
+      recorderButton.disabled=false;
+      status.textContent='Sprich jetzt. Nach 6 Sekunden stoppt die Aufnahme.';
+      timer=setTimeout(release,6000);
+    } catch {
+      release();
+      recorderButton.hidden=true;
+      status.textContent='Sprich laut vor und wähle dann die Antwort.';
+    }
+  }
+  recorderButton.hidden=!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  status.textContent=recorderButton.hidden?'Sprich laut vor und wähle die Antwort.':'Sag die Antwort laut und tippe sie an. Die Aufnahme ist freiwillig.';
+  controls.append(recorderButton,player,status);
+}
+window.addEventListener('pagehide',stopAudio);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) stopAudio();
+});
+function textAnswer(current,tiles) {
+  const controls=$('#module');
+  const form=document.createElement('form');
+  const input=document.createElement('input');
+  input.placeholder=tiles?'Wähle die passende Antwort':'Deine Antwort';
+  input.setAttribute('aria-label','Deine Antwort');
+  input.autocomplete='off';
+  input.spellcheck=false;
+  input.maxLength=120;
+  input.readOnly=tiles;
+  if(typeof current.answer==='number') input.inputMode='numeric';
+  const submit=button('Prüfen',()=>form.requestSubmit(),'primary');
+  submit.disabled=true;
+  input.oninput=()=>{submit.disabled=!input.value.trim();};
+  form.append(input);
+  const expected=String(current.answer);
+  if(tiles) {
+    const bank=document.createElement('div');
+    bank.className='wordBank';
+    for(const option of current.options) {
+      const key=button(String(option),()=>{
+        input.value=String(option);
+        for(const choice of bank.children) choice.setAttribute('aria-pressed',String(choice===key));
+        input.oninput();
+      });
+      key.type='button';
+      key.setAttribute('aria-pressed','false');
+      bank.append(key);
+    }
+    form.append(bank);
+  }
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(!input.value.trim()||submit.disabled) return;
+    const matches=searchKey(input.value)===searchKey(expected);
+    input.readOnly=true;
+    input.className=matches?'right':'wrong';
+    checkPathAnswer(current,submit,matches?current.answer:null);
+    for(const key of form.querySelectorAll('button')) key.disabled=true;
+  };
+  form.append(submit);
+  controls.append(form);
+}
+function showModule(current) {
+  const controls=$('#module');
+  const prompt=$('#prompt');
+  if(mode==='pencil'||mode==='tiles') {
+    textAnswer(current,mode==='tiles');
+    return;
+  }
+  if(mode==='mic') speakingControls();
+  if(mode==='listen') {
+    const phrase=String(current.spoken||current.prompt);
+    const reveal=button('Text zeigen',()=>{
+      prompt.hidden=false;
+      reveal.hidden=true;
+    });
+    if(window.speechSynthesis) {
+      prompt.hidden=true;
+      controls.append(button('▶ Anhören',()=>speakText(phrase),'primary'),reveal);
+    }
+  }
+  offer(current);
+}
+// Bei Bildantworten wird das Motiv zur Frage, das Wort zur Antwort.
+function adaptTask(item,id) {
+  if(mode==='tiles') {
+    if(id===67) return games[66][2]();
+    if(id===2) return task('Welches Wort passt in die Lücke?',item.prompt,item.spoken,words.map(pair=>pair[1]),item.spoken);
+    if(id===1) return task('Welches Wort passt zum Bild?',item.prompt,item.spoken,words.map(pair=>pair[1]),item.spoken,'picture');
+    if(id===22) return task('Welches Wort endet auf …',item.answer,item.prompt,words.map(pair=>pair[1]).filter(word=>word.at(-1)!==item.answer));
+    if(id===28 || id===33) {
+      const names={'>':'grösser als','<':'kleiner als','=':'gleich','+':'plus','−':'minus'};
+      return task('Was passt an die Stelle von „?“',item.prompt,names[item.answer],item.options.map(value=>names[value]));
+    }
+    if(/^\d+$/.test(String(item.answer))) return item;
+  }
+  if(mode==='book'||mode==='star') return item;
+  if(mode==='listen') {
+    const sound=String(item.spoken||'');
+    if(sound && !/\p{Extended_Pictographic}/u.test(sound) && item.style!=='memory') {
+      return {...item,spoken:sound,question:'Hör genau zu. '+item.question};
+    }
+    if(!/\p{Extended_Pictographic}/u.test(String(item.answer))) {
+      return {...item,prompt:item.answer,spoken:String(item.answer),style:'',question:'Welche Antwort hörst du?'};
+    }
+    const [picture,word]=pick(words);
+    return task('Welches Bild hörst du?',word,picture,words.map(pair=>pair[0]),word);
+  }
+  const answer=String(item.answer);
+  if(/\p{Extended_Pictographic}/u.test(answer) && /^[a-zäöü]+$/i.test(String(item.prompt))) {
+    return task('Wie heisst das Bild?',answer,item.prompt,words.map(pair=>pair[1]),String(item.prompt),'picture');
+  }
+  if(item.style==='memory'||/\p{Extended_Pictographic}/u.test(answer)) {
+    const [picture,word]=pick(words);
+    return task('Wie heisst das Bild?',picture,word,words.map(pair=>pair[1]),word,'picture');
+  }
+  if(mode==='tiles' && (answer.length===1 || item.options.some(value=>/\p{Extended_Pictographic}/u.test(String(value))))) {
+    const [picture,word]=pick(words);
+    return task('Wähle das passende Wort.',picture,word,words.map(pair=>pair[1]),word,'picture');
+  }
+  return item;
+}
+
+function start(index,station=null,step=null) {
+  if(station) {
+    station=stations().find(item=>item.key===station.key && item.id===index);
+    if(!station?.open) return;
+    const cleared=clearedCount(station);
+    step=step??Math.min(cleared,trails[station.leg].size-1);
+    if(!Number.isInteger(step)||step<0||step>cleared||step>=trails[station.leg].size) return;
+    selectedKey=station.key;
+  }
+  mode=station?modeAt(step):'book';
+  activeStop=station;
+  if(!$('#home').hidden) scrollPosition=window.scrollY;
+  game=index;
+  $('#home').hidden=true;
+  $('#play').hidden=false;
+  $('#options').hidden=index===-2 || (page==='start' && index>=0);
+  $('#table').hidden=!(index>=8 && index<=11);
+  $('#range').hidden=!(index===6 || index===7 || index>=24 && index<=35);
+  limit=station?[10,20,50][station.leg]:$('#range').hidden?20:Number($('#limit').value);
+  const world=index>=0?worldOf(index):null;
+  paint($('#panel'),world?.[2]??0);
+  $('#name').textContent=index===-2?'Knifflige Aufgaben':index===-1?'Mischrunde':games[index][1];
+  const size=station?roundSize:Number($('#length').value);
+  const pool=station?world[3].filter(id=>id!==index):ids;
+  if(station) $('#name').textContent=modes[mode]+' · '+games[index][1];
+  const onPath=station && step===clearedCount(station);
+  const saved=onPath && progress.climbs[station.key];
+  attempt=saved?.attempt??null;
+  round=[];
+  let order=[];
+  if(attempt) round=attempt.round;
+  else if(index===-2) round=shuffle(progress.errors);
+  else for(let i=0;i<size;i++) {
+    if(!order.length) order=shuffle(pool);
+    const review=station && ((station.leg===1 && i%3===2) || (station.leg===2 && i%2===1));
+    const id=index<0 || review?order.pop():index;
+    const generate=()=>adaptTask(games[id][2](),id);
+    let current=generate();
+    for(let retry=0;retry<24 && round.some(old=>old.id===id && old.prompt===current.prompt && old.answer===current.answer);retry++) current=generate();
+    round.push({...current,id});
+  }
+  if(station && !attempt) {
+    attempt={
+      round,
+      results:Array(roundSize).fill(null),
+      pending:round.map((_,i)=>i)
+    };
+    if(onPath) {
+      // Bereits freigeschaltete Schritte aus der alten Version bleiben erhalten.
+      progress.climbs[station.key]={cleared:step,points:saved?.points??0,attempt};
+      save();
+    }
+  }
+  position=attempt?attempt.pending[0]:0;
+  points=attempt?attempt.results.filter(Boolean).length:0;
+  show();
+  window.scrollTo(0,0);
+}
+function menu() {
+  showPage(page,page!=='start');
+}
+function markRound(id,score,length) {
+  progress.rounds++;
+  if(score===length) progress.perfect++;
+  if(id<0) return;
+  if(!progress.played.includes(id)) progress.played.push(id);
+  progress.best[id]=Math.max(progress.best[id]||0,Math.round(score*100/length));
+}
+function completeStep() {
+  const state=progress.climbs[activeStop.key];
+  if(!state || state.attempt!==attempt || activeStop.passed) return false;
+  state.cleared++;
+  progress.coins+=2;
+  state.points+=points;
+  delete state.attempt;
+  const size=trails[activeStop.leg].size;
+  if(state.cleared===size) {
+    progress.trails.push(activeStop.key);
+    markRound(activeStop.leg===0?game:-1,state.points,size*roundSize);
+    delete progress.climbs[activeStop.key];
+    activeStop.passed=true;
+  }
+  return true;
+}
+function stepResult(advanced,lastCorrection) {
+  const actions=$('#actions');
+  const feedback=$('#feedback');
+  const finished=advanced && activeStop.passed;
+  const next=stations().find(stop=>!stop.passed);
+  const title=finished?(next?'Lektion geschafft!':'Welt geschafft!'):'Runde geschafft!';
+  $('#question').textContent=title;
+  $('#choices').replaceChildren();
+  $('#prompt').className='';
+  $('#prompt').innerHTML=toy(finished?4:5);
+  feedback.textContent=points+' von '+roundSize+' richtig';
+  if(lastCorrection) {
+    const correction=document.createElement('p');
+    correction.textContent=lastCorrection;
+    feedback.append(correction);
+  }
+  const summary=document.createElement('p');
+  if(finished && activeStop.index===worlds[chapter][3].length-1) {
+    const trophy=document.createElement('div');
+    trophy.className='earnedFlag';
+    trophy.append(flags(stations()),'Gipfelfahne für „'+trails[activeStop.leg].name+'“!');
+    feedback.append(trophy);
+  }
+  if(!advanced) summary.textContent='Gut wiederholt!';
+  else if(finished) summary.textContent=next?'Neu: '+games[next.id][1]:'Alle Lektionen dieser Welt sind geschafft.';
+  else summary.textContent='Schritt '+(clearedCount(activeStop)+1)+' ist frei!';
+  if(advanced) summary.textContent+=' +2 Münzen';
+  feedback.append(summary);
+  spoken=title+' '+feedback.innerText;
+  actions.append(button('Zum Lernpfad',()=>{
+    if(advanced && next) selectedKey=next.key;
+    menu();
+  },'primary'));
+
+  if(finished && !next) actions.append(button('Meine Sammlung',()=>showPage('awards')));
+}
+function showScore() {
+  $('#score').hidden=!attempt;
+  if(!attempt) return;
+  $('#score').textContent=points+' / '+roundSize+' richtig · Ziel: '+passMark;
+  const dots=$('#dots').children;
+  attempt.results.forEach((result,i)=>{
+    dots[i].className=result===true?'filled':result===false?'miss':'';
+  });
+}
+function checkPathAnswer(current,choice,option) {
+  if(choice.disabled || position!==attempt.pending[0]) return;
+  stopAudio();
+  if(mode==='mic'||mode==='listen') $('#module').replaceChildren();
+  $('#prompt').hidden=false;
+  const right=option===current.answer;
+  const retry=attempt.results[position]===false;
+  const same=item=>item.id===current.id && item.prompt===current.prompt && item.answer===current.answer;
+  for(const item of $('#choices').children) {
+    item.disabled=true;
+    if(item.textContent===String(current.answer)) item.className='right';
+  }
+  // Jede Aufgabe hat einen festen Platz in der Runde. Fehler wandern ans Ende.
+  attempt.pending.shift();
+  attempt.results[position]=right;
+  if(right) {
+    points++;
+    if(!retry) progress.stars++;
+    progress.errors=progress.errors.filter(item=>!same(item));
+    updateDay();
+    progress.daily++;
+  } else {
+    choice.className='wrong';
+    attempt.pending.push(position);
+    if(!progress.errors.some(same)) progress.errors=[current,...progress.errors].slice(0,20);
+  }
+  showScore();
+  const allAnswered=!attempt.results.includes(null);
+  if(allAnswered && points>=passMark) {
+    $('#module').replaceChildren();
+    const advanced=completeStep();
+    save();
+    stepResult(advanced,right?'':'Bei der letzten Aufgabe war „'+current.answer+'“ richtig.');
+  } else {
+    save();
+    let message=right?(retry?'Jetzt stimmt es!':'Richtig!'):'Richtig ist „'+current.answer+'“.';
+    if(allAnswered) {
+      const missing=passMark-points;
+      message+=missing===1?' Noch eine richtige Antwort.':' Noch '+missing+' richtige Antworten.';
+    } else if(!right) message+=' '+hintFor(current);
+    $('#feedback').textContent=message;
+    $('#actions').append(button(allAnswered?'Fehler üben →':'Weiter →',()=>{
+      position=attempt.pending[0];
+      show();
+      window.scrollTo(0,0);
+    },'primary'));
+  }
+  const action=$('#actions button');
+  action.focus({preventScroll:true});
+  action.scrollIntoView({block:'nearest'});
+}
+function finish() {
+  markRound(game,points,round.length);
+  save();
+  $('#question').textContent='Geschafft! Alle '+round.length+' Aufgaben gelöst.';
+  $('#prompt').innerHTML=toy(4);
+  spoken=$('#question').textContent+' Du hast '+points+' Sterne gesammelt.';
+  $('#feedback').textContent=points+' von '+round.length+' Sternen beim ersten Versuch';
+  if(game!==-2) $('#actions').append(button('Nochmal spielen',()=>start(game),'primary'));
+  if(progress.errors.length) $('#actions').append(button('Kniffliges üben',()=>start(-2)));
+  $('#actions').append(button('Zurück',menu));
+}
+function show() {
+  stopAudio();
+  $('#module').replaceChildren();
+  $('#prompt').hidden=false;
+  const current=round[position];
+  $('#dots').replaceChildren();
+  for(let i=0;i<round.length;i++) {
+    const dot=document.createElement('i');
+    if(!attempt && i<position) dot.className='filled';
+    $('#dots').append(dot);
+  }
+  showScore();
+  $('#choices').replaceChildren();
+  $('#actions').replaceChildren();
+  $('#feedback').textContent='';
+  $('#prompt').className='';
+  $('#name').focus({preventScroll:true});
+  if(!current) return finish();
+  firstTry=true;
+  const prefix=attempt?.results[position]===false?'Wiederholung':(position+1)+' / '+round.length;
+  $('#question').textContent=prefix+' · '+current.question;
+  $('#prompt').className=String(current.prompt).length>13?'long':current.style;
+  if(current.style==='count') {
+    $('#prompt').replaceChildren();
+    for(let i=0;i<current.prompt;i++) {
+      const fruit=document.createElement('span');
+      fruit.textContent='🍓';
+      $('#prompt').append(fruit);
+    }
+  } else $('#prompt').textContent=current.prompt;
+  spoken=current.question+' '+current.spoken;
+  if(current.style==='memory'||mode==='star') {
+    const original=$('#question').textContent;
+    if(current.style!=='memory') $('#question').textContent='Merke dir die Aufgabe. '+current.question;
+    $('#actions').append(button('Ich bin bereit!',()=>{
+      $('#prompt').textContent='❓';
+      $('#question').textContent=current.style==='memory'?'Welches Bild war dabei?':original;
+      spoken=$('#question').textContent;
+      $('#actions').replaceChildren();
+      offer(current);
+    },'primary'));
+  } else showModule(current);
+}
+function offer(current) {
+  const compact=current.options.every(option=>String(option).length<=3);
+  $('#choices').classList.toggle('compact',compact);
+  $('#choices').style.setProperty('--columns',current.options.length);
+  spoken+='. Zur Auswahl stehen '+current.options.join(', ');
+  for(const option of current.options) {
+    const choice=button(option,()=>check(current,choice,option));
+    $('#choices').append(choice);
+  }
+}
+function hintFor(current) {
+  const numbers=String(current.prompt).match(/\d+/g)?.map(Number);
+  if(!numbers && [6,7,8,9,10].includes(current.id)) return 'Versuch es noch einmal.';
+  switch(current.id) {
+    case 4: return 'Zähle von links nach rechts. Eine volle Reihe hat fünf Beeren.';
+    case 6: return 'Starte bei '+numbers[0]+' und zähle '+numbers[1]+' weiter.';
+    case 7: return 'Starte bei '+numbers[0]+' und zähle '+numbers[1]+' zurück.';
+    case 8: return 'Zähle '+numbers[0]+' Mal die '+numbers[1]+' dazu.';
+    case 9: return 'Zähle in '+numbers[0]+'er-Schritten bis '+numbers[1]+'. Wie viele Schritte brauchst du?';
+    case 10: return 'Verteile '+numbers[0]+' Dinge auf '+numbers[1]+' gleich grosse Gruppen.';
+    case 11: return 'Schau auf den Abstand zwischen den ersten zwei Zahlen.';
+    case 3: return 'Sprich beide Wörter laut. Klingen die Enden gleich?';
+    case 1: return 'Sprich das Wort langsam. Was hörst du ganz am Anfang?';
+    case 2: return 'Lies die Buchstaben vor und nach der Lücke.';
+    case 24: return 'Zähle von der gezeigten Zahl einen Schritt rückwärts.';
+    case 25: return 'Zähle von der gezeigten Zahl einen Schritt vorwärts.';
+    case 26: return 'Welche Zahl liegt auf dem Zahlenstrahl am weitesten rechts?';
+    case 27: return 'Welche Zahl liegt auf dem Zahlenstrahl am weitesten links?';
+    case 28: return 'Die offene Seite zeigt zur grösseren Zahl. Sind beide gleich, nimm das Gleichheitszeichen.';
+    case 29: return 'Welche Zahl lässt sich ohne Rest in Zweiergruppen aufteilen?';
+    case 30: return 'Zähle die Zahl zu sich selbst dazu.';
+    case 31: return 'Teile die Zahl in zwei gleich grosse Gruppen.';
+    case 32: return 'Zähle von der ersten Zahl bis zur Zielzahl. Wie viele Schritte brauchst du?';
+    case 34: return 'Zähle beide Preise zusammen.';
+    case 35: return 'Ziehe die weggeflogenen Ballons von der Anfangszahl ab.';
+    default: return 'Probier es noch einmal. Du schaffst das!';
+  }
+}
+function check(current,choice,option) {
+  if(attempt) return checkPathAnswer(current,choice,option);
+  const same=item=>item.id===current.id && item.prompt===current.prompt && item.answer===current.answer;
+  if(option!==current.answer) {
+    choice.className='wrong';
+    choice.disabled=true;
+    firstTry=false;
+    if(!progress.errors.some(same)) progress.errors=[current,...progress.errors].slice(0,20);
+    save();
+    $('#feedback').textContent=hintFor(current);
+    return;
+  }
+  choice.className='right';
+  for(const item of $('#choices').children) item.disabled=true;
+  if(firstTry) {
+    points++;
+    progress.stars++;
+    progress.errors=progress.errors.filter(item=>!same(item));
+  }
+  updateDay();
+  progress.daily++;
+  save();
+  $('#feedback').innerHTML=firstTry?toy(5)+'Richtig! Ein Stern für dich.':'Richtig! Gut weitergemacht.';
+  const next=button(position===round.length-1?'Ergebnis ansehen':'Weiter →',()=>{
+    position++;
+    show();
+    window.scrollTo(0,0);
+  },'primary');
+  $('#actions').append(next);
+  next.focus({preventScroll:true});
+  next.scrollIntoView({block:'nearest'});
+}
+$('#back').onclick=menu;
+
+for(const select of document.querySelectorAll('#options select')) select.onchange=()=>start(game);
+$('#read').hidden=!window.speechSynthesis;
+$('#read').onclick=()=>speakText(spoken);
+addPip($('#basket'),'wave');
+addPip($('.logo'),'logo');
+save();
+showPage('start');
+</script>
+</body>
+</html>
