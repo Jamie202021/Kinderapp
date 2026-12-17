@@ -1,0 +1,50 @@
+name: Lernfuchs Runde 2
+on:
+  push:
+    paths:
+      - "deploy/r2.ok"
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Paket zusammensetzen und pruefen
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require("fs"), zlib = require("zlib");
+          const dir = "parts/r2";
+          const files = fs.readdirSync(dir).filter(f => f.endsWith(".b64")).sort();
+          if (files.length !== 63) { console.error("Teile unvollstaendig:", files.length); process.exit(1); }
+          const b64 = files.map(f => fs.readFileSync(dir + "/" + f, "utf8").trim()).join("");
+          fs.writeFileSync("payload.tar", zlib.brotliDecompressSync(Buffer.from(b64, "base64")));
+          NODE
+          rm -rf staging
+          mkdir -p staging
+          tar -xf payload.tar -C staging
+          (cd staging && sha256sum -c SHA256SUMS.txt)
+          echo "Paket OK"
+      - name: Dateien uebernehmen, Icons erzeugen, committen
+        run: |
+          set -euo pipefail
+          for f in index.html lernfuchs.html styles.css games.js app.js manifest.webmanifest sw.js security.test.cjs pip.security.test.cjs make-icons.cjs; do cp "staging/$f" "$f"; done
+          node make-icons.cjs icons
+          ls -la icons
+          rm -rf staging payload.tar
+          git config user.name "Lernfuchs"
+          git config user.email "lernfuchs@users.noreply.github.com"
+          git rm -r -q parts deploy .github/workflows/deploy-r2.yml
+          git add index.html lernfuchs.html styles.css games.js app.js manifest.webmanifest sw.js security.test.cjs pip.security.test.cjs make-icons.cjs icons
+          git commit -q -m "Lernfuchs Runde 2: Profile, Erwachsenenbereich, Alltagsspiele, PWA und Lernfuchs-Begleiter"
+          for i in 1 2 3 4; do
+            if git push origin HEAD:main; then echo "Push erfolgreich"; exit 0; fi
+            echo "Erneuter Versuch $i ..."
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; }
+            sleep 3
+          done
+          echo "Push fehlgeschlagen"; exit 1
