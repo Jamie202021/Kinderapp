@@ -37,7 +37,7 @@ jobs:
           check index.html "30c42d8ae419db923a48f33ee21592ab63cfcc5e64bdd4830e758ac10b152882"
           check app.js "858336cbbeec722c9f4509358264e2e4c47a237d1635d5e1dc00c65c795643a2"
           check pip-app.js "9aeb6ce819532343440413a1b65b42a86f9a3066bb0ced278722f79549c49ef2"
-          check sw.js "0f3f73059ec96b3be0902953ddc71a63005141ee73669b297061cda13ccdbc2"
+          check sw.js "0f3f73059ec96b3be0902953ddc71a630051d41ee73669b297061cda13ccdbc2"
           check styles.css "873b742bd6fb10294b89126ffeddd7d5beac0344700c30f7fd4691a7d64278c0"
           check server.cjs "da75fa7e17a8f87879c5ac44f816549e0e8f8125340762ba3020e716223988f2"
           check security.test.cjs "6e9a4bcf9bed4469ae04ceda433e2f4ef9ad5a328ab3316a3f18d0bd7ae507a6"
