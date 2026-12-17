@@ -806,7 +806,7 @@
     const notice = $("#storageNotice");
     if (notice) {
       notice.hidden = !storageBroken;
-      if (storageBroken) notice.textContent = "Die gespeicherten Daten konnten nicht gelesen werden. Es wurde nichts überschrieben. Bitte prüfe die Browserdaten oder lege im Erwachsenenbereich ein Kind an.";
+      if (storageBroken) notice.textContent = "Die gespeicherten Daten konnten nicht gelesen werden. Es wurde nichts überschrieben. Bitte lösche die Webseitendaten dieser Seite im Browser und lade sie neu.";
     }
     const grid = $("#profileGrid");
     if (!grid) return;
@@ -938,7 +938,7 @@
       btn.disabled = false;
       btn.textContent = "🔁 Jetzt üben (" + n + ")";
     } else {
-      text.textContent = "Noch keine Fehler – super gemacht! Aufgaben, bei denen du daneben tippst, landen hier automatisch und du kannst sie in Ruhe nochmal üben.";
+      text.textContent = "Noch keine Fehler – super gemacht! Quizfragen, bei denen du daneben tippst, landen hier automatisch und du kannst sie in Ruhe nochmal üben.";
       btn.hidden = true;
       btn.disabled = true;
     }
@@ -2036,7 +2036,6 @@
   function tapCoin(cents) {
     const shop = session && session.shop;
     if (!shop || shop.phase !== "pay" || session.answered) return;
-    if (shop.paid + cents > 2000) return;
     shop.coins.push(cents);
     shop.paid += cents;
     sfx.click();
