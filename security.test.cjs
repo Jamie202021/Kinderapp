@@ -9,7 +9,7 @@ const {chromium} = require('playwright');
 
 const file = join(__dirname, 'index.html');
 const url = pathToFileURL(file).href;
-const storageKey = 'lernfuchs-v1';
+const storageKey = 'lernfuchs-classic-v1';
 let browser;
 
 before(async () => {
@@ -52,8 +52,6 @@ async function openApp(t, saved) {
     await page.reload();
   }
   assert.equal(await page.locator('.world').count(),12);
-  assert.equal(await page.locator('.pathFlow').count(),0);
-  assert.ok(await page.locator('#play').isHidden());
   t.after(() => {
     assert.deepEqual(errors,[]);
     const allowed = [url,new URL('koa-3d.png',url).href];
@@ -88,23 +86,18 @@ test('Eine unvollständige Runde wird ohne Verlust fertiger Schritte neu begonne
   }));
   await page.locator('.world').first().click();
   assert.equal(await page.locator('.stone.passed').count(),1);
-  assert.equal(await page.locator('.stone.locked:disabled').count(),23);
-  await page.click('.ready');
+  assert.equal(await page.locator('.stone.locked:disabled').count(),3);
+  await page.click('.go');
   assert.match(await page.innerText('#score'),/^0 \/ 10/);
 });
 
 test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen', async t => {
   const page = await openApp(t);
   await page.locator('.world').first().click();
-  assert.equal(await page.locator('.stone.locked:disabled').count(),24);
-  await page.click('.ready');
+  assert.equal(await page.locator('.stone.locked:disabled').count(),4);
+  await page.click('.go');
   async function answer(correct) {
     const expected = await page.evaluate(() => String(round[position].answer));
-    if (await page.locator('#module input').count()) {
-      await page.fill('#module input',correct?expected:'Anderes Wort');
-      await page.click('#module .primary');
-      return;
-    }
     const options = page.locator('#choices button');
     const labels = await options.allTextContents();
     await options.nth(labels.findIndex(label => (label===expected)===correct)).click();
@@ -113,96 +106,40 @@ test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen
     await answer(i<7);
     await page.click('#actions .primary');
   }
-  assert.equal(await page.innerText('#coins'),'4');
   const missed = await page.innerText('#prompt');
   await page.reload();
   await page.click('.resume');
-  assert.ok(await page.locator('#play').isHidden());
-  await page.click('.ready');
   assert.equal(await page.innerText('#prompt'),missed);
   assert.match(await page.innerText('#score'),/^7 \/ 10/);
   await answer(true);
   await page.click('#actions .primary');
   assert.equal(await page.locator('.stone.passed').count(),1);
-  await page.click('.ready');
+  await page.click('.go');
   for (let i=0; i<8; i++) {
     await answer(true);
     await page.click('#actions .primary');
   }
   await page.click('#back');
   assert.equal(await page.locator('.stone.passed').count(),1);
-  await page.click('.ready');
+  await page.click('.go');
   for (let i=0; i<2; i++) {
     await answer(false);
     await page.click('#actions .primary');
   }
   assert.equal(await page.locator('.stone.passed').count(),2);
-  assert.equal(await page.innerText('#coins'),'8');
-});
-test('Lernpfad bleibt mittig und öffnet Aufgaben erst beim Antippen', async t => {
-  const page = await openApp(t);
-  await page.locator('.world').first().click();
-  for(const width of [320,375,900,1280]) {
-    await page.setViewportSize({width,height:700});
-    const path=await page.locator('.pathFlow').boundingBox();
-    assert.ok(Math.abs(path.x+path.width/2-width/2)<2);
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    const steps=await page.locator('.stone').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
-    assert.ok(steps.every((y,i)=>!i || y>steps[i-1]));
-  }
-  await page.click('.worldMenu');
-  assert.equal(await page.locator('.world').count(),12);
-  await page.locator('.world').nth(1).click();
-  await page.click('.listButton');
-  await page.click('.lessons [aria-current]');
-  assert.ok(await page.locator('#play').isHidden());
-  await page.click('.ready');
-  assert.ok(await page.locator('#play').isVisible());
-  await page.click('#back');
-  await page.click('[data-page=arcade]');
-  await page.click('.practiceLink');
-  await page.click('[data-page=worlds]');
-  assert.equal(await page.locator('.pathFlow').count(),0);
-  await page.locator('.world').first().click();
-  assert.ok(await page.locator('.ready').isVisible());
-  assert.ok(await page.locator('#play').isHidden());
 });
 
-test('Die Spielhalle berechnet nur gestartete Runden und behält den Kontostand', async t => {
+test('Der klassische Pfad übernimmt Fortschritt und erhält den neueren Spielstand', async t=>{
   const page=await openApp(t);
-  await page.click('.wallet');
-  const cards=page.locator('.shelves button');
-  assert.equal(await cards.count(),4);
-  await cards.first().click();
-  assert.equal(await page.innerText('#coins'),'4');
-  for(const action of ['Start','Pause','Weiterspielen']) {
-    await page.click('#catchToggle');
-    assert.equal(await page.innerText('#coins'),'3',action);
-  }
-  await page.click('#exitCatch');
-  for(let i=1;i<4;i++){
-    await cards.nth(i).click();
-    await page.click('.mini .primary');
-    assert.ok(await page.locator('.board button').count()>0);
-    assert.equal(await page.innerText('#coins'),String(3-i));
-    await page.click('[data-page=arcade]');
-  }
+  const original=JSON.stringify({stars:25,coins:12,climbs:{'0-0':{cleared:7,points:62}}});
+  await page.evaluate(([key,data])=>{
+    localStorage.removeItem(key);
+    localStorage.setItem('lernfuchs-v1',data);
+  },[storageKey,original]);
   await page.reload();
-  assert.equal(await page.innerText('#coins'),'0');
-  await page.click('.wallet');
-  await cards.nth(1).click();
-  await page.click('.mini .primary');
-  assert.ok(await page.locator('.ready').isVisible());
-  assert.equal(await page.innerText('#coins'),'0');
-});
-
-test('Der Lernpfad scrollt mit der gesamten Seite', async t => {
-  const page=await openApp(t);
-  await page.setViewportSize({width:360,height:720});
+  assert.equal(await page.innerText('#stars'),'25');
   await page.locator('.world').first().click();
-  await page.evaluate(()=>window.scrollBy(0,650));
-  assert.equal(await page.evaluate(()=>window.scrollY),650);
-  assert.ok((await page.locator('.pathFlow').boundingBox()).y<0);
-  assert.equal(await page.locator('.pathFlow').evaluate(node=>node.scrollHeight===node.clientHeight),true);
-  assert.ok((await page.locator('.stone').nth(5).boundingBox()).y<400);
+  assert.equal(await page.locator('.stone').count(),5);
+  assert.equal(await page.locator('.ready').count(),1);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('lernfuchs-v1')),original);
 });
