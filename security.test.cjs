@@ -29,18 +29,7 @@ let base;
 let browser;
 
 before(async () => {
-  server = http.createServer((req, res) => {
-    let pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
-    if (pathname === '/') pathname = '/index.html';
-    const file = normalize(join(root, pathname));
-    if (!file.startsWith(root) || !existsSync(file)) {
-      res.writeHead(404, { 'content-type': 'text/plain' });
-      res.end('not found');
-      return;
-    }
-    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
-    res.end(readFileSync(file));
-  });
+  server = require("./server.cjs").createServer();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   base = 'http://127.0.0.1:' + server.address().port + '/';
   browser = await chromium.launch(process.platform === 'win32' ? { channel: 'msedge' } : {});
@@ -57,10 +46,10 @@ test('Browserregeln erlauben nur eigene Skripte, Stile und lokale Bilder', () =>
   const html = readFileSync(join(root, 'index.html'), 'utf8').replace(/\r\n?/g, '\n');
   const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   const directives = policy.split(';').map(part => part.trim());
-  for (const name of ['default-src', 'object-src']) {
+  for (const name of ['default-src', 'object-src', 'base-uri', 'form-action', 'frame-src', 'script-src-attr']) {
     assert.ok(directives.includes(name + " 'none'"), name + " 'none'");
   }
-  for (const name of ['base-uri', 'form-action', 'connect-src', 'font-src', 'manifest-src', 'worker-src']) {
+  for (const name of ['connect-src', 'font-src', 'manifest-src', 'worker-src']) {
     assert.ok(directives.includes(name + " 'self'"), name + " 'self'");
   }
   const img = directives.find(item => item.startsWith('img-src '));

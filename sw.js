@@ -1,5 +1,5 @@
 /* Lernfuchs Service Worker – Offline-Cache mit Versionierung */
-const CACHE_VERSION = "lernfuchs-v4.1.2";
+const CACHE_VERSION = "lernfuchs-v4.2.0";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -18,54 +18,38 @@ const PRECACHE = [
   "./icons/apple-touch-icon.png"
 ];
 
+
+const root = new URL("./",self.location.href);
+const assets = new Set(PRECACHE.map(file=>new URL(file,root).href));
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION)
-      .then(cache => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE_VERSION);
+    await cache.addAll([...assets].map(url=>new Request(url,{cache:"reload",redirect:"error",credentials:"omit"})));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_VERSION).map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async()=>{
+    const keys=await caches.keys();
+    await Promise.all(keys.filter(k=>k.startsWith("lernfuchs-v")&&k!==CACHE_VERSION).map(k=>caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", event => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  if (request.mode === "navigate") {
-    const isAppShell = url.pathname.endsWith("/") || url.pathname.endsWith("/index.html");
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (isAppShell && response && response.ok && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_VERSION).then(cache => cache.put("./index.html", copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => caches.match("./index.html").then(hit => hit || caches.match("./")))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then(hit => {
-      if (hit) return hit;
-      return fetch(request).then(response => {
-        if (response && response.ok && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then(cache => cache.put(request, copy)).catch(() => {});
-        }
-        return response;
-      });
-    })
-  );
+  const req=event.request;
+  if(req.method!=="GET") return;
+  const url=new URL(req.url);
+  const version=url.searchParams.get("v");
+  if(url.search && (url.search!=="?v="+version||"lernfuchs-v"+version!==CACHE_VERSION)) return;
+  url.search="";
+  if(!assets.has(url.href)) return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE_VERSION);
+    if(req.mode==="navigate"){
+      try { return await fetch(req); } catch { return (await cache.match("./index.html"))||Response.error(); }
+    }
+    return (await cache.match(url.href))||fetch(req);
+  })());
 });

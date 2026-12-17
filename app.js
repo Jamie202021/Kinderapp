@@ -160,9 +160,52 @@
     };
   }
 
+  // Nur Darstellungen zulassen, die der lokale Aufgabengenerator erzeugt.
+  const graphicTags = new Set(["span","div","b","svg","circle","line","text","rect","polygon","path"]);
+  const graphicAttrs = new Set(["class","role","aria-label","aria-hidden","viewBox","x","y","x1","y1","x2","y2","cx","cy","r","width","height","rx","ry","d","points","text-anchor"]);
+  function validGraphic(markup) {
+    if (markup == null || markup === "") return true;
+    if (typeof markup !== "string" || markup.length > 12000) return false;
+    const template = document.createElement("template");
+    template.innerHTML = markup;
+    const nodes = template.content.querySelectorAll("*");
+    if (nodes.length > 150) return false;
+    for (const node of nodes) {
+      if (!graphicTags.has(node.localName)) return false;
+      for (const {name,value} of node.attributes) {
+        if (name === "style" && /^(?:color|background):#[0-9a-f]{6}$/i.test(value)) continue;
+        if (name === "fill" && value === "currentColor") continue;
+        if (!graphicAttrs.has(name) || value.length > 2048) return false;
+      }
+    }
+    return true;
+  }
+  function validSavedTask(t,kind) {
+    const list=(v,max)=>Array.isArray(v)&&v.length>0&&v.length<=max;
+    const text=v=>typeof v==="string"&&v.length<=512;
+    const scalar=v=>text(v)||Number.isFinite(v);
+    if(!t || typeof t!=="object" || !text(t.question)) return false;
+    if(kind==="puzzle") return [2,3].includes(t.rows)&&[2,3].includes(t.cols)&&Number.isInteger(t.picIndex)&&!!PUZZLE_PICS[t.picIndex];
+    if(kind==="order") return list(t.steps,10)&&list(t.order,10)&&t.steps.length===t.order.length&&
+      t.steps.every(s=>s&&text(s.text)&&text(s.emoji)&&t.order.includes(s.text))&&t.order.every(text);
+    if(kind==="shop"){
+      const product=p=>p&&text(p.name)&&text(p.emoji);
+      return list(t.list,6)&&list(t.shelf,12)&&t.shelf.every(product)&&
+        t.list.every(p=>product(p)&&[1,2].includes(p.qty)&&Number.isSafeInteger(p.priceCents))&&
+        Number.isSafeInteger(t.totalCents)&&t.totalCents>0&&t.totalCents<100000;
+    }
+    if(kind!=="quiz" || !scalar(t.answer) || !list(t.options,10) || !validGraphic(t.promptHTML)) return false;
+    return t.options.every(o=>scalar(o)||(o&&scalar(o.value??o.text)&&validGraphic(o.html))) &&
+      t.options.some(o=>String(o.value??o.text??o)===String(t.answer));
+  }
+
   function normalizeResume(r, validIds) {
     if (!r || typeof r !== "object" || !validIds.has(r.gameId)) return null;
-    if (r.restart) return { gameId: r.gameId, restart: true };
+    const game = GAMES.find(g=>g.id===r.gameId);
+    if (r.restart || !RESUME_KINDS.includes(game.kind) || !Array.isArray(r.tasks) ||
+        r.tasks.length>game.maxStars || !r.tasks.every(t=>validSavedTask(t,game.kind))) {
+      return { gameId: r.gameId, restart: true };
+    }
     if (!Array.isArray(r.tasks) || !r.tasks.length || !Number.isFinite(Number(r.index))) return { gameId: r.gameId, restart: true };
     return {
       gameId: r.gameId,
@@ -201,7 +244,7 @@
     if (!base.themesUsed.includes("fuchs")) base.themesUsed.push("fuchs");
     base.settings = { factor: Math.max(0, Math.min(10, Math.floor(Number(raw.settings && raw.settings.factor) || 0))) };
     base.mistakes = Array.isArray(raw.mistakes)
-      ? raw.mistakes.filter(m => m && typeof m === "object" && m.task && typeof m.task === "object" && validIds.has(m.gameId)).slice(0, 24)
+      ? raw.mistakes.slice(0,24).filter(m => m && validIds.has(m.gameId) && validSavedTask(m.task,"quiz"))
           .map(m => ({ gameId: m.gameId, task: m.task, key: String(m.key || ""), ts: Number(m.ts) || 0 }))
       : [];
     base.catStats = {};
