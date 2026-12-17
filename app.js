@@ -39,6 +39,7 @@
   };
 
   const speechOK = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
+  const SPEECH_LANG = "de-CH";
 
   let stage, homeView, playView, profileView, adminView, pipRoot, treasureModal, themeModal, treasureBody, themeBody, factorSelect;
   let foxCompanion, foxBubble;
@@ -588,11 +589,19 @@
     return speechOK && app.admin.speech !== false;
   }
 
+  function isSwissVoice(v) {
+    const lang = String(v.lang || "").replace("_", "-");
+    if (/^(gsw|de-CH)(-|$)/i.test(lang)) return true;
+    return /^(gsw|de)(-|$)/i.test(lang) && /swiss|schweiz|schwiizer|switzerland/i.test(String(v.name || ""));
+  }
+
   function pickVoice() {
     if (!speechOK) return null;
     try {
       const voices = window.speechSynthesis.getVoices() || [];
-      voice = voices.find(v => /^de[-_]CH/i.test(v.lang)) || voices.find(v => /^de/i.test(v.lang)) || null;
+      const swiss = voices.filter(isSwissVoice);
+      const german = voices.filter(v => /^(gsw|de)(-|$)/i.test(String(v.lang || "").replace("_", "-")));
+      voice = swiss.find(v => v.localService) || swiss[0] || german.find(v => v.localService) || german[0] || null;
     } catch (e) { voice = null; }
     return voice;
   }
@@ -607,11 +616,11 @@
     cancelSpeech();
     try {
       const u = new window.SpeechSynthesisUtterance(text);
-      u.lang = "de-DE";
       u.rate = 0.85;
       u.pitch = 1.05;
       const v = voice || pickVoice();
       if (v) u.voice = v;
+      u.lang = v && isSwissVoice(v) ? String(v.lang || SPEECH_LANG).replace("_", "-") : SPEECH_LANG;
       window.speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
   }

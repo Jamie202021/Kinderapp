@@ -1571,11 +1571,32 @@ function stopAudio() {
   endRecording?.();
   endRecording=null;
 }
-function speakText(text,lang='de-DE') {
+const SPEECH_LANG='de-CH';
+function isSwissVoice(v) {
+  const lang=String(v.lang||'').replace('_','-');
+  if(/^(gsw|de-CH)(-|$)/i.test(lang)) return true;
+  return /^(gsw|de)(-|$)/i.test(lang) && /swiss|schweiz|schwiizer|switzerland/i.test(String(v.name||''));
+}
+function pickVoice(lang) {
+  if(!window.speechSynthesis) return null;
+  const voices=speechSynthesis.getVoices?.()||[];
+  if(!/^(de|gsw)([-_]|$)/i.test(lang)) {
+    const want=String(lang).toLowerCase().replace('_','-');
+    return voices.find(v=>String(v.lang||'').toLowerCase().replace('_','-')===want) || voices.find(v=>String(v.lang||'').toLowerCase().startsWith(want.split('-')[0])) || null;
+  }
+  const norm=v=>String(v.lang||'').replace('_','-');
+  const swiss=voices.filter(isSwissVoice);
+  const german=voices.filter(v=>/^(gsw|de)(-|$)/i.test(norm(v)));
+  return swiss.find(v=>v.localService) || swiss[0] || german.find(v=>v.localService) || german[0] || null;
+}
+function speakText(text,lang=SPEECH_LANG) {
   if(!canListen()) return;
+  const target=/^(de|gsw)([-_]|$)/i.test(lang)?SPEECH_LANG:lang;
   speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
-  utterance.lang=lang;
+  const v=pickVoice(target);
+  if(v) utterance.voice=v;
+  utterance.lang=v && isSwissVoice(v) && /^de/i.test(target) ? String(v.lang||SPEECH_LANG).replace('_','-') : target;
   utterance.rate=.82;
   speechSynthesis.speak(utterance);
 }
@@ -1747,7 +1768,7 @@ function showModule(current,kind){
     const readAnswer=!picture(current.answer);
     const phrase=String(readAnswer?current.answer:current.spoken||current.prompt);
     if(phrase.trim() && !picture(phrase)){
-      const lang=readAnswer && current.id>=48 && current.id<=53?'en-US':'de-DE';
+      const lang=readAnswer && current.id>=48 && current.id<=53?'en-US':SPEECH_LANG;
       const message=readAnswer?'Welche Antwort hörst du?':current.question;
       $('#question').textContent=$('#question').textContent.replace(current.question,message);
       spoken=message+' '+phrase;
@@ -2076,11 +2097,7 @@ for(const select of document.querySelectorAll('#options select')) select.onchang
 $('#read').hidden=!window.speechSynthesis || (window.LernBridge && !window.LernBridge.speechAllowed());
 $('#read').onclick=()=>{
   if(window.LernBridge && !window.LernBridge.speechAllowed()) return;
-  speechSynthesis.cancel();
-  const speech=new SpeechSynthesisUtterance(spoken);
-  speech.lang='de-DE';
-  speech.rate=.85;
-  speechSynthesis.speak(speech);
+  speakText(spoken);
 };
 addPip($('#basket'),'wave');
 if($('.logo')) addPip($('.logo'),'logo');
