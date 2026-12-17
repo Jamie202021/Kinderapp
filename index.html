@@ -323,6 +323,70 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
   .logo { --size:44px }
   nav .toy { --size:27px }
 }
+.subject { margin:24px 0 }
+.subject h3 { font-size:19px; color:#365170; margin:0 0 12px }
+.gameGroup { scroll-margin-top:12px; border:1px solid var(--edge); border-radius:18px; margin-bottom:10px; background:white; overflow:hidden }
+.gameGroup summary { cursor:pointer; display:flex; align-items:center; gap:12px; padding:12px; background:var(--tint); font-size:17px; font-weight:800; color:var(--accent) }
+.gameGroup summary::-webkit-details-marker { display:none }
+.gameGroup summary:after { content:'+'; font-size:21px }
+.gameGroup[open] summary:after { content:'−' }
+.gameGroup summary small { margin-left:auto; white-space:nowrap; font-weight:600 }
+.gameGroup summary:focus-visible { outline:3px solid #2856a4; outline-offset:-3px }
+.gameGroup .catalog { padding:12px; margin:0 }
+.heart { min-width:44px }
+@media(max-width:380px) {
+  .gameGroup summary { font-size:15px; gap:7px; padding:10px }
+}
+.departments { display:grid; gap:24px; padding-bottom:18px }
+.departments .subject { margin:0 }
+.departments .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); padding:0 }
+.departments .world { gap:6px; padding:12px; font-size:18px }
+.departments .toy { --size:48px }
+@media(min-width:760px) {
+  .departments { grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px }
+  .departments .world { padding:16px }
+}
+@media(max-width:400px) {
+  .departments .world { font-size:16px }
+  .departments .world small { font-size:13px }
+}
+.badges .box { margin:0; display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:14px; min-width:0 }
+.badges h3 { margin:0; font-size:clamp(16px,2.6vw,21px); overflow-wrap:anywhere; max-width:100%; display:block }
+.badges small { margin-top:auto }
+.badges .locked { color:#56657c }
+.badges .box progress { margin-top:2px }
+.departments .world:last-child:nth-child(odd) { grid-column:1/-1; display:grid; grid-template-columns:58px 1fr; gap:4px 10px; align-items:center; padding-right:46px }
+.departments .world:last-child:nth-child(odd) .toy { grid-row:1/4; margin:0 }
+.departments .world:last-child:nth-child(odd) progress { grid-column:2 }
+#choices.compact { grid-template-columns:repeat(var(--columns),minmax(0,1fr)) }
+#choices.compact button { padding-inline:4px }
+@media(max-width:639px) {
+  body:has(#play:not([hidden])) nav { display:none }
+  body:has(#play:not([hidden])) { padding:0 }
+  #play { padding-bottom:6px }
+  #play .top { padding-bottom:10px }
+  #panel { padding:14px 10px 18px }
+  #panel h1 { font-size:22px; margin:10px 0 }
+  #options label { display:grid; gap:2px; text-align:left; font-size:13px }
+  #options { justify-content:space-evenly }
+  #dots { margin:10px 0 }
+  #prompt { margin:12px auto }
+  #prompt.picture { font-size:62px }
+  #choices { gap:10px; margin:14px auto }
+  #choices button { min-height:52px; font-size:18px; padding:7px 10px }
+  #choices.compact button { min-height:60px; font-size:22px; padding:6px 2px }
+  #feedback { font-size:16px }
+  #panel p { margin:10px 0 }
+  #actions button { width:100% }
+}
+.resume { display:flex; align-items:center; text-align:left; gap:14px; margin:0 0 24px; width:100%; padding:12px 16px; background:#2856a4; color:white; box-shadow:0 4px #153d80 }
+.resume small { display:block; color:#e6f0ff; font-weight:600 }
+.resume:after { content:'➜'; margin-left:auto; font-size:22px }
+.resume .toy { --size:42px }
+@media(max-width:380px) {
+  .departments .world { padding:11px 9px }
+  .departments .world small { font-size:12px }
+}
 </style>
 </head>
 <body>
@@ -365,7 +429,7 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
 <script>
 const $ = selector => document.querySelector(selector);
 const artIndex={
-  '📚':9,'🧮':10,'🚀':11,'📖':9,'✏️':12,'🎯':7,'⏰':14,'🌳':1,'💬':9,'🧠':6,'🌍':13,'🎨':15,
+  '📚':9,'🧮':10,'🚀':11,'📖':9,'✏️':12,'🎯':7,'⏰':14,'🌳':1,'💬':13,'🧠':6,'🌍':13,'🎨':15,
   '🐣':0,'⭐':5,'🏆':4,'💎':7,'🗺️':13,'👑':4,'🎲':6,'🔁':7
 };
 function toy(id,extra='') {
@@ -632,7 +696,7 @@ function button(text,action,style='') {
   return element;
 }
 const worlds=[
-  ['📚','Sprache',0,[0,1,2,3,12,13]],
+  ['📚','Wortspiele',0,[0,1,2,3,12,13]],
   ['🧮','Zahlen',1,[4,5,6,7,24,25]],
   ['🚀','Einmaleins',2,[8,9,10,11]],
   ['📖','Lesen',3,[14,15,16,17]],
@@ -640,11 +704,22 @@ const worlds=[
   ['🎯','Rechenprofis',5,[26,27,28,29,30,31,32,33,34,35]],
   ['⏰','Zeit',2,[36,37,38,39,40,41]],
   ['🌳','Natur',1,[42,43,44,45,46,47]],
-  ['💬','Englisch',0,[48,49,50,51,52,53]],
+  ['💬','Englisch',5,[48,49,50,51,52,53]],
   ['🧠','Logik',4,[54,55,56,57,58,59]],
   ['🌍','Weltreise',3,[60,61,62,63,64,65]],
   ['🎨','Farben & Formen',5,[66,67,68,69,70,71]]
 ];
+// Die Anzeige ist nach Themen sortiert. Gespeicherte IDs folgen weiter der ursprünglichen Reihenfolge.
+const subjects=[
+  {title:'Sprachen',worlds:[0,4,3,8]},
+  {title:'Mathematik',worlds:[1,2,5]},
+  {title:'Wissen & Alltag',worlds:[6,7,10]},
+  {title:'Denken & Gestalten',worlds:[9,11]}
+];
+const worldOrder=subjects.flatMap(subject=>subject.worlds);
+function nextWorld() {
+  return worldOrder[worldOrder.indexOf(chapter)+1];
+}
 const palettes=[
  ['#ebe4ff','#dbceff','#57339f'],['#d8f6ea','#b4e8d3','#11664d'],
  ['#ffe5cd','#facdab','#98441a'],['#dcefff','#beddf9','#225681'],
@@ -666,7 +741,7 @@ function updateDay() {
 }
 progress={trails:[],likes:[],daily:0,rounds:0,perfect:0,errors:[],best:{},...progress};
 updateDay();
-let page='start',search='',filter=-1,scrollPosition=0;
+let page='start',search='',expanded=-1,scrollPosition=0;
 function showPage(target,restore=false) {
   window.speechSynthesis?.cancel();
   page=target;
@@ -704,8 +779,8 @@ const trails=[
   {name:'Meistern',size:10}
 ];
 let activeStop=null;
-function stations() {
-  const list=worlds[chapter][3];
+function stations(worldIndex=chapter) {
+  const list=worlds[worldIndex][3];
   return trails.flatMap((trail,leg)=>list.map((id,index)=>({
     id,leg,index,key:leg+'-'+id,
     passed:leg===0?progress.played.includes(id):progress.trails.includes(leg+'-'+id)
@@ -806,7 +881,7 @@ function dashboard() {
       <div class="chapter">
         <div class="row">
           <div>
-            <small>Welt ${chapter+1} von 12</small>
+            <small>Welt ${worldOrder.indexOf(chapter)+1} von 12</small>
             <h1>${title}</h1>
             <div>${count} von ${stops.length} Stationen</div>
           </div>
@@ -819,7 +894,12 @@ function dashboard() {
     </article>`;
   content.append(route);
 
-  route.querySelector('.worldMenu').onclick=()=>showPage('worlds');
+  route.querySelector('.worldMenu').onclick=()=>{
+    showPage('worlds');
+    const tile=document.querySelectorAll('.world')[worldOrder.indexOf(chapter)];
+    tile.focus({preventScroll:true});
+    tile.scrollIntoView({block:'nearest'});
+  };
   const target=next??stops[0];
   const trail=trails[target.leg];
   const go=button('',()=>start(target.id,target),'go');
@@ -827,9 +907,10 @@ function dashboard() {
   go.innerHTML='<div>'+label+'<span>'+trail.name+' · '+games[target.id][1]+' · '+trail.size+' Aufgaben</span></div><b>➜</b>';
   route.querySelector('.chapter').append(go);
   renderMap(route,stops,next);
-  const previous=button('‹ Zurück',()=>selectChapter(chapter-1));
-  previous.disabled=chapter===0;
-  const forward=chapter<worlds.length-1?button('Nächste Welt ›',()=>selectChapter(chapter+1),'primary'):button('Zur Sammlung',()=>showPage('awards'),'primary');
+  const prior=worldOrder[worldOrder.indexOf(chapter)-1];
+  const previous=button('‹ Vorige Welt',()=>selectChapter(prior));
+  previous.disabled=prior===undefined;
+  const forward=nextWorld()!==undefined?button('Nächste Welt ›',()=>selectChapter(nextWorld()),'primary'):button('Zur Sammlung',()=>showPage('awards'),'primary');
   route.querySelector('.filters').append(previous,forward);
   for(const box of route.querySelectorAll('.training,.mobileQuick')) {
     function shortcut(icon,title,action) {
@@ -844,72 +925,136 @@ function dashboard() {
 }
 function worldMenu() {
   heading('Deine Lernwelten');
-  const tiles=document.createElement('div');
-  tiles.className='tiles';
-  worlds.forEach(([icon,name,theme,list],i)=>{
-    const tile=button('',()=>selectChapter(i),'world');
-    paint(tile,theme);
-    tile.innerHTML=toy(artIndex[icon])+name+'<small>'+done(list)+' von '+list.length+' gespielt</small><progress aria-label="'+name+'" value="'+done(list)+'" max="'+list.length+'"></progress>';
-    tiles.append(tile);
-  });
-  content.append(tiles);
+  const path=stations();
+  const next=path.find(stop=>!stop.passed);
+  if(next && path.some(stop=>stop.passed)) {
+    const resume=button('',()=>{
+      showPage('start');
+      start(next.id,next);
+    },'resume');
+    resume.innerHTML=toy(artIndex[worlds[chapter][0]])+'<div>Weiterlernen<small>'+worlds[chapter][1]+' · '+games[next.id][1]+'</small></div>';
+    content.append(resume);
+  }
+  const sections=document.createElement('div');
+  sections.className='departments';
+  for(const subject of subjects) {
+    const section=document.createElement('section');
+    section.className='subject';
+    const title=document.createElement('h3');
+    title.textContent=subject.title;
+    const tiles=document.createElement('div');
+    tiles.className='tiles';
+    for(const i of subject.worlds) {
+      const [icon,name,theme]=worlds[i];
+      const tile=button('',()=>selectChapter(i),'world');
+      paint(tile,theme);
+      const list=stations(i);
+      const count=list.filter(stop=>stop.passed).length;
+      tile.innerHTML=toy(artIndex[icon])+name+'<small>'+count+' von '+list.length+' Stationen</small><progress aria-label="'+name+'" value="'+count+'" max="'+list.length+'"></progress>';
+      tiles.append(tile);
+    }
+    section.append(title,tiles);
+    sections.append(section);
+  }
+  content.append(sections);
+}
+function gameEntry(i,refresh) {
+  const [icon,title]=games[i];
+  const entry=document.createElement('div');
+  entry.className='entry';
+  const play=button('',()=>start(i),'game');
+  const record=progress.best[i];
+  play.innerHTML=toy(artIndex[icon]??artIndex[worldOf(i)[0]])+'<div>'+title+(record!==undefined?'<br><small>Bestwert '+record+' %</small>':progress.played.includes(i)?' ✓':'')+'</div>';
+  const heart=button('',()=>{
+    const liked=progress.likes.includes(i);
+    progress.likes=liked?progress.likes.filter(id=>id!==i):[...progress.likes,i];
+    save();
+    if(page==='likes') refresh();
+    else mark();
+  },'heart');
+  function mark() {
+    const liked=progress.likes.includes(i);
+    heart.textContent=liked?'♥':'♡';
+    heart.setAttribute('aria-pressed',liked);
+  }
+  heart.setAttribute('aria-label',title+' als Lieblingsspiel');
+  mark();
+  entry.append(play,heart);
+  return entry;
+}
+function searchKey(value) {
+  return value.toLowerCase().trim().replace(/1\s*[x×*]\s*1/g,'einmaleins')
+    .replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
 }
 function catalog() {
-  heading(page==='likes'?'Meine Lieblinge':'Alle Spiele');
-  const grid=document.createElement('div');
-  grid.className='catalog';
+  const likes=page==='likes';
+  heading(likes?'Meine Lieblinge':'Spiele nach Thema');
+  const results=document.createElement('div');
+  const field=document.createElement('input');
+  field.type='search';
+  field.placeholder='Spiel oder Lernwelt suchen';
+  field.setAttribute('aria-label','Spiele suchen');
+  field.value=search;
+  field.oninput=()=>{search=field.value;fill();};
   function fill() {
-    grid.replaceChildren();
-    const pool=page==='likes'?progress.likes:ids;
-    for(const i of pool) {
-      const [icon,title]=games[i];
-      if(filter>=0 && !worlds[filter][3].includes(i)) continue;
-      if(!(title+' '+worldOf(i)[1]).toLowerCase().includes(search.toLowerCase().trim())) continue;
-      const entry=document.createElement('div');
-      entry.className='entry';
-      const play=button('',()=>start(i),'game');
-      const record=progress.best[i];
-      play.innerHTML=toy(artIndex[icon]??artIndex[worldOf(i)[0]])+'<div>'+title+(record!==undefined?'<br><small>Bestwert '+record+' %</small>':progress.played.includes(i)?' ✓':'')+'</div>';
-      const liked=progress.likes.includes(i);
-      const heart=button(liked?'♥':'♡',()=>{
-        progress.likes=liked?progress.likes.filter(id=>id!==i):[...progress.likes,i];
-        save();
-        fill();
-        grid.querySelector('[data-id="'+i+'"]')?.focus({preventScroll:true});
-      },'heart');
-      heart.dataset.id=i;
-      heart.setAttribute('aria-label',title+' als Lieblingsspiel');
-      heart.setAttribute('aria-pressed',liked);
-      entry.append(play,heart);
-      grid.append(entry);
+    results.replaceChildren();
+    const query=searchKey(search);
+    for(const subject of subjects) {
+      const section=document.createElement('section');
+      section.className='subject';
+      for(const index of subject.worlds) {
+        const [icon,title,theme,gameIds]=worlds[index];
+        const matches=gameIds.filter(id=>{
+          const label=searchKey([subject.title,title,games[id][1]].join(' '));
+          return (!likes||progress.likes.includes(id)) && label.includes(query);
+        });
+        if(!matches.length) continue;
+        const group=document.createElement('details');
+        group.className='gameGroup';
+        paint(group,theme);
+        const summary=document.createElement('summary');
+        summary.innerHTML=toy(artIndex[icon])+title+'<small>'+matches.length+(matches.length===1?' Spiel':' Spiele')+'</small>';
+        group.open=!!query || likes || expanded===index;
+        group.ontoggle=()=>{
+          if(query||likes||!group.isConnected) return;
+          if(group.open) {
+            if(expanded!==index) group.scrollIntoView({block:'start'});
+            expanded=index;
+          } else if(expanded===index) expanded=-1;
+        };
+        if(!query&&!likes) group.name='games';
+        const grid=document.createElement('div');
+        grid.className='catalog';
+        for(const id of matches) grid.append(gameEntry(id,fill));
+        group.append(summary,grid);
+        section.append(group);
+      }
+      if(section.children.length) {
+        const title=document.createElement('h3');
+        title.textContent=subject.title;
+        section.prepend(title);
+        results.append(section);
+      }
     }
-    if(!grid.children.length) grid.textContent=page==='likes'&&!progress.likes.length?'Tippe bei einem Spiel auf das Herz. Dann findest du es hier.':'Kein Spiel gefunden. Probiere einen anderen Suchbegriff.';
-  }
-  {
-    const bar=document.createElement('div');
-    bar.className='filters';
-    const field=document.createElement('input');
-    field.type='search';
-    field.placeholder='Spiel oder Lernwelt suchen';
-    field.setAttribute('aria-label','Spiele suchen');
-    field.value=search;
-    field.oninput=()=>{search=field.value;fill();};
-    const select=document.createElement('select');
-    select.setAttribute('aria-label','Lernwelt');
-    select.add(new Option('Alle Welten','-1'));
-    worlds.forEach(([icon,title],i)=>select.add(new Option(icon+' '+title,i)));
-    select.value=filter;
-    select.onchange=()=>{filter=Number(select.value);fill();};
-    bar.append(field,select);
-    content.append(bar);
+    if(!results.children.length) {
+      const empty=document.createElement('div');
+      empty.className='box';
+      empty.textContent=likes&&!progress.likes.length?'Tippe auf das Herz neben einem Spiel, um es hier zu speichern.':'Kein Spiel gefunden. Probiere ein anderes Wort.';
+      results.append(empty);
+      if(likes&&!progress.likes.length) results.append(button('Spiele entdecken',()=>{
+        search='';
+        showPage('all');
+      },'primary'));
+    }
+    field.hidden=likes&&!progress.likes.length;
   }
   fill();
-  content.append(grid);
+  content.append(field,results);
 }
 function awards() {
   heading('Meine Sammlung');
   const badges=[
-    ['🐣','Erste Runde',progress.rounds,1,'Runden'],
+    ['🐣','Erste Runde',progress.rounds,1,'Runde'],
     ['⭐','Sternfänger',progress.stars,25,'Sterne'],
     ['🏆','Goldkoala',progress.stars,100,'Sterne'],
     ['💎','Fehlerfrei',progress.perfect,5,'perfekte Runden'],
@@ -918,7 +1063,7 @@ function awards() {
     ...worlds.map(([icon,title,theme,list])=>[icon,title,done(list),list.length,'Spiele'])
   ];
   const grid=document.createElement('div');
-  grid.className='tiles';
+  grid.className='tiles badges';
   for(const [icon,title,value,goal,unit] of badges) {
     const card=document.createElement('div');
     const earned=value>=goal;
@@ -930,7 +1075,7 @@ function awards() {
 }
 for(const tab of document.querySelectorAll('nav button')) tab.onclick=()=>{
   search='';
-  filter=-1;
+  expanded=-1;
   showPage(tab.dataset.page);
 };
 let game,round,position,points,spoken,firstTry;
@@ -969,7 +1114,7 @@ function start(index,station=null) {
 }
 function menu() {
   showPage(page,true);
-  if(activeStop) {
+  if(page==='start' && activeStop) {
     const map=document.querySelectorAll('.leg')[activeStop.leg];
     map.querySelectorAll('.stop')[activeStop.index].scrollIntoView({block:'center'});
   }
@@ -991,7 +1136,7 @@ function finish() {
   if(activeStop) {
     const next=stations().find(stop=>!stop.passed);
     if(next) $('#actions').append(button('Weiterlernen →',()=>start(next.id,next),'primary'));
-    else if(chapter<worlds.length-1) $('#actions').append(button('Nächste Welt →',()=>selectChapter(chapter+1),'primary'));
+    else if(nextWorld()!==undefined) $('#actions').append(button('Nächste Welt →',()=>selectChapter(nextWorld()),'primary'));
   }
   if(game!==-2) $('#actions').append(button('Nochmal spielen',()=>start(game,activeStop)));
   if(progress.errors.length) $('#actions').append(button('Kniffliges üben',()=>start(-2)));
@@ -1035,6 +1180,9 @@ function show() {
   } else offer(current);
 }
 function offer(current) {
+  const compact=current.options.every(option=>String(option).length<=3);
+  $('#choices').classList.toggle('compact',compact);
+  $('#choices').style.setProperty('--columns',current.options.length);
   spoken+='. Zur Auswahl stehen '+current.options.join(', ');
   for(const option of current.options) {
     const choice=button(option,()=>check(current,choice,option));
@@ -1066,6 +1214,7 @@ function check(current,choice,option) {
   const next=button(position===round.length-1?'Ergebnis ansehen':'Weiter →',()=>{
     position++;
     show();
+    window.scrollTo(0,0);
   },'primary');
   $('#actions').append(next);
   next.focus({preventScroll:true});
