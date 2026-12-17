@@ -1,5 +1,5 @@
 /* Lernfuchs Service Worker – Offline-Cache mit Versionierung */
-const CACHE_VERSION = "lernfuchs-v4.2.6";
+const CACHE_VERSION = "lernfuchs-v4.2.7";
 const PRECACHE = [
   "./",
   "./index.html",

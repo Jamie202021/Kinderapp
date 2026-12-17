@@ -1548,7 +1548,7 @@ for(const tab of document.querySelectorAll('nav button[data-page]')) tab.onclick
   showPage(tab.dataset.page);
 };
 for(const tab of document.querySelectorAll('nav button[data-lernwelt]')) tab.onclick=()=>window.LernBridge?.openLernwelt();
-let game,round,position,points,spoken,firstTry;
+let game,round,position,points,spoken,firstTry,spokenQueue=null;
 const modes={
   book:'Auswählen',pencil:'Eingeben',listen:'Zuhören',mic:'Sprechen',
   tiles:'Einsetzen',star:'Merken',judge:'Stimmt das?',mix:'Bunte Runde'
@@ -1572,34 +1572,46 @@ function stopAudio() {
   endRecording=null;
 }
 const SPEECH_LANG='de-CH';
+function speechNormLang(v){ return String(v&&v.lang||'').replace('_','-'); }
 function isSwissVoice(v) {
-  const lang=String(v.lang||'').replace('_','-');
+  const lang=speechNormLang(v);
   if(/^(gsw|de-CH)(-|$)/i.test(lang)) return true;
-  return /^(gsw|de)(-|$)/i.test(lang) && /swiss|schweiz|schwiizer|switzerland/i.test(String(v.name||''));
+  return /^(gsw|de)(-|$)/i.test(lang) && /swiss|schweiz|schwiizer|switzerland/i.test(String(v&&v.name||''));
 }
-function pickVoice(lang) {
+function pickVoice(lang=SPEECH_LANG) {
   if(!window.speechSynthesis) return null;
   const voices=speechSynthesis.getVoices?.()||[];
   if(!/^(de|gsw)([-_]|$)/i.test(lang)) {
     const want=String(lang).toLowerCase().replace('_','-');
     return voices.find(v=>String(v.lang||'').toLowerCase().replace('_','-')===want) || voices.find(v=>String(v.lang||'').toLowerCase().startsWith(want.split('-')[0])) || null;
   }
-  const norm=v=>String(v.lang||'').replace('_','-');
   const swiss=voices.filter(isSwissVoice);
-  const german=voices.filter(v=>/^(gsw|de)(-|$)/i.test(norm(v)));
+  const german=voices.filter(v=>/^(gsw|de)(-|$)/i.test(speechNormLang(v)));
   return swiss.find(v=>v.localService) || swiss[0] || german.find(v=>v.localService) || german[0] || null;
 }
-function speakText(text,lang=SPEECH_LANG) {
-  if(!canListen() || !text) return;
+function applyVoice(utterance,lang=SPEECH_LANG) {
   const target=/^(de|gsw)([-_]|$)/i.test(lang)?SPEECH_LANG:lang;
-  speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(text);
   const v=pickVoice(target);
   if(v) utterance.voice=v;
-  utterance.lang=v && isSwissVoice(v) && /^de/i.test(target) ? String(v.lang||SPEECH_LANG).replace('_','-') : target;
-  utterance.rate=.82;
-  speechSynthesis.speak(utterance);
+  utterance.lang=v ? speechNormLang(v) : target;
+  return v;
 }
+function speakParts(parts) {
+  if(!canListen() || !parts || !parts.length) return;
+  speechSynthesis.cancel();
+  for(const part of parts) {
+    if(!part || !part.text) continue;
+    const utterance=new SpeechSynthesisUtterance(part.text);
+    applyVoice(utterance,part.lang||SPEECH_LANG);
+    utterance.rate=.82;
+    speechSynthesis.speak(utterance);
+  }
+}
+function speakText(text,lang=SPEECH_LANG) {
+  if(!text) return;
+  speakParts([{text,lang}]);
+}
+window.LernfuchsSpeech={lang:SPEECH_LANG,isSwissVoice,pickVoice,applyVoice,speak:speakText,stop:()=>{try{window.speechSynthesis?.cancel();}catch(e){}}};
 function speakingControls() {
   const controls=$('#module');
   const status=document.createElement('small');
@@ -1772,6 +1784,7 @@ function showModule(current,kind){
       const message=readAnswer?'Welche Antwort hörst du?':current.question;
       $('#question').textContent=$('#question').textContent.replace(current.question,message);
       spoken=message+' '+phrase;
+      spokenQueue=lang==='en-US'?[{text:message,lang:SPEECH_LANG},{text:phrase,lang}]:null;
       prompt.className=phrase.length>12?'long':'';
       prompt.textContent=phrase;
       if(canListen()){
@@ -1979,6 +1992,7 @@ function finish() {
 }
 function show() {
   stopAudio();
+  spokenQueue=null;
   $('#module').replaceChildren();
   $('#prompt').hidden=false;
   const kind=exerciseAt(position);
@@ -2097,7 +2111,7 @@ for(const select of document.querySelectorAll('#options select')) select.onchang
 $('#read').hidden=!window.speechSynthesis || (window.LernBridge && !window.LernBridge.speechAllowed());
 $('#read').onclick=()=>{
   if(window.LernBridge && !window.LernBridge.speechAllowed()) return;
-  speakText(spoken);
+  if(spokenQueue) speakParts(spokenQueue); else speakText(spoken);
 };
 addPip($('#basket'),'wave');
 if($('.logo')) addPip($('.logo'),'logo');

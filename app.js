@@ -589,21 +589,32 @@
     return speechOK && app.admin.speech !== false;
   }
 
-  function isSwissVoice(v) {
-    const lang = String(v.lang || "").replace("_", "-");
-    if (/^(gsw|de-CH)(-|$)/i.test(lang)) return true;
-    return /^(gsw|de)(-|$)/i.test(lang) && /swiss|schweiz|schwiizer|switzerland/i.test(String(v.name || ""));
-  }
-
   function pickVoice() {
     if (!speechOK) return null;
     try {
+      if (window.LernfuchsSpeech && typeof window.LernfuchsSpeech.pickVoice === "function") {
+        voice = window.LernfuchsSpeech.pickVoice(SPEECH_LANG);
+        return voice;
+      }
       const voices = window.speechSynthesis.getVoices() || [];
-      const swiss = voices.filter(isSwissVoice);
-      const german = voices.filter(v => /^(gsw|de)(-|$)/i.test(String(v.lang || "").replace("_", "-")));
-      voice = swiss.find(v => v.localService) || swiss[0] || german.find(v => v.localService) || german[0] || null;
+      voice = voices.find(v => /^de[-_]CH/i.test(v.lang)) || voices.find(v => /^de/i.test(v.lang)) || null;
     } catch (e) { voice = null; }
     return voice;
+  }
+
+  function speechVoiceHint() {
+    if (!speechOK) return "Vorlesen wird von diesem Gerät nicht unterstützt.";
+    const engine = window.LernfuchsSpeech;
+    const v = pickVoice();
+    if (v && engine && engine.isSwissVoice(v)) {
+      return "Schweizer Stimme gefunden: " + v.name + " (" + String(v.lang || "de-CH").replace("_", "-") + ").";
+    }
+    return "Keine Schweizer Stimme gefunden. Dieses Gerät nutzt «" + (v ? v.name + " (" + String(v.lang || "").replace("_", "-") + ")" : "die Standardstimme") + "». Für Schweizer Aussprache in den Geräteeinstellungen eine de-CH-Stimme installieren.";
+  }
+
+  function updateSpeechVoiceHint() {
+    const el = $("#setSpeechVoice");
+    if (el) el.textContent = speechVoiceHint();
   }
 
   function cancelSpeech() {
@@ -618,9 +629,13 @@
       const u = new window.SpeechSynthesisUtterance(text);
       u.rate = 0.85;
       u.pitch = 1.05;
-      const v = voice || pickVoice();
-      if (v) u.voice = v;
-      u.lang = v && isSwissVoice(v) ? String(v.lang || SPEECH_LANG).replace("_", "-") : SPEECH_LANG;
+      if (window.LernfuchsSpeech && typeof window.LernfuchsSpeech.applyVoice === "function") {
+        window.LernfuchsSpeech.applyVoice(u, SPEECH_LANG);
+      } else {
+        const v = voice || pickVoice();
+        if (v) u.voice = v;
+        u.lang = v ? String(v.lang || SPEECH_LANG).replace("_", "-") : SPEECH_LANG;
+      }
       window.speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
   }
@@ -1514,7 +1529,7 @@
     if (!box) return;
     if (adminTab === "kinder") box.innerHTML = adminKinderHTML();
     else if (adminTab === "fortschritt") box.innerHTML = adminProgressHTML();
-    else box.innerHTML = adminSettingsHTML();
+    else { box.innerHTML = adminSettingsHTML(); updateSpeechVoiceHint(); }
   }
 
   function adminKinderHTML() {
@@ -1613,7 +1628,8 @@
   function adminSettingsHTML() {
     return "<h3>Einstellungen</h3>" +
       '<section class="admin-block"><h4>🔊 Sprech- und Vorlesefunktion</h4>' +
-      '<label class="switch-row"><input type="checkbox" id="setSpeech"' + (app.admin.speech !== false ? " checked" : "") + '><span><b>Vorlesen erlauben (global)</b><small>Wenn aus, bleiben der Vorlesen-Knopf und der Lernfuchs überall stumm. Die Sprechblasen zeigen den Text weiter an.</small></span></label></section>' +
+      '<label class="switch-row"><input type="checkbox" id="setSpeech"' + (app.admin.speech !== false ? " checked" : "") + '><span><b>Vorlesen erlauben (global)</b><small>Wenn aus, bleiben der Vorlesen-Knopf und der Lernfuchs überall stumm. Die Sprechblasen zeigen den Text weiter an.</small></span></label>' +
+      '<p id="setSpeechVoice" class="field-hint speech-voice-hint" role="status"></p></section>' +
       '<section class="admin-block"><h4>🎨 Designs freigeben und sperren</h4>' +
       '<p class="admin-lead">Gesperrte Designs erscheinen bei den Kindern nicht in der Design-Auswahl. „Lernfuchs“ bleibt immer verfügbar.</p>' +
       '<div class="admin-themes">' + THEMES.map(t => {
@@ -3899,7 +3915,7 @@
       const rb = $("#readBtn");
       if (rb) rb.hidden = true;
     } else {
-      try { window.speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) { /* ignore */ }
+      try { window.speechSynthesis.addEventListener("voiceschanged", () => { pickVoice(); updateSpeechVoiceHint(); }); } catch (e) { /* ignore */ }
       pickVoice();
     }
     bindEvents();
