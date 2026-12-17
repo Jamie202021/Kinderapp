@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Koa – Spielen und lernen</title>
+<title>Pip – Spielen und lernen</title>
 <style>
 * { box-sizing:border-box }
 :root { --ink:#272344; --purple:#6243bd }
@@ -23,7 +23,7 @@ button:enabled:active { transform:translateY(2px) }
 button:focus-visible,select:focus-visible { outline:3px solid #35218b; outline-offset:3px }
 button:disabled { cursor:default }
 html { scroll-padding-bottom:96px }
-.chapter h1 { overflow-wrap:anywhere }
+
 .primary { color:white; background:var(--purple); box-shadow:0 4px 0 #42268f }
 h2 { font-size:clamp(23px,4vw,32px); margin:28px 0 18px }
 
@@ -144,37 +144,52 @@ nav button { color:#526967 }
 header { padding:10px 0 }
 .stars { padding:6px 14px }
 .route { display:grid; gap:18px; align-items:start }
-body { background:#f9fbff }
-.chapter { background:#2856a4; color:white; border-radius:24px; padding:18px; box-shadow:0 4px 0 #1b437d }
-.chapter .row { justify-content:space-between }
-.chapter small { color:#dbeaff; font-size:13px; letter-spacing:.5px }
-.chapter h1 { font-size:clamp(26px,4vw,36px); margin:4px 0; overflow-wrap:anywhere }
-.chapter button { background:#ffffff1a; color:white; min-height:44px; padding:8px 12px; border:1px solid #ffffff50; box-shadow:none }
-.chapter .go { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:17px; text-align:left; margin-top:14px; background:white; color:#1e4482; box-shadow:0 4px 0 #b9d6ff; width:100%; padding:10px 16px; border:0 }
-.go span { display:block; font-size:14px; font-weight:600 }
-.go b { font-size:22px }
+body { background:#fffefa }
+.chapter { display:flex; align-items:stretch; color:white; border-radius:18px; background:#ed8108; box-shadow:0 4px #be6004; overflow:hidden }
+.chapter button { background:transparent; box-shadow:none; color:white; border-radius:0; transform:none!important }
+.chapter .go { flex:1; text-align:left; padding:14px 16px; line-height:1.25 }
+.chapter .go small { display:block; font-size:13px; color:#fff9eb; letter-spacing:.4px; text-transform:uppercase; margin-bottom:5px }
+.chapter .go strong { display:block; font-size:19px }
+.chapter .worldMenu { border-left:2px solid #ca690a; font-size:15px; padding:8px 12px }
+.chapter button:focus-visible { outline-offset:-4px }
+.chapter button:hover { background:#d77209 }
 .route .filters { justify-content:center; margin:12px 0 }
 .route .filters button { flex:1 }
 .route .filters button:disabled { opacity:.55 }
-.track { border-radius:24px; overflow:hidden }
-.legHeader { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; color:#284876; background:#eaf6ff }
-.legHeader h2 { margin:0; font-size:20px; letter-spacing:-.02em }
-.legHeader strong { font-size:15px }
-.leg { position:relative; isolation:isolate; overflow:hidden; padding:12px 0; background:linear-gradient(#eaf6ff,#c7e9fc 56%,#eaf6ff) }
-.leg:nth-of-type(4) { background:linear-gradient(#eaf6ff,#d6f2eb,#eaf6ff) }
-.leg:nth-of-type(6) { background:linear-gradient(#eaf6ff,#e9e1ff,#ffeddb) }
-.sky { width:100%; height:100%; position:absolute; inset:0; z-index:-1 }
-.stop { position:relative; height:148px; display:flex; justify-content:center; align-items:center }
-.stop button { display:flex; align-items:center; flex-direction:column; gap:10px; background:none; box-shadow:none; padding:4px; color:#223f66; width:min(156px,55%); line-height:1.2 }
-.stop b { width:78px; height:68px; display:grid; place-items:center; border-radius:50%; background:white; color:#315894; font-size:25px; border:4px solid #f7fcff; box-shadow:0 7px 0 #90bbdc,0 11px 0 #77adcc44 }
-.stop span { background:#fffffff2; padding:6px 11px; border-radius:14px; font-size:15px; overflow-wrap:anywhere; max-width:100% }
-.ready b { background:#ffcb50; color:#643d06; border-color:#ffdd85; box-shadow:0 7px 0 #dc8e20,0 0 0 7px #fff,0 8px 0 7px #ffffffb3 }
-.ready span { background:#254983; color:white }
-.passed b { background:#139873; color:white; border-color:#6cd6ad; box-shadow:0 7px 0 #09664f }
-.trailNav { display:flex; gap:6px; margin:15px 0 10px }
-.trailNav button { flex:1; min-width:0; font-size:14px; background:transparent; color:#264675; padding:6px 1px; box-shadow:none; border-radius:12px }
-.trailNav button:hover { background:#e5efff }
-
+.track { overflow:hidden }
+.legHeader { display:flex; align-items:center; gap:12px; margin:16px auto 4px; max-width:480px; color:#626d78 }
+.legHeader h2 { margin:0; font-size:16px; letter-spacing:0 }
+.legHeader:before,.legHeader:after { content:''; flex:1; height:2px; background:#ebeae6 }
+.legHeader strong { font-size:14px }
+.leg { position:relative; max-width:460px; margin:auto; padding:3px 0 }
+.stop { position:relative; display:flex; justify-content:center; align-items:center; height:96px }
+.stop button { width:51%; padding:0; box-shadow:none; background:transparent; display:flex; flex-direction:column; align-items:center; gap:8px; color:#505e67; font-weight:700 }
+.stop b { width:66px; height:54px; display:grid; place-items:center; border-radius:50%; background:#ff9e15; box-shadow:0 6px #ce6a00; position:relative }
+.stop b:before { content:''; position:absolute; top:6px; left:12px; width:22px; height:8px; border-radius:50%; background:#ffc352; transform:rotate(-22deg) }
+.stop canvas { width:30px; height:30px; position:relative; filter:drop-shadow(0 3px 0 #c66500aa) }
+.stop span { font-size:13px; line-height:1.1; max-width:100%; overflow-wrap:anywhere }
+.stop .ready b { outline:3px solid #ffc75b; outline-offset:6px }
+.stop .ready span { color:#9a4b00; font-weight:900; margin-top:4px }
+.stop .passed b { background:#14a58d; box-shadow:0 6px #047b6b }
+.stop .passed b:before { background:#6bd3b9 }
+.stop .passed canvas { filter:none }
+.stop button:active b { transform:translateY(4px) }
+.pip { display:block; width:120px; height:auto; pointer-events:none }
+.leg .pip { position:absolute; width:32%; max-width:138px }
+.leg .book { left:2%; top:70px }
+.leg .wave { right:2%; top:365px }
+.trailNav { display:flex; gap:8px; margin:14px auto 0; max-width:460px }
+.trailNav button { flex:1; padding:6px 2px; font-size:14px; color:#704419; background:#fff4df; box-shadow:none; border-radius:12px; min-height:44px }
+.trailNav button:hover { background:#ffe4b1 }
+.logo .pip { width:46px }
+.companion .pip { width:140px; margin:0 auto 12px }
+.toy[data-art="0"] { background:none; filter:none }
+.toy[data-art="0"] .pip { width:100% }
+@media(max-width:420px) {
+ .chapter .go strong { font-size:17px }
+ .chapter .go small { font-size:12px }
+ .stop span { font-size:12px }
+}
 .rail { display:none }
 .mobileQuick { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
 .mobileQuick button { flex:1; padding:8px }
@@ -200,9 +215,9 @@ body { background:#f9fbff }
  .companion h3 { margin:0; color:#72511f }
  .companion small { color:#72511f }
  .mobileQuick { display:none }
- .chapter { padding:24px }
+
  .route article { grid-column:1; grid-row:1 }
- .stop span { font-size:16px }
+
 }
 @media(min-width:1020px) {
  body { padding:0 0 50px 222px }
@@ -255,60 +270,25 @@ body { background:#f9fbff }
   background-position:var(--x) var(--y);
   filter:drop-shadow(0 3px 2px #21356622);
 }
-.toy[data-art="0"] { background-size:381% 400% }
+
 .toy[data-art="9"] { background-size:405% 400%; background-position:33.6% 66.6667% }
 .toy[data-art="10"] { background-size:400% 405%; background-position:66.6667% 66% }
 .toy[data-art="1"] { background-size:420% 400%; background-position:34.5% 0 }
-.logo { --size:52px; text-shadow:0 2px #b5d1ff; font-weight:900 }
+.logo { color:#26394b; font-weight:900 }
+.logo .pip { order:-1 }
 .goal,.stars { --size:26px }
 nav .toy { display:block; margin:auto; --size:31px }
 nav button { line-height:1.65 }
 nav [aria-current] { box-shadow:inset 0 2px 3px #ffffffdc,0 3px 0 #b4cef5 }
-.companion .toy { display:block; --size:138px; margin:6px auto 14px }
-.toy.balloon { position:absolute; z-index:-1; pointer-events:none; width:clamp(84px,30%,168px); top:126px; right:4%; filter:drop-shadow(2px 10px 6px #0c5b9326) }
+
+
 .world .toy,.tiles .box .toy { --size:62px; margin-bottom:6px }
 .locked .toy { filter:grayscale(1); opacity:.5 }
 #prompt .toy { --size:120px }
 #feedback .toy { --size:28px; margin-right:6px }
 .training .toy,.game .toy { --size:38px }
 .mobileQuick .toy { --size:28px; margin-right:4px }
-.chapter {
-  background:radial-gradient(ellipse at 20% -20%,#669bff,transparent 66%),linear-gradient(145deg,#326cda,#214aaa);
-  box-shadow:inset 0 3px 3px #ffffff61,inset 0 -4px 6px #18389255,0 6px 0 #183b86,0 12px 18px #1e47a021;
-  text-shadow:0 2px 1px #142f763d;
-}
-.chapter .go,.entry,.tiles .box,#choices button,.rail .box,#panel {
-  box-shadow:inset 0 3px 4px #ffffffaa,inset 0 -4px 8px #30467c0c,0 4px 0 #cedcef,0 8px 14px #263e7610;
-}
-.chapter .go { background:linear-gradient(white,#eaf3ff); box-shadow:inset 0 3px 0 white,0 4px #a0bce7,0 8px 12px #0e348455 }
-.chapter .worldMenu { background:linear-gradient(#ffffff35,#ffffff12); box-shadow:inset 0 1px 1px #fff8,0 3px 0 #143e92 }
-.rail .companion { background:linear-gradient(155deg,#fffbe9,#ffe7a8); box-shadow:inset 0 3px 4px white,0 4px #edd194,0 9px 14px #80530011 }
-.leg { background:linear-gradient(#eaf6ff,#b4e1ff 48%,#eaf6ff) }
-.stop b {
-  position:relative;
-  border:0;
-  color:#315894;
-  background:radial-gradient(ellipse at 35% 13%,white 10%,#f7fcff 50%,#cbe4ff);
-  box-shadow:inset 0 3px 3px white,inset 0 -5px 5px #98c5ec66,0 7px 0 #9fc6e9,0 10px 0 #7aa7d1,0 17px 10px #24528633;
-  text-shadow:0 2px white;
-  transition:transform .15s;
-}
-.stop b:before {
-  content:""; position:absolute; top:9%; left:21%; width:32%; height:10%;
-  border-radius:50%; transform:rotate(-14deg); background:#ffffffa8;
-}
-.ready b {
-  background:radial-gradient(ellipse at 35% 15%,#fff8b1,#ffcc41 48%,#ff9906 94%);
-  box-shadow:inset 0 3px 3px #ffffca,inset 0 -4px 5px #d87821,0 8px #e78a16,0 10px #b6680b,0 0 0 6px white,0 9px 0 6px #fff,0 16px 14px #99590840;
-  color:#7c3c00; text-shadow:0 2px #ffea90;
-}
-.passed b {
-  color:white; background:radial-gradient(ellipse at 35% 15%,#97ffca,#1bc48a 55%,#079362);
-  box-shadow:inset 0 3px 3px #bdffde,0 8px #087654,0 14px 12px #09663a42;
-  text-shadow:0 2px #00784f;
-}
-.stop span { margin-top:4px; box-shadow:0 3px 4px #3453731a }
-.stop button:active b { transform:translateY(5px) }
+.entry,.tiles .box,#choices button,.rail .box,#panel { box-shadow:0 3px #e1e6e8 }
 .world { background:linear-gradient(155deg,#ffffff75,transparent 65%),var(--tint); box-shadow:inset 0 3px 3px #fff9,0 6px var(--edge),0 12px 16px #263e7612 }
 progress { box-shadow:inset 0 2px 3px #1c2d491a }
 progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transparent 45%,#0001); border-radius:12px }
@@ -391,7 +371,7 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
 </head>
 <body>
 <header>
-  <div class="logo"><i class="toy" data-art="0" aria-hidden="true"></i>Koa</div>
+  <div class="logo">Pip</div>
   <nav aria-label="Hauptmenü">
     <button data-page="worlds"><i class="toy" data-art="1" aria-hidden="true"></i>Lernwelten</button>
     <button data-page="all"><i class="toy" data-art="2" aria-hidden="true"></i>Spiele</button>
@@ -786,49 +766,95 @@ function stations(worldIndex=chapter) {
     passed:leg===0?progress.played.includes(id):progress.trails.includes(leg+'-'+id)
   })));
 }
-function drawSky(map,offsets) {
-  const canvas=document.createElement('canvas');
-  canvas.className='sky';
-  canvas.setAttribute('aria-hidden','true');
-  map.append(canvas);
-  const width=500, height=offsets.length*148+24;
-  canvas.width=width*2;
-  canvas.height=height*2;
+function drawPip(canvas,pose) {
+  canvas.width=320;
+  canvas.height=340;
   const ctx=canvas.getContext('2d');
   ctx.scale(2,2);
-  ctx.lineWidth=10;
-  ctx.strokeStyle='#fff';
-  ctx.setLineDash([1,20]);
-  ctx.lineCap='round';
-  ctx.beginPath();
-  offsets.forEach((offset,i)=>{
-    const x=width/2+offset*5, y=70+148*i;
-    if(!i) ctx.moveTo(x,y);
-    else ctx.bezierCurveTo(width/2+offsets[i-1]*5,y-75,x,y-75,x,y);
-  });
-  ctx.stroke();
-  function cloud(x,y,size) {
-    ctx.save();
-    ctx.translate(x,y);
-    ctx.scale(size,size);
-    ctx.fillStyle='#ffffffba';
+  const navy='#26394b', orange='#f99b25', teal='#099e90', white='#fffdf6';
+  function oval(x,y,rx,ry,color,angle=0) {
+    ctx.fillStyle=color;
     ctx.beginPath();
-    ctx.moveTo(-70,18);
-    ctx.bezierCurveTo(-100,16,-96,-22,-62,-18);
-    ctx.bezierCurveTo(-55,-58,4,-62,12,-21);
-    ctx.bezierCurveTo(32,-35,50,-21,53,-6);
-    ctx.bezierCurveTo(88,-9,90,18,62,18);
+    ctx.ellipse(x,y,rx,ry,angle,0,2*Math.PI);
     ctx.fill();
-    ctx.restore();
   }
-  for(let y=50;y<height;y+=740) {
-    cloud(25,y,1);
-    cloud(472,y+28,.62);
-    cloud(395,y+302,1.15);
-    cloud(43,y+464,1.2);
-    cloud(104,y+513,.48);
-    cloud(497,y+628,.8);
+  function shape(path,color) {
+    ctx.fillStyle=color;
+    ctx.fill(new Path2D(path));
   }
+  if(pose==='logo') {
+    ctx.translate(-36,8);
+    ctx.scale(1.45,1.45);
+  } else {
+    oval(79,154,61,9,'#eae9e5');
+    oval(56,150,21,8,orange,-.12);
+    oval(105,150,21,8,orange,.14);
+    oval(80,106,48,47,navy);
+    oval(80,113,37,36,white);
+    oval(32,103,11,28,navy,.52);
+    oval(128,pose==='wave'?75:103,12,30,navy,pose==='wave'?.65:-.52);
+    shape('M91 93 L110 89 L127 126 L108 131 Z',teal);
+    oval(80,95,46,12,teal);
+  }
+  oval(80,64,49,40,navy);
+  shape('M42 75 C40 45 67 43 80 61 C93 43 120 45 118 75 C114 110 46 110 42 75',white);
+  for(const x of [62,98]) {
+    if(pose==='wave' && x===98) {
+      ctx.strokeStyle=navy;
+      ctx.lineWidth=4;
+      ctx.lineCap='round';
+      ctx.stroke(new Path2D('M92 72 Q98 63 104 72'));
+    } else oval(x,70,4,6,navy);
+    oval(x<80?53:107,81,7,4,'#ffb397');
+  }
+  shape('M69 78 Q80 68 91 78 Q80 92 69 78',orange);
+  ctx.save();
+  ctx.translate(77,37);
+  ctx.rotate(-.12);
+  oval(0,-24,11,11,'#ffbd42');
+  shape('M-42 3 C-42 -36 42 -36 42 3 Z',teal);
+  ctx.fillStyle='#33c2a5';
+  ctx.beginPath();
+  ctx.roundRect(-46,-5,92,15,7);
+  ctx.fill();
+  ctx.restore();
+  if(pose==='book') {
+    shape('M35 103 L80 115 L125 103 L121 139 L80 151 L39 139 Z','#d57619');
+    shape('M38 100 Q63 100 80 112 Q97 100 122 100 L121 131 L80 143 L39 131 Z','#fff3d2');
+    shape('M34 105 L78 116 L78 147 L38 136 Z M82 116 L126 105 L122 136 L82 147 Z','#ffa826');
+    oval(37,121,10,15,navy,-.7);
+    oval(123,121,10,15,navy,.7);
+  }
+}
+function addPip(parent,pose) {
+  const canvas=document.createElement('canvas');
+  canvas.className='pip '+pose;
+  canvas.setAttribute('aria-hidden','true');
+  drawPip(canvas,pose);
+  parent.append(canvas);
+}
+function lessonSymbol(id,passed) {
+  const canvas=document.createElement('canvas');
+  canvas.width=96;
+  canvas.height=96;
+  canvas.setAttribute('aria-hidden','true');
+  const ctx=canvas.getContext('2d');
+  ctx.scale(3,3);
+  ctx.fillStyle='white';
+  const shapes={
+    book:'M2 6 Q8 3 15 7 V28 Q9 24 2 26 Z M17 7 Q24 3 30 6 V26 Q24 24 17 28 Z',
+    pencil:'M4 22 L21 5 L28 12 L11 29 L3 30 Z M23 3 Q26 0 29 4 Q33 8 30 10 Z',
+    listen:'M2 16 A14 14 0 0 1 30 16 V25 Q30 29 26 29 H22 V15 H26 A10 10 0 0 0 6 15 H10 V29 H6 Q2 29 2 25 Z',
+    star:'M16 1 L21 11 L32 12 L24 20 L26 31 L16 25 L6 31 L8 20 L0 12 L11 11 Z',
+    check:'M1 17 L6 12 L13 19 L26 5 L31 10 L13 29 Z',
+    plus:'M12 3 H20 V12 H29 V20 H20 V29 H12 V20 H3 V12 H12 Z',
+    minus:'M3 12 H29 V20 H3 Z',
+    times:'M3 8 L8 3 L16 11 L24 3 L29 8 L21 16 L29 24 L24 29 L16 21 L8 29 L3 24 L11 16 Z'
+  };
+  const symbols={1:'listen',2:'pencil',3:'listen',4:'star',12:'star',13:'pencil',6:'plus',7:'minus',8:'times',9:'times'};
+  const symbol=passed?'check':symbols[id]||['book','pencil','star'][id%3];
+  ctx.fill(new Path2D(shapes[symbol]));
+  return canvas;
 }
 function renderMap(route,stops,next) {
   const track=route.querySelector('.track');
@@ -842,7 +868,7 @@ function renderMap(route,stops,next) {
     map.className='leg';
     track.append(header,map);
     nav.append(button(trail.name,()=>header.scrollIntoView({block:'start'})));
-    const bends=[0,-18,-14,10,20];
+    const bends=[0,17,21,6,-14,-21,-6,13,20,5];
     const offsets=group.map((_,i)=>bends[i%bends.length]);
     for(const stop of group) {
       const marker=document.createElement('div');
@@ -850,13 +876,14 @@ function renderMap(route,stops,next) {
       marker.style.left=offsets[stop.index]+'%';
       const number=leg*group.length+stop.index+1;
       const node=button('',()=>start(stop.id,stop),stop.passed?'passed':stop===next?'ready':'');
-      node.innerHTML='<b>'+(stop.passed?'✓':number)+'</b><span>'+games[stop.id][1]+'</span>';
+      node.innerHTML='<b></b><span>'+games[stop.id][1]+'</span>';
+      node.firstElementChild.append(lessonSymbol(stop.id,stop.passed));
       node.setAttribute('aria-label','Station '+number+', '+games[stop.id][1]+(stop.passed?', wiederholen':', starten'));
       marker.append(node);
       map.append(marker);
     }
-    drawSky(map,offsets);
-    map.insertAdjacentHTML('beforeend',toy(8,'balloon'));
+    addPip(map,'book');
+    if(group.length>=6) addPip(map,'wave');
   });
 }
 function dashboard() {
@@ -871,28 +898,20 @@ function dashboard() {
     <aside class="rail">
       <section class="box companion">
         <div class="row"><h3>Tagesziel</h3><strong>${daily} / 10</strong></div>
-        <i class="toy" data-art="0" aria-hidden="true"></i>
+        <div class="mascot"></div>
         <progress max="10" value="${daily}" aria-label="Tagesziel"></progress>
         <small>${daily===10?'Geschafft! Gut gemacht.':daily===9?'Noch eine Aufgabe!':'Noch '+(10-daily)+' Aufgaben'}</small>
       </section>
-      <section class="box training"><h3>Mit Koa üben</h3></section>
+      <section class="box training"><h3>Mit Pip üben</h3></section>
     </aside>
     <article>
-      <div class="chapter">
-        <div class="row">
-          <div>
-            <small>Welt ${worldOrder.indexOf(chapter)+1} von 12</small>
-            <h1>${title}</h1>
-            <div>${count} von ${stops.length} Stationen</div>
-          </div>
-          <button class="worldMenu">‹ Welten</button>
-        </div>
-      </div>
+      <div class="chapter"><button class="worldMenu">‹ Welten</button></div>
       <div class="trailNav"></div><div class="track"></div>
       <div class="filters"></div>
       <div class="mobileQuick"></div>
     </article>`;
   content.append(route);
+  addPip(route.querySelector('.mascot'),'wave');
 
   route.querySelector('.worldMenu').onclick=()=>{
     showPage('worlds');
@@ -903,9 +922,10 @@ function dashboard() {
   const target=next??stops[0];
   const trail=trails[target.leg];
   const go=button('',()=>start(target.id,target),'go');
-  const label=!next?'Welt wiederholen':count?'Weiterlernen':'Los geht’s';
-  go.innerHTML='<div>'+label+'<span>'+trail.name+' · '+games[target.id][1]+' · '+trail.size+' Aufgaben</span></div><b>➜</b>';
-  route.querySelector('.chapter').append(go);
+  const label=next?games[target.id][1]:'Wiederholen';
+  go.innerHTML='<small>Welt '+(worldOrder.indexOf(chapter)+1)+' · '+count+' / '+stops.length+' geschafft</small><strong>'+title+' · '+label+' ›</strong>';
+  go.setAttribute('aria-label',title+', '+label+', '+trail.size+' Aufgaben');
+  route.querySelector('.chapter').prepend(go);
   renderMap(route,stops,next);
   const prior=worldOrder[worldOrder.indexOf(chapter)-1];
   const previous=button('‹ Vorige Welt',()=>selectChapter(prior));
@@ -1056,7 +1076,7 @@ function awards() {
   const badges=[
     ['🐣','Erste Runde',progress.rounds,1,'Runde'],
     ['⭐','Sternfänger',progress.stars,25,'Sterne'],
-    ['🏆','Goldkoala',progress.stars,100,'Sterne'],
+    ['🏆','Goldpinguin',progress.stars,100,'Sterne'],
     ['💎','Fehlerfrei',progress.perfect,5,'perfekte Runden'],
     ['🗺️','Entdecker',done(ids),20,'Spiele'],
     ['👑','Lernkrone',done(ids),72,'Spiele'],
@@ -1069,6 +1089,7 @@ function awards() {
     const earned=value>=goal;
     card.className='box '+(earned?'earned':'locked');
     card.innerHTML=toy(artIndex[icon])+'<h3>'+title+'</h3><small>'+Math.min(value,goal)+' / '+goal+' '+unit+'</small><progress max="'+goal+'" value="'+value+'" aria-label="'+title+'"></progress>';
+    if(artIndex[icon]===0) addPip(card.querySelector('.toy'),'logo');
     grid.append(card);
   }
   content.append(grid);
@@ -1231,6 +1252,7 @@ $('#read').onclick=()=>{
   speech.rate=.85;
   speechSynthesis.speak(speech);
 };
+addPip($('.logo'),'logo');
 save();
 showPage('worlds');
 </script>
