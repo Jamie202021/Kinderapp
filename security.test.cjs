@@ -51,7 +51,8 @@ async function openApp(t, saved) {
     await page.evaluate(([key,value]) => localStorage.setItem(key,value), [storageKey,saved]);
     await page.reload();
   }
-  assert.equal(await page.locator('.world').count(),12);
+  assert.ok(await page.locator('.pathFlow').isVisible());
+  assert.ok(await page.locator('#play').isHidden());
   t.after(() => {
     assert.deepEqual(errors,[]);
     const allowed = [url,new URL('koa-3d.png',url).href];
@@ -84,18 +85,16 @@ test('Eine unvollständige Runde wird ohne Verlust fertiger Schritte neu begonne
   const page = await openApp(t,JSON.stringify({
     climbs:{'0-0':{cleared:1,points:8,attempt:{round:[],pending:[]}}}
   }));
-  await page.locator('.world').first().click();
   assert.equal(await page.locator('.stone.passed').count(),1);
   assert.equal(await page.locator('.stone.locked:disabled').count(),23);
-  await page.click('.go');
+  await page.click('.ready');
   assert.match(await page.innerText('#score'),/^0 \/ 10/);
 });
 
 test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen', async t => {
   const page = await openApp(t);
-  await page.locator('.world').first().click();
   assert.equal(await page.locator('.stone.locked:disabled').count(),24);
-  await page.click('.go');
+  await page.click('.ready');
   async function answer(correct) {
     const expected = await page.evaluate(() => String(round[position].answer));
     if (await page.locator('#module input').count()) {
@@ -113,23 +112,50 @@ test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen
   }
   const missed = await page.innerText('#prompt');
   await page.reload();
+  await page.click('.worldMenu');
   await page.click('.resume');
+  assert.ok(await page.locator('#play').isHidden());
+  await page.click('.ready');
   assert.equal(await page.innerText('#prompt'),missed);
   assert.match(await page.innerText('#score'),/^7 \/ 10/);
   await answer(true);
   await page.click('#actions .primary');
   assert.equal(await page.locator('.stone.passed').count(),1);
-  await page.click('.go');
+  await page.click('.ready');
   for (let i=0; i<8; i++) {
     await answer(true);
     await page.click('#actions .primary');
   }
   await page.click('#back');
   assert.equal(await page.locator('.stone.passed').count(),1);
-  await page.click('.go');
+  await page.click('.ready');
   for (let i=0; i<2; i++) {
     await answer(false);
     await page.click('#actions .primary');
   }
   assert.equal(await page.locator('.stone.passed').count(),2);
+});
+test('Lernpfad bleibt mittig und öffnet Aufgaben erst beim Antippen', async t => {
+  const page = await openApp(t);
+  for(const width of [320,375,900,1280]) {
+    await page.setViewportSize({width,height:700});
+    const path=await page.locator('.pathFlow').boundingBox();
+    assert.ok(Math.abs(path.x+path.width/2-width/2)<2);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const steps=await page.locator('.stone').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+    assert.ok(steps.every((y,i)=>!i || y>steps[i-1]));
+  }
+  await page.click('.worldMenu');
+  assert.equal(await page.locator('.world').count(),12);
+  await page.locator('.world').nth(1).click();
+  await page.click('.listButton');
+  await page.click('.lessons [aria-current]');
+  assert.ok(await page.locator('#play').isHidden());
+  await page.click('.ready');
+  assert.ok(await page.locator('#play').isVisible());
+  await page.click('#back');
+  await page.click('[data-page=all]');
+  await page.click('[data-page=start]');
+  assert.ok(await page.locator('.ready').isVisible());
+  assert.ok(await page.locator('#play').isHidden());
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-h09t11wVnD0cIjpy6mAv/+FBEKyDQfixTqN17n80P/g='; style-src 'sha256-70HXECMIc7FC8GQEfbGw8Q4ue4LZ4vkcPx8cp1dvIXA='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-6snO7VdtGU82LFcUhyRMKS13+DUh+PxazNwX2VX/Gb8='; style-src 'sha256-kUIbTGeuLILMFzK9suSp3KYptbijKqFo/CPFAEewz70='">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pip – Spielen und lernen</title>
 <style>
@@ -145,7 +145,7 @@ nav [aria-current] { background:#e8f1ff; color:#244880 }
 nav button { color:#526967 }
 header { padding:10px 0 }
 .stars { padding:6px 14px }
-.route { display:grid; gap:18px; align-items:start }
+.route { max-width:540px; margin:auto }
 body { background:#fffefa }
 .journey { min-width:0 }
 .chapter { display:flex; align-items:stretch; border-radius:18px; background:#e97e08; box-shadow:0 4px #b55707; overflow:hidden }
@@ -189,9 +189,9 @@ body { background:#fffefa }
 .summit i:after { content:''; position:absolute; top:1px; left:4px; background:#ff704f; width:34px; height:22px; clip-path:polygon(0 0,100% 0,74% 50%,100% 100%,0 100%) }
 .summit.reached i:after { background:#09886e }
 .summit span { padding:3px 12px; font-size:14px; border-radius:18px; background:#fffffff2 }
-.launch { position:sticky; bottom:calc(82px + env(safe-area-inset-bottom)); z-index:2; max-width:510px; margin:auto; padding:10px 0; background:linear-gradient(transparent,#fffefa 90%) }
-@media(min-width:1020px) { .launch { bottom:12px } }
-@media(max-height:520px) { .pathHead,.launch { position:static } }
+.launch { margin:12px auto }
+.launch:empty { display:none }
+@media(max-height:520px) { .pathHead,header { position:static } }
 .launch button { width:100%; background:#097761; font-size:17px }
 .lessons { padding:0 18px 16px; color:var(--ink); border:0; border-radius:22px; width:min(92vw,460px); max-height:80dvh; background:#fffefa }
 .lessons::backdrop { background:#0e283a70 }
@@ -228,40 +228,14 @@ body { background:#fffefa }
 .goal small { color:#146958 }
 .stars { padding:6px 10px; gap:5px }
 @media(max-width:420px) { .goal progress { display:none } .logo { gap:1px } }
-@media(min-width:800px) {
- .route { grid-template-columns:minmax(0,1fr) 288px; gap:30px }
- .rail { display:block; grid-column:2; grid-row:1; position:sticky; top:24px }
- .rail .box { margin:0 0 20px; padding:20px; border:2px solid #e3ecea; border-radius:24px }
- .rail h3 { margin:0 0 14px; font-size:22px }
- .rail button { display:flex; gap:12px; align-items:center; text-align:left; background:transparent; width:100%; padding:10px 0; box-shadow:none; color:#305059 }
- .rail button+button { border-top:1px solid #e3ecea; border-radius:0 }
- .rail button:after { content:'›'; color:#287d70; margin-left:auto; font-size:24px }
- .rail button span { font-size:26px }
- .rail .companion { background:#fff7df; border-color:#ffe5a1 }
- .companion .row { justify-content:space-between }
-
- .companion progress { --accent:#ffab21; height:14px; margin:10px 0 4px }
- .companion h3 { margin:0; color:#72511f }
- .companion small { color:#72511f }
- .mobileQuick { display:none }
-
- .route article { grid-column:1; grid-row:1 }
-
-}
-@media(min-width:1020px) {
- body { padding:0 0 50px 222px }
- main { width:min(94%,1030px); margin:32px auto }
- header { position:fixed; inset:0 auto 0 0; flex-direction:column; align-items:stretch; justify-content:flex-start; width:222px; padding:30px 16px; background:white; border-right:2px solid #e4eeeb }
- .logo { margin:0 0 26px 12px; font-size:36px; gap:10px }
- nav { flex-direction:column; gap:12px; padding:0 }
- nav button { display:flex; align-items:center; text-align:left; gap:12px; padding:13px; font-size:17px; border:2px solid transparent }
- nav button span { font-size:24px; margin:0 }
- nav [aria-current] { border-color:#c1d8ff; background:#e8f1ff; color:#244880 }
- .goal { margin:auto 0 0; padding:12px 8px; justify-content:center }
- body:has(#home:not([hidden]) .companion) .goal { display:none }
- body:has(#home:not([hidden]) .companion) .stars { margin-top:auto }
- .stars { justify-content:center; border-radius:16px; padding:12px; background:#fff9e6 }
- .stars:after { content:'Sterne'; font-size:15px }
+@media(min-width:900px) {
+ body { padding-bottom:32px }
+ header { position:sticky; top:0; background:#fffefa; z-index:5; height:84px }
+ nav { background:transparent; margin:auto }
+ nav button { display:flex; align-items:center; gap:6px; padding:8px; font-size:15px }
+ .goal { margin-left:0 }
+ .pathHead { top:84px }
+ .pathRow .stone { scroll-margin-top:240px }
 }
 #panel { background:white; border-color:#dcece6; box-shadow:0 6px 0 #dcece6 }
 #choices button { border-color:#dcece6; background:#f6faf7 }
@@ -466,13 +440,24 @@ progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transp
 .pathRow .ready span { font-size:14px; padding:6px 9px; border:1px solid #f5dfa5 }
 @media(max-width:360px) { .pathRow .ready span { font-size:12px; padding:5px }
  .pathRow .pip { width:70px } }
+/* Der aktive Schritt ist der Einstieg in die Runde. */
+.pathRow .ready span { background:#fff5dc; color:#904200; font-size:16px; padding:7px 13px }
+.pathRow .locked span,.pathRow .passed span { background:transparent; box-shadow:none; padding:0; color:#577382 }
+.pathRow .locked { background:#bccdd3; box-shadow:0 5px #93aab3 }
+.pathRow .locked b:before,.pathRow .locked b:after { display:none }
+.pathRow .locked { cursor:default }
+.pathRow .stone:focus-visible { outline:3px solid #24548b }
+@media(min-width:900px) {
+ nav .toy { --size:28px; margin:0 }
+ .pathRow .stone { scroll-margin-top:230px }
+}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">Pip</div>
   <nav aria-label="Hauptmenü">
-    <button data-page="worlds"><i class="toy" data-art="1" aria-hidden="true"></i>Lernwelten</button>
+    <button data-page="start"><i class="toy" data-art="1" aria-hidden="true"></i>Lernpfad</button>
     <button data-page="all"><i class="toy" data-art="2" aria-hidden="true"></i>Spiele</button>
     <button data-page="likes"><i class="toy" data-art="3" aria-hidden="true"></i>Lieblinge</button>
     <button data-page="awards"><i class="toy" data-art="4" aria-hidden="true"></i>Erfolge</button>
@@ -938,7 +923,7 @@ function showPage(target,restore=false) {
   $('#play').hidden=true;
   
   for(const tab of document.querySelectorAll('nav button')) {
-    if(tab.dataset.page===(page==='start'?'worlds':page)) tab.setAttribute('aria-current','page');
+    if(tab.dataset.page===(page==='worlds'?'start':page)) tab.setAttribute('aria-current','page');
     else tab.removeAttribute('aria-current');
   }
   content.replaceChildren();
@@ -950,7 +935,7 @@ function showPage(target,restore=false) {
   if(page==='start') {
     const target=content.querySelector('.ready, .summit.reached');
     if(target && target.getBoundingClientRect().top>innerHeight*.55) {
-      const top=content.querySelector('.pathHead').offsetHeight;
+      const top=content.querySelector('.pathHead').offsetHeight+(matchMedia('(min-width:900px)').matches?84:0);
       window.scrollBy(0,target.getBoundingClientRect().top-top-Math.max(24,(innerHeight-top-220)*.35));
     }
   }
@@ -1083,7 +1068,7 @@ function drawClimb(container,station,completed) {
     node.style.left=(50+bends[i])+'%';
     if(bends[i]>=0) node.classList.add('leftLabel');
 
-    node.innerHTML='<b></b><span>'+ (cleared?'✓ '+(i+1):locked?String(i+1):modes[kind])+'</span>';
+    node.innerHTML='<b></b><span>'+ (cleared?'✓ '+(i+1):locked?String(i+1):progress.climbs[station.key]?.attempt?'Weiter':'Start')+'</span>';
     node.firstElementChild.append(lessonSymbol(kind,cleared));
     if(!cleared&&!locked) node.setAttribute('aria-current','step');
     const row=document.createElement('div');
@@ -1181,13 +1166,12 @@ function dashboard() {
   const current=stops.find(stop=>stop.key===selectedKey && stop.open)??next??stops.at(-1);
   const trail=trails[current.leg];
   const cleared=clearedCount(current);
-  const daily=Math.min(progress.daily,10);
   const route=document.createElement('div');
   route.className='route';
   route.innerHTML=`
     <article class="journey">
       <div class="pathHead"><div class="chapter">
-        <button class="worldMenu">‹ Welten</button>
+        <button class="worldMenu">Welten</button>
         <button class="overview">
           <small>${worlds[chapter][1]} · ${trail.name}</small>
           <strong>${games[current.id][1]}</strong>
@@ -1203,18 +1187,8 @@ function dashboard() {
       <section class="pathFlow" aria-label="Lernpfad von oben nach unten"></section>
       <div class="launch"></div>
     </article>
-    <aside class="rail">
-      <section class="box companion">
-        <div class="row"><h3>Tagesziel</h3><strong>${daily} / 10</strong></div>
-        <div class="mascot"></div>
-        <progress max="10" value="${daily}" aria-label="Tagesziel"></progress>
-        <small>${daily===10?'Geschafft! Gut gemacht.':daily===9?'Noch eine Aufgabe!':'Noch '+(10-daily)+' Aufgaben'}</small>
-      </section>
-      <section class="box training"><h3>Mit Pip üben</h3></section>
-    </aside>
-    <div class="mobileQuick"></div>`;
+    `;
   content.append(route);
-  addPip(route.querySelector('.mascot'),'book');
   route.querySelector('.worldMenu').onclick=()=>{
     showPage('worlds');
     const tile=document.querySelectorAll('.world')[worldOrder.indexOf(chapter)];
@@ -1225,34 +1199,13 @@ function dashboard() {
     trigger.onclick=()=>lessonPicker(stops,current);
   }
   drawClimb(route.querySelector('.pathFlow'),current,cleared);
-  const launch=route.querySelector('.launch');
-  if(!current.passed) {
-    const pending=progress.climbs[current.key]?.attempt;
-    const label=modes[modeAt(cleared)]+' · '+(pending?'Weiter ('+pending.results.filter(Boolean).length+' richtig)':'Schritt '+(cleared+1)+' starten');
-    launch.append(button(label,()=>start(current.id,current,cleared),'primary go'));
-  } else if(next) {
-    launch.append(button('Weiter zu „'+games[next.id][1]+'“ ↓',()=>{
+  if(current.passed) {
+    const launch=route.querySelector('.launch');
+    if(next) launch.append(button('Weiter zu „'+games[next.id][1]+'“',()=>{
       selectedKey=next.key;
       showPage('start');
     },'primary go'));
-  } else {
-    launch.append(button('Welt geschafft · Zur Sammlung',()=>showPage('awards'),'primary go'));
-  }
-  for(const box of route.querySelectorAll('.training,.mobileQuick')) {
-    function shortcut(icon,title,action) {
-      const item=button('',action);
-      item.innerHTML=toy(artIndex[icon])+title;
-      box.append(item);
-    }
-    const collection=button('Gipfelfahnen',()=>{
-      showPage('awards');
-      $('.passport').open=true;
-    },'flagLink');
-    collection.append(flags(stops));
-    box.append(collection);
-    shortcut('🎲','Mischrunde',()=>start(-1));
-    if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2));
-    shortcut('🏆',done(ids)+' / 72 Spiele',()=>showPage('awards'));
+    else launch.append(button('Welt geschafft · Zur Sammlung',()=>showPage('awards'),'primary go'));
   }
 }
 function worldMenu() {
@@ -1263,9 +1216,8 @@ function worldMenu() {
     const resume=button('',()=>{
       selectedKey=next.key;
       showPage('start');
-      start(next.id,next);
     },'resume');
-    resume.innerHTML=toy(artIndex[worlds[chapter][0]])+'<div>Weiterlernen<small>'+worlds[chapter][1]+' · '+games[next.id][1]+'</small></div>';
+    resume.innerHTML=toy(artIndex[worlds[chapter][0]])+'<div>Zum Lernpfad<small>'+worlds[chapter][1]+' · '+games[next.id][1]+'</small></div>';
     content.append(resume);
   }
   const sections=document.createElement('div');
@@ -1468,6 +1420,11 @@ function catalog() {
     label.innerHTML='Pips Fangspiel<small>Fange Zahlen und Buchstaben im Korb.</small>';
     card.append(label);
     content.append(card);
+    const practice=document.createElement('div');
+    practice.className='mobileQuick';
+    practice.append(button('Mischrunde',()=>start(-1)));
+    if(progress.errors.length) practice.append(button('Nochmal üben ('+progress.errors.length+')',()=>start(-2)));
+    content.append(practice);
   }
   const results=document.createElement('div');
   const field=document.createElement('input');
@@ -1569,6 +1526,7 @@ function awards() {
 for(const tab of document.querySelectorAll('nav button')) tab.onclick=()=>{
   search='';
   expanded=-1;
+  if(tab.dataset.page==='start') selectedKey=null;
   showPage(tab.dataset.page);
 };
 let game,round,position,points,spoken,firstTry;
@@ -1878,10 +1836,11 @@ function stepResult(advanced,lastCorrection) {
   else summary.textContent='Schritt '+(clearedCount(activeStop)+1)+' ist frei!';
   feedback.append(summary);
   spoken=title+' '+feedback.innerText;
-  actions.append(button(finished?'Zum Ziel':'Zum Pfad',menu,'primary'));
-  if(advanced && next) {
-    actions.append(button(finished?'Nächste Lektion':'Nächster Schritt',()=>start(next.id,next)));
-  }
+  actions.append(button('Zum Lernpfad',()=>{
+    if(advanced && next) selectedKey=next.key;
+    menu();
+  },'primary'));
+
   if(finished && !next) actions.append(button('Meine Sammlung',()=>showPage('awards')));
 }
 function showScore() {
@@ -2076,7 +2035,7 @@ $('#read').onclick=()=>speakText(spoken);
 addPip($('#basket'),'wave');
 addPip($('.logo'),'logo');
 save();
-showPage('worlds');
+showPage('start');
 </script>
 </body>
 </html>
