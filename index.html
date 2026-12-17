@@ -138,7 +138,7 @@ body { background:#f6faf7; font-family:"Trebuchet MS","Segoe UI",sans-serif }
 main,header { width:min(1120px,93%) }
 .primary { box-shadow:0 4px 0 #06574f }
 .logo { color:#2856a4; letter-spacing:-1px }
-.logo canvas { width:52px; height:42px }
+
 nav [aria-current] { background:#e8f1ff; color:#244880 }
 nav button { color:#526967 }
 header { padding:10px 0 }
@@ -174,7 +174,7 @@ body { background:#f9fbff }
 .trailNav { display:flex; gap:6px; margin:15px 0 10px }
 .trailNav button { flex:1; min-width:0; font-size:14px; background:transparent; color:#264675; padding:6px 1px; box-shadow:none; border-radius:12px }
 .trailNav button:hover { background:#e5efff }
-.balloon { width:clamp(80px,28%,142px); pointer-events:none; position:absolute; top:121px; right:5%; z-index:-1 }
+
 .rail { display:none }
 .mobileQuick { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
 .mobileQuick button { flex:1; padding:8px }
@@ -195,7 +195,7 @@ body { background:#f9fbff }
  .rail button span { font-size:26px }
  .rail .companion { background:#fff7df; border-color:#ffe5a1 }
  .companion .row { justify-content:space-between }
- .companion canvas { display:block; width:135px; margin:6px auto 14px }
+
  .companion progress { --accent:#ffab21; height:14px; margin:10px 0 4px }
  .companion h3 { margin:0; color:#72511f }
  .companion small { color:#72511f }
@@ -225,19 +225,117 @@ body { background:#f9fbff }
 #dots .filled { background:#19b38c }
 #actions button { border:1px solid #d7e8e4 }
 #actions .primary { border:0; min-width:160px }
+.toy[data-art="0"] { --x:0%; --y:0% }
+.toy[data-art="1"] { --x:33.333333333333336%; --y:0% }
+.toy[data-art="2"] { --x:66.66666666666667%; --y:0% }
+.toy[data-art="3"] { --x:100%; --y:0% }
+.toy[data-art="4"] { --x:0%; --y:33.333333333333336% }
+.toy[data-art="5"] { --x:33.333333333333336%; --y:33.333333333333336% }
+.toy[data-art="6"] { --x:66.66666666666667%; --y:33.333333333333336% }
+.toy[data-art="7"] { --x:100%; --y:33.333333333333336% }
+.toy[data-art="8"] { --x:0%; --y:66.66666666666667% }
+.toy[data-art="9"] { --x:33.333333333333336%; --y:66.66666666666667% }
+.toy[data-art="10"] { --x:66.66666666666667%; --y:66.66666666666667% }
+.toy[data-art="11"] { --x:100%; --y:66.66666666666667% }
+.toy[data-art="12"] { --x:0%; --y:100% }
+.toy[data-art="13"] { --x:33.333333333333336%; --y:100% }
+.toy[data-art="14"] { --x:66.66666666666667%; --y:100% }
+.toy[data-art="15"] { --x:100%; --y:100% }
+
+/* Gemeinsamer Bildbogen für die plastischen Symbole. */
+.toy {
+  display:inline-block;
+  width:var(--size,34px);
+  aspect-ratio:1;
+  flex:none;
+  vertical-align:middle;
+  background-image:url("koa-3d.png");
+  background-repeat:no-repeat;
+  background-size:400% 400%;
+  background-position:var(--x) var(--y);
+  filter:drop-shadow(0 3px 2px #21356622);
+}
+.toy[data-art="0"] { background-size:381% 400% }
+.toy[data-art="9"] { background-size:405% 400%; background-position:33.6% 66.6667% }
+.toy[data-art="10"] { background-size:400% 405%; background-position:66.6667% 66% }
+.toy[data-art="1"] { background-size:420% 400%; background-position:34.5% 0 }
+.logo { --size:52px; text-shadow:0 2px #b5d1ff; font-weight:900 }
+.goal,.stars { --size:26px }
+nav .toy { display:block; margin:auto; --size:31px }
+nav button { line-height:1.65 }
+nav [aria-current] { box-shadow:inset 0 2px 3px #ffffffdc,0 3px 0 #b4cef5 }
+.companion .toy { display:block; --size:138px; margin:6px auto 14px }
+.toy.balloon { position:absolute; z-index:-1; pointer-events:none; width:clamp(84px,30%,168px); top:126px; right:4%; filter:drop-shadow(2px 10px 6px #0c5b9326) }
+.world .toy,.tiles .box .toy { --size:62px; margin-bottom:6px }
+.locked .toy { filter:grayscale(1); opacity:.5 }
+#prompt .toy { --size:120px }
+#feedback .toy { --size:28px; margin-right:6px }
+.training .toy,.game .toy { --size:38px }
+.mobileQuick .toy { --size:28px; margin-right:4px }
+.chapter {
+  background:radial-gradient(ellipse at 20% -20%,#669bff,transparent 66%),linear-gradient(145deg,#326cda,#214aaa);
+  box-shadow:inset 0 3px 3px #ffffff61,inset 0 -4px 6px #18389255,0 6px 0 #183b86,0 12px 18px #1e47a021;
+  text-shadow:0 2px 1px #142f763d;
+}
+.chapter .go,.entry,.tiles .box,#choices button,.rail .box,#panel {
+  box-shadow:inset 0 3px 4px #ffffffaa,inset 0 -4px 8px #30467c0c,0 4px 0 #cedcef,0 8px 14px #263e7610;
+}
+.chapter .go { background:linear-gradient(white,#eaf3ff); box-shadow:inset 0 3px 0 white,0 4px #a0bce7,0 8px 12px #0e348455 }
+.chapter .worldMenu { background:linear-gradient(#ffffff35,#ffffff12); box-shadow:inset 0 1px 1px #fff8,0 3px 0 #143e92 }
+.rail .companion { background:linear-gradient(155deg,#fffbe9,#ffe7a8); box-shadow:inset 0 3px 4px white,0 4px #edd194,0 9px 14px #80530011 }
+.leg { background:linear-gradient(#eaf6ff,#b4e1ff 48%,#eaf6ff) }
+.stop b {
+  position:relative;
+  border:0;
+  color:#315894;
+  background:radial-gradient(ellipse at 35% 13%,white 10%,#f7fcff 50%,#cbe4ff);
+  box-shadow:inset 0 3px 3px white,inset 0 -5px 5px #98c5ec66,0 7px 0 #9fc6e9,0 10px 0 #7aa7d1,0 17px 10px #24528633;
+  text-shadow:0 2px white;
+  transition:transform .15s;
+}
+.stop b:before {
+  content:""; position:absolute; top:9%; left:21%; width:32%; height:10%;
+  border-radius:50%; transform:rotate(-14deg); background:#ffffffa8;
+}
+.ready b {
+  background:radial-gradient(ellipse at 35% 15%,#fff8b1,#ffcc41 48%,#ff9906 94%);
+  box-shadow:inset 0 3px 3px #ffffca,inset 0 -4px 5px #d87821,0 8px #e78a16,0 10px #b6680b,0 0 0 6px white,0 9px 0 6px #fff,0 16px 14px #99590840;
+  color:#7c3c00; text-shadow:0 2px #ffea90;
+}
+.passed b {
+  color:white; background:radial-gradient(ellipse at 35% 15%,#97ffca,#1bc48a 55%,#079362);
+  box-shadow:inset 0 3px 3px #bdffde,0 8px #087654,0 14px 12px #09663a42;
+  text-shadow:0 2px #00784f;
+}
+.stop span { margin-top:4px; box-shadow:0 3px 4px #3453731a }
+.stop button:active b { transform:translateY(5px) }
+.world { background:linear-gradient(155deg,#ffffff75,transparent 65%),var(--tint); box-shadow:inset 0 3px 3px #fff9,0 6px var(--edge),0 12px 16px #263e7612 }
+progress { box-shadow:inset 0 2px 3px #1c2d491a }
+progress::-webkit-progress-value { background-image:linear-gradient(#fff6,transparent 45%,#0001); border-radius:12px }
+@media(min-width:900px) {
+  nav .toy { display:inline-block; margin:0 9px 0 0; --size:34px }
+}
+@media(min-width:1020px) {
+  nav .toy { --size:39px; margin:0 }
+  .logo { --size:64px }
+}
+@media(max-width:380px) {
+  .logo { --size:44px }
+  nav .toy { --size:27px }
+}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo"><canvas width="440" height="328" aria-hidden="true"></canvas>Koa</div>
+  <div class="logo"><i class="toy" data-art="0" aria-hidden="true"></i>Koa</div>
   <nav aria-label="Hauptmenü">
-    <button data-page="start"><span>🌱</span>Lernpfad</button>
-    <button data-page="all"><span>🎮</span>Spiele</button>
-    <button data-page="likes"><span>💗</span>Lieblinge</button>
-    <button data-page="awards"><span>🏆</span>Erfolge</button>
+    <button data-page="start"><i class="toy" data-art="1" aria-hidden="true"></i>Lernpfad</button>
+    <button data-page="all"><i class="toy" data-art="2" aria-hidden="true"></i>Spiele</button>
+    <button data-page="likes"><i class="toy" data-art="3" aria-hidden="true"></i>Lieblinge</button>
+    <button data-page="awards"><i class="toy" data-art="4" aria-hidden="true"></i>Erfolge</button>
   </nav>
-  <div class="goal" aria-label="Tagesziel">🎯 <progress max="10" value="0" aria-label="Heute gelöst"></progress><small></small></div>
-  <div class="stars"><span>★</span><strong id="stars">0</strong></div>
+  <div class="goal" aria-label="Tagesziel"><i class="toy" data-art="7" aria-hidden="true"></i> <progress max="10" value="0" aria-label="Heute gelöst"></progress><small></small></div>
+  <div class="stars"><i class="toy" data-art="5" aria-hidden="true"></i><strong id="stars">0</strong></div>
 </header>
 <main>
   <section id="home">
@@ -266,37 +364,13 @@ body { background:#f9fbff }
 </main>
 <script>
 const $ = selector => document.querySelector(selector);
-function koala(canvas) {
-  const ctx=canvas.getContext('2d');
-  ctx.scale(2,2);
-  function oval(x,y,w,h,color) {
-    ctx.fillStyle=color;
-    ctx.beginPath();
-    ctx.ellipse(x,y,w,h,0,0,Math.PI*2);
-    ctx.fill();
-  }
-  const fur='#93b5bf', dark='#173945';
-  for(const x of [42,178]) {
-    oval(x,72,41,40,'#789fae');
-    oval(x,73,30,29,'#ffd0bd');
-  }
-  oval(110,89,78,69,fur);
-  oval(110,119,52,36,'#fffaf0');
-  for(const x of [72,148]) {
-    oval(x,83,8,11,dark);
-    oval(x-2,80,3,3,'white');
-    oval(x,107,12,6,'#ffa799');
-  }
-  oval(110,94,17,21,dark);
-  oval(105,86,6,3,'#46606b');
-  ctx.strokeStyle=dark;
-  ctx.lineWidth=4;
-  ctx.lineCap='round';
-  ctx.stroke(new Path2D('M97 120 Q110 136 123 120'));
-  ctx.fillStyle='#159c76';
-  ctx.fill(new Path2D('M111 24 Q110 -1 77 4 Q80 29 111 24 M109 25 Q120 -3 144 7 Q137 32 109 25'));
+const artIndex={
+  '📚':9,'🧮':10,'🚀':11,'📖':9,'✏️':12,'🎯':7,'⏰':14,'🌳':1,'💬':9,'🧠':6,'🌍':13,'🎨':15,
+  '🐣':0,'⭐':5,'🏆':4,'💎':7,'🗺️':13,'👑':4,'🎲':6,'🔁':7
+};
+function toy(id,extra='') {
+  return '<i class="toy '+extra+'" data-art="'+id+'" aria-hidden="true"></i>';
 }
-koala($('.logo canvas'));
 const words = [
  ['🍎','Apfel'],['🐶','Hund'],['🐱','Katze'],['🌞','Sonne'],['🌙','Mond'],
  ['🐟','Fisch'],['🐭','Maus'],['🐘','Elefant'],['🌳','Baum'],['🚗','Auto'],
@@ -681,37 +755,6 @@ function drawSky(map,offsets) {
     cloud(497,y+628,.8);
   }
 }
-function drawBalloon(map) {
-  const art=document.createElement('canvas');
-  art.width=400;
-  art.height=620;
-  art.className='balloon';
-  art.setAttribute('aria-hidden','true');
-  map.append(art);
-  const ctx=art.getContext('2d');
-  ctx.scale(2,2);
-  function fill(path,color) {
-    ctx.fillStyle=color;
-    ctx.fill(new Path2D(path));
-  }
-  ctx.strokeStyle='#79543a';
-  ctx.lineWidth=4;
-  ctx.stroke(new Path2D('M57 155 L70 258 M143 155 L130 258'));
-  fill('M72 182 C41 145 8 129 8 88 C8 -20 192 -20 192 88 C192 129 159 145 128 182 Z','#ee7253');
-  fill('M78 182 C22 86 43 8 100 8 C157 8 178 86 122 182 Z','#fff1cc');
-  fill('M91 182 C76 113 76 8 100 8 C124 8 124 113 109 182 Z','#ffaf44');
-  ctx.fillStyle='#d65639';
-  ctx.fillRect(70,177,60,11);
-  ctx.save();
-  ctx.translate(45,181);
-  ctx.scale(.25,.25);
-  koala(art);
-  ctx.restore();
-  fill('M52 250 L148 250 L137 299 Q100 309 63 299 Z','#bb703c');
-  ctx.fillStyle='#f8ba66';
-  ctx.fillRect(48,246,104,13);
-  ctx.fillRect(60,277,80,6);
-}
 function renderMap(route,stops,next) {
   const track=route.querySelector('.track');
   const nav=route.querySelector('.trailNav');
@@ -738,7 +781,7 @@ function renderMap(route,stops,next) {
       map.append(marker);
     }
     drawSky(map,offsets);
-    drawBalloon(map);
+    map.insertAdjacentHTML('beforeend',toy(8,'balloon'));
   });
 }
 function dashboard() {
@@ -753,7 +796,7 @@ function dashboard() {
     <aside class="rail">
       <section class="box companion">
         <div class="row"><h3>Tagesziel</h3><strong>${daily} / 10</strong></div>
-        <canvas width="440" height="328" aria-hidden="true"></canvas>
+        <i class="toy" data-art="0" aria-hidden="true"></i>
         <progress max="10" value="${daily}" aria-label="Tagesziel"></progress>
         <small>${daily===10?'Geschafft! Gut gemacht.':daily===9?'Noch eine Aufgabe!':'Noch '+(10-daily)+' Aufgaben'}</small>
       </section>
@@ -775,7 +818,7 @@ function dashboard() {
       <div class="mobileQuick"></div>
     </article>`;
   content.append(route);
-  koala(route.querySelector('.companion canvas'));
+
   route.querySelector('.worldMenu').onclick=()=>showPage('worlds');
   const target=next??stops[0];
   const trail=trails[target.leg];
@@ -791,7 +834,7 @@ function dashboard() {
   for(const box of route.querySelectorAll('.training,.mobileQuick')) {
     function shortcut(icon,title,action) {
       const item=button('',action);
-      item.innerHTML='<span>'+icon+'</span>'+title;
+      item.innerHTML=toy(artIndex[icon])+title;
       box.append(item);
     }
     shortcut('🎲','Mischrunde',()=>start(-1));
@@ -807,7 +850,7 @@ function worldMenu() {
   worlds.forEach(([icon,name,theme,list],i)=>{
     const tile=button('',()=>selectChapter(i),'world');
     paint(tile,theme);
-    tile.innerHTML='<span class="symbol">'+icon+'</span>'+name+'<small>'+done(list)+' von '+list.length+' gespielt</small><progress aria-label="'+name+'" value="'+done(list)+'" max="'+list.length+'"></progress>';
+    tile.innerHTML=toy(artIndex[icon])+name+'<small>'+done(list)+' von '+list.length+' gespielt</small><progress aria-label="'+name+'" value="'+done(list)+'" max="'+list.length+'"></progress>';
     tiles.append(tile);
   });
   content.append(tiles);
@@ -827,7 +870,7 @@ function catalog() {
       entry.className='entry';
       const play=button('',()=>start(i),'game');
       const record=progress.best[i];
-      play.innerHTML='<span>'+icon+'</span><div>'+title+(record!==undefined?'<br><small>Bestwert '+record+' %</small>':progress.played.includes(i)?' ✓':'')+'</div>';
+      play.innerHTML=toy(artIndex[icon]??artIndex[worldOf(i)[0]])+'<div>'+title+(record!==undefined?'<br><small>Bestwert '+record+' %</small>':progress.played.includes(i)?' ✓':'')+'</div>';
       const liked=progress.likes.includes(i);
       const heart=button(liked?'♥':'♡',()=>{
         progress.likes=liked?progress.likes.filter(id=>id!==i):[...progress.likes,i];
@@ -881,7 +924,7 @@ function awards() {
     const card=document.createElement('div');
     const earned=value>=goal;
     card.className='box '+(earned?'earned':'locked');
-    card.innerHTML='<div class="symbol">'+(earned?icon:'🔒')+'</div><h3>'+title+'</h3><small>'+Math.min(value,goal)+' / '+goal+' '+unit+'</small><progress max="'+goal+'" value="'+value+'" aria-label="'+title+'"></progress>';
+    card.innerHTML=toy(artIndex[icon])+'<h3>'+title+'</h3><small>'+Math.min(value,goal)+' / '+goal+' '+unit+'</small><progress max="'+goal+'" value="'+value+'" aria-label="'+title+'"></progress>';
     grid.append(card);
   }
   content.append(grid);
@@ -943,7 +986,7 @@ function finish() {
   }
   save();
   $('#question').textContent='Geschafft! Alle '+round.length+' Aufgaben gelöst.';
-  $('#prompt').textContent='🏆';
+  $('#prompt').innerHTML=toy(4);
   spoken=$('#question').textContent+' Du hast '+points+' Sterne gesammelt.';
   $('#feedback').textContent=points+' von '+round.length+' Sternen beim ersten Versuch';
   if(activeStop) {
@@ -1020,7 +1063,7 @@ function check(current,choice,option) {
   updateDay();
   progress.daily++;
   save();
-  $('#feedback').textContent=firstTry?'⭐ Richtig! Ein Stern für dich.':'Richtig! Gut weitergemacht.';
+  $('#feedback').innerHTML=firstTry?toy(5)+'Richtig! Ein Stern für dich.':'Richtig! Gut weitergemacht.';
   const next=button(position===round.length-1?'Ergebnis ansehen':'Weiter →',()=>{
     position++;
     show();
