@@ -1,0 +1,70 @@
+name: Lernfuchs – Erreichbarkeit
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/uptime.yml']
+
+permissions:
+  actions: read
+
+jobs:
+  uptime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Öffentliche Railway-Seite testen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'NODE'
+          async function check() {
+            const start = Date.now();
+            try {
+              const response = await fetch('https://kinderappgp4.up.railway.app/', {
+                signal: AbortSignal.timeout(10000),
+                redirect: 'error',
+                headers: { 'Cache-Control': 'no-cache' }
+              });
+              const page = await response.text();
+              const ms = Date.now() - start;
+              const detail = 'HTTP ' + response.status + ' in ' + ms + ' ms';
+              if (response.status !== 200) return [false, detail];
+              if (!/<title[^>]*>[^<]*Lernfuchs/i.test(page)) return [false, detail + ' – Seitentitel fehlt'];
+              return [ms <= 5000, detail + (ms > 5000 ? ' – zu langsam' : '')];
+            } catch {
+              return [false, 'Abruf fehlgeschlagen oder Zeitlimit von 10 s erreicht'];
+            }
+          }
+
+          async function main() {
+            const [ok, detail] = await check();
+            const lines = ['## Lernfuchs · ' + (ok ? 'OK' : 'Prüfung fehlgeschlagen'), detail];
+            if (!ok) {
+              console.log('::error::' + detail);
+              process.exitCode = 1;
+            }
+            try {
+              const api = 'https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY;
+              const res = await fetch(api + '/actions/workflows/uptime.yml/runs?branch=main&per_page=100', {
+                headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN },
+                signal: AbortSignal.timeout(8000)
+              });
+              if (!res.ok) throw Error();
+              const prev = (await res.json()).workflow_runs.filter(r =>
+                String(r.id) !== process.env.GITHUB_RUN_ID && ['success','failure'].includes(r.conclusion)
+              ).slice(0, 99);
+              const passed = prev.filter(r => r.conclusion === 'success').length + Number(ok);
+              const total = prev.length + 1;
+              lines.push('Erfolgreiche Prüfungen inklusive dieses Laufs: ' + passed + '/' + total +
+                ' (' + (100 * passed / total).toFixed(1) + ' %).');
+            } catch {
+              lines.push('Verlauf aktuell nicht verfügbar.');
+            }
+            lines.push('Ziel: HTTP 200 mit Lernfuchs im Titel innerhalb von 5 Sekunden.');
+            require('node:fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n\n') + '\n');
+          }
+          main().catch(() => { process.exitCode = 1; });
+          NODE
