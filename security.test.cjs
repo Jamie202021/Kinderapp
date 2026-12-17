@@ -9,7 +9,7 @@ const {chromium} = require('playwright');
 
 const file = join(__dirname, 'index.html');
 const url = pathToFileURL(file).href;
-const storageKey = 'lernfuchs-v1';
+const storageKey = 'lernfuchs-classic-v1';
 let browser;
 
 before(async () => {
@@ -86,7 +86,7 @@ test('Eine unvollständige Runde wird ohne Verlust fertiger Schritte neu begonne
   }));
   await page.locator('.world').first().click();
   assert.equal(await page.locator('.stone.passed').count(),1);
-  assert.equal(await page.locator('.stone.locked:disabled').count(),23);
+  assert.equal(await page.locator('.stone.locked:disabled').count(),3);
   await page.click('.go');
   assert.match(await page.innerText('#score'),/^0 \/ 10/);
 });
@@ -94,15 +94,10 @@ test('Eine unvollständige Runde wird ohne Verlust fertiger Schritte neu begonne
 test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen', async t => {
   const page = await openApp(t);
   await page.locator('.world').first().click();
-  assert.equal(await page.locator('.stone.locked:disabled').count(),24);
+  assert.equal(await page.locator('.stone.locked:disabled').count(),4);
   await page.click('.go');
   async function answer(correct) {
     const expected = await page.evaluate(() => String(round[position].answer));
-    if (await page.locator('#module input').count()) {
-      await page.fill('#module input',correct?expected:'Anderes Wort');
-      await page.click('#module .primary');
-      return;
-    }
     const options = page.locator('#choices button');
     const labels = await options.allTextContents();
     await options.nth(labels.findIndex(label => (label===expected)===correct)).click();
@@ -132,4 +127,19 @@ test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen
     await page.click('#actions .primary');
   }
   assert.equal(await page.locator('.stone.passed').count(),2);
+});
+
+test('Der klassische Pfad übernimmt Fortschritt und erhält den neueren Spielstand', async t=>{
+  const page=await openApp(t);
+  const original=JSON.stringify({stars:25,coins:12,climbs:{'0-0':{cleared:7,points:62}}});
+  await page.evaluate(([key,data])=>{
+    localStorage.removeItem(key);
+    localStorage.setItem('lernfuchs-v1',data);
+  },[storageKey,original]);
+  await page.reload();
+  assert.equal(await page.innerText('#stars'),'25');
+  await page.locator('.world').first().click();
+  assert.equal(await page.locator('.stone').count(),5);
+  assert.equal(await page.locator('.ready').count(),1);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('lernfuchs-v1')),original);
 });

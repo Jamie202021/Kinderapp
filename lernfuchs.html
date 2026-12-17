@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="fuchs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lernfuchs – 78 Lernspiele &amp; 9 Designs</title>
+  <meta name="description" content="Lernfuchs: 78 kindgerechte Lernspiele zu Buchstaben, Schreiben, Rechnen, Natur, Welt und Logik – mit 9 Designs zum Auswählen.">
+  <meta name="theme-color" content="#fff8ec">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦊</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Design früh setzen, damit beim Laden nichts kurz aufblitzt.
+    try {
+      var saved = JSON.parse(localStorage.getItem("lernwelt-v1") || "null");
+      var themes = ["fuchs", "weltraum", "ozean", "dino", "zauber", "bauernhof", "rennbahn", "eis", "regenbogen"];
+      if (saved && saved.theme && themes.indexOf(saved.theme) >= 0) document.documentElement.dataset.theme = saved.theme;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <button class="brand" id="brandBtn" type="button" aria-label="Lernfuchs – zur Startseite">
+        <span class="brand-emoji" aria-hidden="true">🦊</span>
+        <span class="brand-text">Lernfuchs<span class="brand-sub">Lernwelt</span></span>
+      </button>
+      <div class="header-actions">
+        <button class="pill-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Ton an oder aus" title="Ton an oder aus">
+          <span id="soundIcon" aria-hidden="true">🔊</span><span class="hide-sm" id="soundLabel">Ton an</span>
+        </button>
+        <button class="pill-btn" id="themeBtn" type="button" aria-label="Design wählen">
+          <span id="themeBtnIcon" aria-hidden="true">🦊</span><span class="hide-sm" id="themeBtnLabel">Design</span>
+        </button>
+        <button class="pill-btn star-pill" id="treasureBtn" type="button" aria-label="Sterne und Sticker ansehen" title="Sterne &amp; Sticker">
+          <span aria-hidden="true">⭐</span><b id="starCount">0</b>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="homeView" class="view" aria-label="Startseite">
+      <section class="hero" aria-labelledby="heroGreeting">
+        <div class="hero-copy">
+          <span class="hero-eyebrow">✨ Deine bunte Lernwelt</span>
+          <h1 id="heroGreeting">Hallo, kleiner Lernfuchs!</h1>
+          <p class="hero-text" id="heroText">Schau dich um: 78 Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="./pip.html">Pips Lernpfad &amp; Spielhalle</a>
+            <button class="btn btn-primary" id="mixBtn" type="button">🎲 Zufallsspiel starten</button>
+            <button class="btn btn-ghost" id="heroThemeBtn" type="button">🎨 Design wählen</button>
+          </div>
+          <div class="hero-goal" id="dailyGoal">
+            <div class="goal-top"><span>🎯 Dein Tagesziel</span><span id="dailyText">0 von 10 Aufgaben</span></div>
+            <div class="goal-bar"><div id="dailyFill"></div></div>
+          </div>
+        </div>
+        <div class="hero-scene" aria-hidden="true">
+          <span class="hero-mascot" id="heroMascot">🦊</span>
+          <div class="hero-float" id="heroFloat"></div>
+        </div>
+      </section>
+
+      <section class="continue" id="continueSection" aria-label="Weiterspielen" hidden>
+        <h2 class="continue-title">▶️ Weiterspielen</h2>
+        <div class="continue-list" id="continueList"></div>
+      </section>
+
+      <section class="library" aria-labelledby="libraryTitle">
+        <div class="library-head">
+          <div>
+            <h2 id="libraryTitle">78 Lernspiele</h2>
+            <p class="library-sub">Für jedes Alter und jeden Geschmack – such dir was aus!</p>
+          </div>
+          <label class="search-box">
+            <span aria-hidden="true">🔍</span>
+            <input id="searchInput" type="search" placeholder="Spiel suchen…" aria-label="Spiel suchen" autocomplete="off">
+          </label>
+        </div>
+        <div class="chips" id="filterChips" role="group" aria-label="Spiele filtern"></div>
+        <div id="gamesList"></div>
+      </section>
+    </section>
+
+    <section id="playView" class="view" aria-label="Spiel" hidden>
+      <div class="play-top">
+        <button class="pill-btn back-btn" id="backBtn" type="button">← Spiele</button>
+        <div class="play-title"><span id="playIcon" aria-hidden="true"></span><span id="playTitle"></span></div>
+        <div class="play-tools">
+          <button class="pill-btn" id="readBtn" type="button" aria-label="Aufgabe vorlesen" title="Aufgabe vorlesen">🔊 <span class="hide-sm">Vorlesen</span></button>
+          <span class="pill-btn stars-pill" id="sessionStars">⭐ 0</span>
+        </div>
+      </div>
+      <div class="progress-track" aria-hidden="true"><div id="progressBar"></div></div>
+      <div id="gameStage" class="stage"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>🦊 Lernfuchs · 78 Lernspiele &amp; 9 Designs · Dein Fortschritt wird nur auf diesem Gerät gespeichert.</p>
+  </footer>
+
+  <dialog id="treasureModal" class="modal" aria-labelledby="treasureTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="treasureTitle">⭐ Deine Schatzkiste</h2>
+        <button class="modal-close" type="button" data-close aria-label="Schliessen">✕</button>
+      </div>
+      <p class="modal-sub">Jede richtige Antwort und jedes gefundene Paar bringt dir Sterne. Für jede fertige Runde gibt es einen Sticker.</p>
+      <div id="treasureBody"></div>
+      <div class="modal-foot">
+        <button class="btn btn-primary" type="button" data-close>Weiter lernen 🚀</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="themeModal" class="modal" aria-labelledby="themeModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="themeModalTitle">🎨 Design wählen</h2>
+        <button class="modal-close" type="button" data-close aria-label="Schliessen">✕</button>
+      </div>
+      <p class="modal-sub">Wähle ein Design, das zu den Interessen und zum Alter deines Kindes passt. Tippe die Designs einfach aus.</p>
+      <div id="themeBody"></div>
+      <p class="theme-note">✨ <span>Nur das Aussehen ändert sich – Sterne, Sticker, Lieblinge und dein Fortschritt bleiben.</span></p>
+      <div class="modal-foot">
+        <button class="btn btn-primary" type="button" data-close>Fertig ✓</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="confetti" aria-hidden="true"></div>
+
+  <script src="data.js"></script>
+  <script src="games.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
