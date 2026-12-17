@@ -1,11 +1,11 @@
 name: Lernfuchs – Erreichbarkeit
+run-name: "Lernfuchs · ${{ github.event_name == 'schedule' && 'Zeitplan' || github.event_name == 'push' && 'Push auf main' || 'Manueller Test' }} · #${{ github.run_number }}"
 on:
   schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
+    - cron: '3-59/10 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/uptime.yml']
 
 permissions:
   actions: read
@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - name: Railway nach einem Push Zeit zum Starten geben
+        if: github.event_name == 'push'
+        run: sleep 45
       - name: Öffentliche Railway-Seite testen
         env:
           GH_TOKEN: ${{ github.token }}
