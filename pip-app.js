@@ -1,5 +1,5 @@
 
-const $ = selector => document.querySelector(selector);
+const $ = selector => document.querySelector('#pipRoot').querySelector(selector);
 const artIndex={
   '📚':9,'🧮':10,'🚀':11,'📖':9,'✏️':12,'🎯':7,'⏰':14,'🌳':1,'💬':13,'🧠':6,'🌍':13,'🎨':15,
   '🐣':0,'⭐':5,'🏆':4,'💎':7,'🗺️':13,'👑':4,'🎲':6,'🔁':7
@@ -410,7 +410,7 @@ function updateDay() {
 }
 let page='start',search='',expanded=-1,scrollPosition=0;
 function showPage(target,restore=false) {
-  window.speechSynthesis?.cancel();
+  stopAudio();
   closeCatch?.();
   mapObserver?.disconnect();
   stepObserver?.disconnect();
@@ -523,15 +523,19 @@ function addPip(parent,pose) {
   drawPip(canvas,pose);
   parent.append(canvas);
 }
-function lessonSymbol(id,passed) {
+function lessonSymbol(kind,passed,locked) {
   const canvas=document.createElement('canvas');
   canvas.width=96;
   canvas.height=96;
   canvas.setAttribute('aria-hidden','true');
   const ctx=canvas.getContext('2d');
   ctx.scale(3,3);
-  ctx.fillStyle='white';
+  ctx.fillStyle=locked?'#557889':'white';
   const shapes={
+    mic:'M11 6 A5 5 0 0 1 21 6 V15 A5 5 0 0 1 11 15 Z M5 12 H8 V15 A8 8 0 0 0 24 15 V12 H27 V15 Q27 24 18 26 V29 H22 V32 H10 V29 H14 V26 Q5 24 5 15 Z',
+    tiles:'M2 2H14V14H2Z M18 2H30V14H18Z M2 18H14V30H2Z M18 18H30V30H18Z',
+    judge:'M2 10 L6 6 L11 11 L20 1 L24 5 L11 19 Z M16 18 L19 15 L23 19 L27 15 L30 18 L26 22 L30 26 L27 29 L23 25 L19 29 L16 26 L20 22 Z',
+    mix:'M1 4H7Q12 4 16 12L13 16Q9 9 6 9H1Z M1 23H6Q10 23 15 13T24 5V1L31 8L24 15V10Q21 10 17 19T6 28H1Z M17 21L20 17Q23 23 25 23V19L32 26L25 32V28Q21 28 17 21Z',
     book:'M2 6 Q8 3 15 7 V28 Q9 24 2 26 Z M17 7 Q24 3 30 6 V26 Q24 24 17 28 Z',
     pencil:'M4 22 L21 5 L28 12 L11 29 L3 30 Z M23 3 Q26 0 29 4 Q33 8 30 10 Z',
     listen:'M2 16 A14 14 0 0 1 30 16 V25 Q30 29 26 29 H22 V15 H26 A10 10 0 0 0 6 15 H10 V29 H6 Q2 29 2 25 Z',
@@ -541,8 +545,7 @@ function lessonSymbol(id,passed) {
     minus:'M3 12 H29 V20 H3 Z',
     times:'M3 8 L8 3 L16 11 L24 3 L29 8 L21 16 L29 24 L24 29 L16 21 L8 29 L3 24 L11 16 Z'
   };
-  const symbols={1:'listen',2:'pencil',3:'listen',4:'star',12:'star',13:'pencil',6:'plus',7:'minus',8:'times',9:'times'};
-  const symbol=passed?'check':symbols[id]||['book','pencil','star'][id%3];
+  const symbol=passed?'check':kind;
   ctx.fill(new Path2D(shapes[symbol]));
   return canvas;
 }
@@ -682,14 +685,22 @@ function drawClimb(container,station,completed) {
   for(let i=0;i<size;i++) {
     const cleared=i<completed,locked=i>completed;
     const node=button('',()=>start(station.id,station,i),cleared?'passed':locked?'locked':'ready');
-    const name='Schritt '+(i+1);
+    const kind=modeAt(i);
+    const name='Schritt '+(i+1)+' · '+modes[kind];
+    node.dataset.kind=kind;
+    node.title=name;
     node.disabled=locked;
     node.setAttribute('aria-label',name+(cleared?' wiederholen':locked?' gesperrt':' starten'));
     node.classList.add('stone');
     node.style.left=(50+bends[i])+'%';
     const face=document.createElement('b');
-    if(locked) face.textContent=String(i+1);
-    else face.append(lessonSymbol(station.id,cleared));
+    face.append(lessonSymbol(kind,cleared,locked));
+    if(locked){
+      const number=document.createElement('span');
+      number.className='stepNumber';
+      number.textContent=i+1;
+      node.append(number);
+    }
     node.append(face);
     if(!cleared&&!locked) node.setAttribute('aria-current','step');
     const row=document.createElement('div');
@@ -845,7 +856,7 @@ function dashboard() {
   const launch=route.querySelector('.launch');
   if(!current.passed) {
     const pending=progress.climbs[current.key]?.attempt;
-    const label=pending?'Runde fortsetzen · '+pending.results.filter(Boolean).length+' richtig':'Schritt '+(cleared+1)+' starten · '+passMark+' von '+roundSize;
+    const label=modes[modeAt(cleared)]+' · '+(pending?'Weiter ('+pending.results.filter(Boolean).length+' richtig)':'Schritt '+(cleared+1)+' starten');
     launch.append(button(label,()=>start(current.id,current,cleared),'primary go'));
     const reward=document.createElement('div');
     reward.className='earnings';
@@ -1149,7 +1160,7 @@ function miniGame(id){
 }
 
 function openCatch() {
-  window.speechSynthesis?.cancel();
+  stopAudio();
   scrollPosition=window.scrollY;
   $('#home').hidden=true;
   $('#catcher').hidden=false;
@@ -1393,6 +1404,222 @@ for(const tab of document.querySelectorAll('nav button[data-page]')) tab.onclick
 };
 for(const tab of document.querySelectorAll('nav button[data-lernwelt]')) tab.onclick=()=>window.LernBridge?.openLernwelt();
 let game,round,position,points,spoken,firstTry;
+const modes={
+  book:'Auswählen',pencil:'Eingeben',listen:'Zuhören',mic:'Sprechen',
+  tiles:'Einsetzen',star:'Merken',judge:'Stimmt das?',mix:'Bunte Runde'
+};
+const rotation=['book','pencil','listen','judge','tiles','star','mix'];
+function modeAt(step){
+  if(step===3) return 'mic';
+  return rotation[(step>3?step-1:step)%rotation.length];
+}
+let lessonMode='book';
+function exerciseAt(i){
+  return lessonMode==='mix'?rotation[i%(rotation.length-1)]:lessonMode;
+}
+function canListen(){
+  return !!window.speechSynthesis && (!window.LernBridge || window.LernBridge.speechAllowed());
+}
+let endRecording=null;
+function stopAudio() {
+  window.speechSynthesis?.cancel();
+  endRecording?.();
+  endRecording=null;
+}
+function speakText(text,lang='de-DE') {
+  if(!canListen()) return;
+  speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang=lang;
+  utterance.rate=.82;
+  speechSynthesis.speak(utterance);
+}
+function speakingControls() {
+  const controls=$('#module');
+  const status=document.createElement('small');
+  const recorderButton=button('Aufnehmen',record);
+  const player=document.createElement('audio');
+  player.controls=true;
+  player.hidden=true;
+  let stream,recorder,timer,clip,closed=false;
+  function release() {
+    clearTimeout(timer);
+    if(recorder?.state==='recording') recorder.stop();
+    stream?.getTracks().forEach(track=>track.stop());
+  }
+  function forget() {
+    player.pause();
+    player.removeAttribute('src');
+    player.hidden=true;
+    if(clip) URL.revokeObjectURL(clip);
+    clip=null;
+  }
+  endRecording=()=>{
+    closed=true;
+    release();
+    forget();
+  };
+  async function record() {
+    if(recorder?.state==='recording') {
+      recorderButton.disabled=true;
+      release();
+      return;
+    }
+    recorderButton.disabled=true;
+    window.speechSynthesis?.cancel();
+    forget();
+    try {
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(closed) return release();
+      const chunks=[];
+      recorder=new MediaRecorder(stream);
+      recorder.ondataavailable=event=>chunks.push(event.data);
+      recorder.onstop=()=>{
+        if(closed) return;
+        clip=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));
+        player.src=clip;
+        player.hidden=false;
+        recorderButton.textContent='Noch einmal aufnehmen';
+        recorderButton.disabled=false;
+        status.textContent='Hör dir deine Stimme an und wähle die Antwort.';
+      };
+      recorder.start();
+      recorderButton.textContent='Stopp';
+      recorderButton.disabled=false;
+      status.textContent='Sprich jetzt. Nach 6 Sekunden stoppt die Aufnahme.';
+      timer=setTimeout(release,6000);
+    } catch {
+      release();
+      recorderButton.hidden=true;
+      status.textContent='Sprich laut vor und wähle dann die Antwort.';
+    }
+  }
+  recorderButton.hidden=!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  status.textContent=recorderButton.hidden?'Sprich laut vor und wähle die Antwort.':'Sag die Antwort laut und tippe sie an. Die Aufnahme ist freiwillig.';
+  controls.append(recorderButton,player,status);
+}
+window.addEventListener('pagehide',stopAudio);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) stopAudio();
+});
+function textAnswer(current,tiles) {
+  const controls=$('#module');
+  const form=document.createElement('form');
+  const input=document.createElement('input');
+  input.placeholder=tiles?'Wähle die passende Antwort':'Deine Antwort';
+  input.setAttribute('aria-label','Deine Antwort');
+  input.autocomplete='off';
+  input.spellcheck=false;
+  input.autocapitalize='off';
+  input.maxLength=120;
+  input.readOnly=tiles;
+  if(/^\d+$/.test(String(current.answer))) input.inputMode='numeric';
+  const submit=button('Prüfen',null,'primary');
+  submit.type='submit';
+  submit.disabled=true;
+  input.oninput=()=>{submit.disabled=!input.value.trim();};
+  form.append(input);
+  const expected=String(current.answer);
+  if(tiles) {
+    const bank=document.createElement('div');
+    bank.className='wordBank';
+    for(const option of current.options) {
+      const key=button(String(option),()=>{
+        input.value=String(option);
+        for(const choice of bank.children) choice.setAttribute('aria-pressed',String(choice===key));
+        input.oninput();
+      });
+      key.type='button';
+      key.setAttribute('aria-pressed','false');
+      bank.append(key);
+    }
+    form.append(bank);
+  }
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(!input.value.trim()||submit.disabled) return;
+    const matches=current.id===20?input.value.trim()===expected:searchKey(input.value)===searchKey(expected);
+    input.readOnly=true;
+    input.className=matches?'right':'wrong';
+    checkPathAnswer(current,submit,matches?current.answer:null);
+    for(const key of form.querySelectorAll('button')) key.disabled=true;
+  };
+  form.append(submit);
+  controls.append(form);
+}
+
+function adaptTask(item,id,kind){
+  if(kind==='tiles'){
+    if(id===67) return games[66][2]();
+    if(id===2) return task('Welches Wort passt in die Lücke?',item.prompt,item.spoken,words.map(pair=>pair[1]),item.spoken);
+    if(id===1) return task('Welches Wort passt zum Bild?',item.prompt,item.spoken,words.map(pair=>pair[1]),item.spoken,'picture');
+    if(id===22) return task('Welches Wort endet auf …',item.answer,item.prompt,words.map(pair=>pair[1]).filter(word=>word.at(-1)!==item.answer));
+    if([18,19,20].includes(id)){
+      const [picture,word]=pick(words);
+      return task('Welches Wort beginnt mit '+word[0]+'?',picture,word,words.map(pair=>pair[1]).filter(other=>other[0]!==word[0]),word,'picture');
+    }
+  }
+  if((kind==='pencil'||kind==='tiles') && [28,33].includes(id)){
+    const names={'>':'grösser als','<':'kleiner als','=':'gleich','+':'plus','−':'minus'};
+    return task('Welches Wort passt an die Stelle von „?“',item.prompt,names[item.answer],item.options.map(v=>names[v]));
+  }
+  if(kind==='pencil'&&id===67) return games[66][2]();
+  return item;
+}
+function showModule(current,kind){
+  const controls=$('#module');
+  const prompt=$('#prompt');
+  const picture=value=>/\p{Extended_Pictographic}/u.test(String(value));
+  const needsOptions=[26,27,29].includes(current.id);
+  if(kind==='pencil'||kind==='tiles'){
+    if(needsOptions) prompt.textContent=current.options.join('   ·   ');
+    textAnswer(current,kind==='tiles'||picture(current.answer));
+    return;
+  }
+  if(kind==='judge'){
+    const suggestion=current.options[0];
+    const valid=suggestion===current.answer;
+    const claim=document.createElement('strong');
+    claim.className='claim';
+    claim.textContent='Pips Antwort: '+suggestion;
+    if(needsOptions) prompt.textContent=current.options.join('   ·   ');
+    spoken+='. '+claim.textContent+'. Stimmt das?';
+    controls.append(claim);
+    for(const [i,label] of ['Stimmt','Stimmt nicht'].entries()){
+      const key=button(label,()=>{
+        const correct=valid===(i===0);
+        for(const b of controls.querySelectorAll('button')) if(b!==key) b.disabled=true;
+        checkPathAnswer(current,key,correct?current.answer:null);
+        key.disabled=true;
+        key.className=correct?'right':'wrong';
+      });
+      controls.append(key);
+    }
+    return;
+  }
+  if(kind==='mic') speakingControls();
+  if(kind==='listen'){
+    const readAnswer=!picture(current.answer);
+    const phrase=String(readAnswer?current.answer:current.spoken||current.prompt);
+    if(phrase.trim() && !picture(phrase)){
+      const lang=readAnswer && current.id>=48 && current.id<=53?'en-US':'de-DE';
+      const message=readAnswer?'Welche Antwort hörst du?':current.question;
+      $('#question').textContent=$('#question').textContent.replace(current.question,message);
+      spoken=message+' '+phrase;
+      prompt.className=phrase.length>12?'long':'';
+      prompt.textContent=phrase;
+      if(canListen()){
+        prompt.hidden=true;
+        const reveal=button('Text zeigen',()=>{prompt.hidden=false;reveal.hidden=true});
+        controls.append(button('▶ Anhören',()=>speakText(phrase,lang),'primary'),reveal);
+      }else{
+        $('#question').textContent='Finde die passende Antwort zum Text.';
+      }
+    }
+  }
+  offer(current);
+}
+
 function start(index,station=null,step=null) {
   if(station) {
     station=stations().find(item=>item.key===station.key && item.id===index);
@@ -1402,6 +1629,7 @@ function start(index,station=null,step=null) {
     if(!Number.isInteger(step)||step<0||step>cleared||step>=trails[station.leg].size) return;
     selectedKey=station.key;
   }
+  lessonMode=station?modeAt(step):'book';
   activeStop=station;
   if(!$('#home').hidden) scrollPosition=window.scrollY;
   game=index;
@@ -1416,7 +1644,7 @@ function start(index,station=null,step=null) {
   $('#name').textContent=index===-2?'Knifflige Aufgaben':index===-1?'Mischrunde':games[index][1];
   const size=station?roundSize:Number($('#length').value);
   const pool=station?world[3].filter(id=>id!==index):ids;
-  if(station) $('#name').textContent=trails[station.leg].name+' · '+games[index][1];
+  if(station) $('#name').textContent=modes[lessonMode]+' · '+games[index][1];
   const onPath=station && step===clearedCount(station);
   const saved=onPath && progress.climbs[station.key];
   attempt=saved?.attempt??null;
@@ -1426,9 +1654,9 @@ function start(index,station=null,step=null) {
   else if(index===-2) round=shuffle(progress.errors);
   else for(let i=0;i<size;i++) {
     if(!order.length) order=shuffle(pool);
-    const review=station && ((station.leg===1 && i%3===2) || (station.leg===2 && i%2===1));
+    const review=station && ((lessonMode==='mix'&&i%2===1) || (station.leg===0 && step>0 && i%4===3) || (station.leg===1 && i%3===2) || (station.leg===2 && i%2===1));
     const id=index<0 || review?order.pop():index;
-    const generate=games[id][2];
+    const generate=()=>adaptTask(games[id][2](),id,exerciseAt(i));
     let current=generate();
     for(let retry=0;retry<24 && round.some(old=>old.id===id && old.prompt===current.prompt && old.answer===current.answer);retry++) current=generate();
     round.push({...current,id});
@@ -1478,7 +1706,7 @@ function completeStep() {
 }
 function stepResult(advanced,lastCorrection) {
   const actions=$('#actions');
-  const feedback=$('#feedback');
+  const feedback=$('#pipFeedback');
   const finished=advanced && activeStop.passed;
   const next=stations().find(stop=>!stop.passed);
   const title=finished?(next?'Lektion geschafft!':'Welt geschafft!'):'Runde geschafft!';
@@ -1523,6 +1751,9 @@ function showScore() {
 }
 function checkPathAnswer(current,choice,option) {
   if(choice.disabled || position!==attempt.pending[0]) return;
+  stopAudio();
+  $('#prompt').hidden=false;
+  if(['mic','listen'].includes(exerciseAt(position))) $('#module').replaceChildren();
   const right=option===current.answer;
   const retry=attempt.results[position]===false;
   const same=item=>item.id===current.id && item.prompt===current.prompt && item.answer===current.answer;
@@ -1547,6 +1778,7 @@ function checkPathAnswer(current,choice,option) {
   showScore();
   const allAnswered=!attempt.results.includes(null);
   if(allAnswered && points>=passMark) {
+    $('#module').replaceChildren();
     const advanced=completeStep();
     save();
     stepResult(advanced,right?'':'Bei der letzten Aufgabe war „'+current.answer+'“ richtig.');
@@ -1557,7 +1789,7 @@ function checkPathAnswer(current,choice,option) {
       const missing=passMark-points;
       message+=missing===1?' Noch eine richtige Antwort.':' Noch '+missing+' richtige Antworten.';
     } else if(!right) message+=' '+hintFor(current);
-    $('#feedback').textContent=message;
+    $('#pipFeedback').textContent=message;
     $('#actions').append(button(allAnswered?'Fehler üben →':'Weiter →',()=>{
       position=attempt.pending[0];
       show();
@@ -1574,13 +1806,16 @@ function finish() {
   $('#question').textContent='Geschafft! Alle '+round.length+' Aufgaben gelöst.';
   $('#prompt').innerHTML=toy(4);
   spoken=$('#question').textContent+' Du hast '+points+' Sterne gesammelt.';
-  $('#feedback').textContent=points+' von '+round.length+' Sternen beim ersten Versuch';
+  $('#pipFeedback').textContent=points+' von '+round.length+' Sternen beim ersten Versuch';
   if(game!==-2) $('#actions').append(button('Nochmal spielen',()=>start(game),'primary'));
   if(progress.errors.length) $('#actions').append(button('Kniffliges üben',()=>start(-2)));
   $('#actions').append(button('Zurück',menu));
 }
 function show() {
-  window.speechSynthesis?.cancel();
+  stopAudio();
+  $('#module').replaceChildren();
+  $('#prompt').hidden=false;
+  const kind=exerciseAt(position);
   const current=round[position];
   $('#dots').replaceChildren();
   for(let i=0;i<round.length;i++) {
@@ -1591,7 +1826,7 @@ function show() {
   showScore();
   $('#choices').replaceChildren();
   $('#actions').replaceChildren();
-  $('#feedback').textContent='';
+  $('#pipFeedback').textContent='';
   $('#prompt').className='';
   $('#name').focus({preventScroll:true});
   if(!current) return finish();
@@ -1608,15 +1843,17 @@ function show() {
     }
   } else $('#prompt').textContent=current.prompt;
   spoken=current.question+' '+current.spoken;
-  if(current.style==='memory') {
+  if(current.style==='memory'||kind==='star') {
+    $('#module').textContent='Merke dir die Aufgabe. Gleich wird sie verdeckt.';
     $('#actions').append(button('Ich bin bereit!',()=>{
       $('#prompt').textContent='❓';
-      $('#question').textContent='Welches Bild war dabei?';
+      $('#module').replaceChildren();
+      if(current.style==='memory') $('#question').textContent='Welches Bild war dabei?';
       spoken=$('#question').textContent;
       $('#actions').replaceChildren();
       offer(current);
     },'primary'));
-  } else offer(current);
+  } else showModule(current,kind);
 }
 function offer(current) {
   const compact=current.options.every(option=>String(option).length<=3);
@@ -1664,7 +1901,7 @@ function check(current,choice,option) {
     firstTry=false;
     if(!progress.errors.some(same)) progress.errors=[current,...progress.errors].slice(0,20);
     save();
-    $('#feedback').textContent=hintFor(current);
+    $('#pipFeedback').textContent=hintFor(current);
     return;
   }
   choice.className='right';
@@ -1677,7 +1914,7 @@ function check(current,choice,option) {
   updateDay();
   progress.daily++;
   save();
-  $('#feedback').innerHTML=firstTry?toy(5)+'Richtig! Ein Stern für dich.':'Richtig! Gut weitergemacht.';
+  $('#pipFeedback').innerHTML=firstTry?toy(5)+'Richtig! Ein Stern für dich.':'Richtig! Gut weitergemacht.';
   const next=button(position===round.length-1?'Ergebnis ansehen':'Weiter →',()=>{
     position++;
     show();
@@ -1704,12 +1941,12 @@ if($('.logo')) addPip($('.logo'),'logo');
 function resetTransient(){
   selectedKey=null; activeStop=null; attempt=null; search=''; expanded=-1; scrollPosition=0;
   try { closeCatch?.(); } catch(e) { /* ignore */ }
-  window.speechSynthesis?.cancel();
+  stopAudio();
 }
 function refreshSpeech(){
   const allowed=!(window.LernBridge && !window.LernBridge.speechAllowed());
   $('#read').hidden=!window.speechSynthesis || !allowed;
-  if(!allowed) window.speechSynthesis?.cancel();
+  if(!allowed) stopAudio();
 }
 window.PipWorld={
   activate(childId){
@@ -1732,7 +1969,7 @@ window.PipWorld={
   },
   pause(){
     try { closeCatch?.(); } catch(e) { /* ignore */ }
-    window.speechSynthesis?.cancel();
+    stopAudio();
   },
   refreshSpeech,
   currentPage(){ return page; }

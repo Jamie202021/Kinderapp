@@ -3070,7 +3070,7 @@ dialog.modal[open] { animation: modal-in 0.24s ease; }
 #pipRoot #choices button { font-size:22px; min-height:58px; border:3px solid transparent; overflow-wrap:anywhere }
 #pipRoot #choices .right { background:#efffdd; border-color:#23814c; color:#09512f }
 #pipRoot #choices .wrong { background:#fff1ee; border-color:#c74e41; color:#91261d }
-#pipRoot #feedback { min-height:26px }
+#pipRoot #pipFeedback { min-height:26px }
 #pipRoot #table { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center }
 #pipRoot #table[hidden] { display:none }
 #pipRoot #actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap }
@@ -3121,7 +3121,7 @@ dialog.modal[open] { animation: modal-in 0.24s ease; }
 #pipRoot #choices button { font-size:clamp(20px,3vw,28px); min-height:70px }
 #pipRoot #question { font-size:clamp(18px,3vw,24px) }
 #pipRoot #dots { gap:4px }
-#pipRoot #feedback { font-size:18px }
+#pipRoot #pipFeedback { font-size:18px }
 #pipRoot #options { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:10px; font-size:14px }
 #pipRoot #options label { display:flex; align-items:center; gap:6px }
 #pipRoot #options select { padding:6px 10px; min-height:44px }
@@ -3295,7 +3295,7 @@ dialog.modal[open] { animation: modal-in 0.24s ease; }
 #pipRoot .world .toy, #pipRoot .tiles .box .toy { --size:62px; margin-bottom:6px }
 #pipRoot .locked .toy { filter:grayscale(1); opacity:.5 }
 #pipRoot #prompt .toy { --size:120px }
-#pipRoot #feedback .toy { --size:28px; margin-right:6px }
+#pipRoot #pipFeedback .toy { --size:28px; margin-right:6px }
 #pipRoot .training .toy, #pipRoot .game .toy { --size:38px }
 #pipRoot .mobileQuick .toy { --size:28px; margin-right:4px }
 #pipRoot .entry, #pipRoot .tiles .box, #pipRoot #choices button, #pipRoot .rail .box, #pipRoot #panel { box-shadow:0 3px #e1e6e8 }
@@ -3365,7 +3365,7 @@ dialog.modal[open] { animation: modal-in 0.24s ease; }
 #pipRoot #choices { gap:10px; margin:14px auto }
 #pipRoot #choices button { min-height:52px; font-size:18px; padding:7px 10px }
 #pipRoot #choices.compact button { min-height:60px; font-size:22px; padding:6px 2px }
-#pipRoot #feedback { font-size:16px }
+#pipRoot #pipFeedback { font-size:16px }
 #pipRoot #panel p { margin:10px 0 }
 #pipRoot #actions button { width:100% }
 }
@@ -3703,3 +3703,28 @@ html { scroll-behavior: auto; }
 /* Profilkarte: Bergpfad bleibt Hauptzeile, R2-Resume ist eine leise Zusatzzeile */
 .pc-resume { font-size: 0.76rem; color: var(--muted); font-weight: 700; line-height: 1.25; }
 @media (max-width: 680px) { .pc-resume { font-size: 0.7rem; } }
+#pipRoot #module { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center }
+#pipRoot #module:empty { display:none }
+#pipRoot #module small { flex-basis:100% }
+#pipRoot #module audio { max-width:100%; height:42px }
+#pipRoot #module form { width:min(100%,450px); display:flex; gap:10px; flex-wrap:wrap; justify-content:center }
+#pipRoot #module input { text-align:center; font-size:21px }
+#pipRoot #module input.right { border-color:#008961 }
+#pipRoot #module input.wrong { border-color:#ce5739 }
+#pipRoot .wordBank { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; width:100% }
+#pipRoot .wordBank button { min-width:42px; padding:8px; font-size:20px; background:#e9f3ff }
+#pipRoot .wordBank button { flex:1 1 auto; max-width:100%; overflow-wrap:anywhere; border:2px solid #cbe0f5; min-height:48px }
+#pipRoot .wordBank button[aria-pressed=true] { color:#076854; border-color:#17ae8a; background:#def9ec }
+#pipRoot #module input[readonly] { width:100%; min-width:0; font-size:17px }
+#pipRoot #module input { width:100%; min-width:0; color:#1c4359; background:white; padding:12px; border:2px solid #c1d7e4; border-radius:14px }
+#pipRoot #module .claim { flex-basis:100%; background:#fff5d9; border-radius:16px; padding:14px; font-size:21px; color:#664500; overflow-wrap:anywhere }
+#pipRoot #module .right { background:#e1faee; color:#086342 }
+#pipRoot #module .wrong { background:#fff0ea; color:#972c21 }
+#pipRoot #module button { max-width:100%; overflow-wrap:anywhere }
+#pipRoot #module :is(audio,button)[hidden],#pipRoot #prompt[hidden] { display:none!important }
+#pipRoot #module .primary { min-width:130px }
+#pipRoot #module .wordBank { gap:9px }
+#pipRoot #module small { font-size:15px }
+#pipRoot #module form { margin:auto }
+#pipRoot .trailRow .locked canvas { width:25px; height:25px; filter:none }
+#pipRoot .trailRow .stepNumber { position:absolute; bottom:-6px; right:-6px; border-radius:12px; padding:1px 4px; min-width:22px; background:white; box-shadow:0 2px #c5dbe5; font-size:13px; color:#39586c }

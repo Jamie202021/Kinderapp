@@ -243,7 +243,7 @@ async function clickOption(page, value, wrong) {
 /* ================= TESTS ================= */
 
 test('Start zeigt die Profilauswahl, lädt offline-fähig und bleibt fehlerfrei', async t => {
-  const { page, context, requests } = await openApp(t);
+  const { page, context, requests, errors } = await openApp(t);
   assert.match(await page.title(), /Lernfuchs/);
   assert.equal(await page.locator('#profileView').isVisible(), true);
   assert.equal(await page.locator('#firstChildBtn').count(), 1);
@@ -739,6 +739,11 @@ test('Pip-Bergpfad ist die Startseite, rechnet pro Kind und teilt Sterne mit der
   await resume.click();
   await page.waitForSelector('#pipRoot .pathFlow');
   assert.equal(await page.locator('#pipRoot .stone.passed').count(), 1);
+  await page.click('#pipRoot .go');
+  const input=page.locator('#pipRoot #module input');
+  await input.fill(await page.evaluate(()=>String(round[position].answer)));
+  await page.click('#pipRoot #module .primary');
+  assert.match(await page.innerText('#pipRoot #score'),/^1 \/ 10/);
 });
 
 test('Vereinte App bleibt auf 768×1024 und 390×844 ohne Querscrollen', async t => {
