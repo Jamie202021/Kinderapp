@@ -1,5 +1,5 @@
 /* Lernfuchs Service Worker – Offline-Cache mit Versionierung */
-const CACHE_VERSION = "lernfuchs-v4.2.1";
+const CACHE_VERSION = "lernfuchs-v4.2.3";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -15,7 +15,13 @@ const PRECACHE = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png"
+  "./icons/apple-touch-icon.png",
+  "./fonts/Fredoka-500.woff2",
+  "./fonts/Fredoka-700.woff2",
+  "./fonts/Bangers-400.woff2",
+  "./fonts/Orbitron-700.woff2",
+  "./fonts/MedievalSharp-400.woff2",
+  "./fonts/Chewy-400.woff2"
 ];
 
 

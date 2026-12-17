@@ -7,7 +7,7 @@ const { createHash } = require('node:crypto');
 const types = {
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8', '.webmanifest':'application/manifest+json',
-  '.png':'image/png'
+  '.png':'image/png', '.woff2':'font/woff2'
 };
 const digest = data => 'sha384-' + createHash('sha384').update(data).digest('base64');
 const headers = {
@@ -28,7 +28,8 @@ function publicFiles() {
   if (existsSync(join(__dirname,'pip-app.js'))) {
     names.push('pip.html','pip-modern.html','lernfuchs.html','app.js','games.js','data.js',
       'pip-app.js','styles.css','sw.js','manifest.webmanifest',
-      ...['icon-32','icon-192','icon-512','icon-maskable-512','apple-touch-icon'].map(n=>'icons/'+n+'.png'));
+      ...['icon-32','icon-192','icon-512','icon-maskable-512','apple-touch-icon'].map(n=>'icons/'+n+'.png'),
+      ...['Fredoka-500','Fredoka-700','Bangers-400','Orbitron-700','MedievalSharp-400','Chewy-400'].map(n=>'fonts/'+n+'.woff2'));
   }
   const files = new Map();
   for (const name of names) {

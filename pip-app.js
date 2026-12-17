@@ -557,6 +557,8 @@ function paintMountain(canvas,leg) {
   canvas.height=Math.round(height*scale);
   const ctx=canvas.getContext('2d');
   ctx.scale(scale,scale);
+  const theme=document.documentElement.dataset.theme||'fuchs';
+  if(theme!=='fuchs'&&theme!=='eis'){ paintWorldBackdrop(ctx,width,height,theme,leg); return; }
   function shape(path,color) {
     ctx.fillStyle=color;
     ctx.fill(new Path2D(path));
@@ -630,7 +632,150 @@ function pine(x,y,size,tone='#377f79'){
     <path fill="#fff" d="M-13 -43 0 -69 13 -43 2 -49 -2 -44 -6 -47Z M-18 -27 -9 -42 -10 -33 1 -30 -9 -28Z M-22 -10 -13 -27 -15 -16 -7 -19 -11 -13Z"/>
   </g>`;
 }
+function paintWorldBackdrop(ctx,width,height,theme,leg){
+  const W=width,H=height;
+  const grad=(a,b)=>{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);return g;};
+  const circle=(x,y,r,c)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();};
+  const oval=(x,y,rx,ry,c)=>{ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();};
+  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+  const poly=(pts,c)=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=c;ctx.fill();};
+  const hill=(y,amp,c)=>{ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,y);ctx.quadraticCurveTo(W*.25,y-amp,W*.5,y);ctx.quadraticCurveTo(W*.75,y+amp,W,y-amp*.5);ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=c;ctx.fill();};
+  const stars=(n,seed)=>{for(let i=0;i<n;i++){const x=((i*97+seed*31)%100)/100*W,y=((i*53+seed*17)%62)/100*H;circle(x,y,i%5===0?1.8:1,i%4===0?'#ffe9a8':'#ffffff');}};
+  if(theme==='ozean'){
+    ctx.fillStyle=grad('#8feaf2','#075c86');ctx.fillRect(0,0,W,H);
+    for(let i=0;i<4;i++){poly([[W*(.12+i*.22),0],[W*(.2+i*.22),0],[W*(.34+i*.22),H],[W*(.02+i*.22),H]],'rgba(255,255,255,.10)');}
+    hill(H*.78,18,'#f6e2a8');hill(H*.88,12,'#e8cd8a');
+    for(const [x,c] of [[.08,'#ff8a7a'],[.3,'#ffb347'],[.52,'#ff7fb0'],[.74,'#5fd6c8'],[.92,'#ff9d6e']]){
+      const bx=W*x,by=H*.82;
+      ctx.strokeStyle=c;ctx.lineWidth=5;ctx.lineCap='round';
+      for(const [dx,dy] of [[-16,-18],[-6,-30],[8,-26],[18,-14]]){ctx.beginPath();ctx.moveTo(bx,by);ctx.quadraticCurveTo(bx+dx*.5,by+dy*.5,bx+dx,by+dy);ctx.stroke();}
+      oval(bx,by,22,6,c);
+    }
+    for(const [x,h,c] of [[.18,H*.42,'#2fae8f'],[.4,H*.34,'#1f8f7a'],[.63,H*.46,'#3cc4a0'],[.84,H*.38,'#1f8f7a']]){
+      const bx=W*x;ctx.strokeStyle=c;ctx.lineWidth=7;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(bx,H*.86);ctx.quadraticCurveTo(bx-14,H*.86-h*.5,bx+8,H*.86-h);ctx.stroke();
+    }
+    for(let i=0;i<12;i++){const x=((i*67+11)%100)/100*W,y=((i*41+7)%70)/100*H;ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,3+(i%4)*2,0,Math.PI*2);ctx.stroke();}
+    for(const [x,y,s] of [[.26,.3,1],[.58,.22,.8],[.8,.42,1.1]]){oval(W*x,H*y,13*s,6*s,'#ffd166');poly([[W*x+12*s,H*y],[W*x+22*s,H*y-6*s],[W*x+22*s,H*y+6*s]],'#ff9d3c');circle(W*x-5*s,H*y-1*s,1.6,'#06344a');}
+  }else if(theme==='dino'){
+    ctx.fillStyle=grad('#ffe1a1','#f6c97d');ctx.fillRect(0,0,W,H);
+    circle(W*.84,H*.24,24,'#fff2b0');
+    poly([[W*.08,H*.86],[W*.26,H*.28],[W*.36,H*.44],[W*.46,H*.86]],'#8a5a3c');
+    poly([[W*.24,H*.34],[W*.26,H*.28],[W*.29,H*.36],[W*.27,H*.5],[W*.25,H*.46]],'#ff6b35');
+    poly([[W*.25,H*.28],[W*.3,H*.2],[W*.34,H*.26],[W*.31,H*.3]],'#9c6b4a');
+    circle(W*.3,H*.16,9,'rgba(255,255,255,.55)');circle(W*.34,H*.1,12,'rgba(255,255,255,.45)');
+    hill(H*.7,20,'#4f9a4a');hill(H*.82,16,'#2f7a3a');
+    for(const x of [.12,.4,.62,.88]){const bx=W*x,by=H*.84;rect(bx-3,by-42,6,44,'#6b4428');for(const a of [-1.1,-.5,.2,.9]){ctx.save();ctx.translate(bx,by-42);ctx.rotate(a);oval(18,0,22,7,'#2f7a3a');ctx.restore();}}
+  }else if(theme==='zauber'){
+    ctx.fillStyle=grad('#190c38','#64207c');ctx.fillRect(0,0,W,H);
+    stars(34,3);
+    circle(W*.8,H*.24,22,'#ffe9a8');circle(W*.84,H*.2,20,'#2a1250');
+    poly([[W*.1,H*.86],[W*.1,H*.5],[W*.14,H*.5],[W*.14,H*.4],[W*.18,H*.34],[W*.22,H*.4],[W*.22,H*.5],[W*.26,H*.5],[W*.26,H*.86]],'#3b1a66');
+    poly([[W*.14,H*.4],[W*.18,H*.28],[W*.22,H*.4]],'#ff7bd0');
+    rect(W*.17,H*.58,8,12,'#ffd166');
+    hill(H*.82,18,'#2a1250');hill(H*.9,12,'#1c0f3b');
+    for(const [x,y] of [[.36,.5],[.56,.38],[.7,.58]]){circle(W*x,H*y,3,'#ffe9a8');}
+  }else if(theme==='bauernhof'){
+    ctx.fillStyle=grad('#bfe5ff','#e4f4ef');ctx.fillRect(0,0,W,H);
+    circle(W*.84,H*.22,24,'#fff2a8');
+    for(const [x,y,s] of [[.18,.24,1],[.46,.16,.8],[.66,.3,.7]]){oval(W*x,H*y,26*s,10*s,'#ffffff');oval(W*x-10*s,H*y-6*s,14*s,9*s,'#ffffff');oval(W*x+12*s,H*y-5*s,12*s,8*s,'#ffffff');}
+    hill(H*.68,22,'#8fd16a');hill(H*.82,16,'#5fb04a');
+    rect(W*.12,H*.52,W*.12,H*.24,'#c63d2f');poly([[W*.1,H*.54],[W*.18,H*.42],[W*.26,H*.54]],'#7a2a20');rect(W*.16,H*.64,W*.04,H*.12,'#fff4d6');
+    rect(W*.62,H*.5,5,H*.28,'#8a6a4a');circle(W*.625,H*.5,4,'#5a423d');
+    for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){ctx.save();ctx.translate(W*.625,H*.5);ctx.rotate(a);oval(0,-15,5,15,'#fff4d6');ctx.restore();}
+    for(let i=0;i<5;i++){const x=W*(.36+i*.05);rect(x,H*.72,3,H*.12,'#fff4d6');rect(x-6,H*.74,15,3,'#fff4d6');}
+  }else if(theme==='rennbahn'){
+    ctx.fillStyle=grad('#eaf4ff','#dfe6ee');ctx.fillRect(0,0,W,H);
+    rect(0,H*.34,W,H*.2,'#c9ced8');
+    for(let i=0;i<12;i++){rect(W*(.04+i*.08),H*.4,W*.05,H*.1,i%2?'#e10600':'#17171d');}
+    rect(W*.06,H*.28,W*.22,H*.14,'#8a8f9c');rect(W*.08,H*.3,W*.18,H*.05,'#17171d');
+    ctx.fillStyle='#5b606c';ctx.beginPath();ctx.moveTo(0,H*.78);ctx.quadraticCurveTo(W*.45,H*.58,W,H*.72);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,H*.78);ctx.quadraticCurveTo(W*.45,H*.58,W,H*.72);ctx.stroke();
+    for(let i=0;i<14;i++){const x=W*(i/14);const y=H*.78-18*Math.sin((i/14)*Math.PI);rect(x,y-4,10,8,i%2?'#e10600':'#ffffff');}
+    for(let i=0;i<5;i++){rect(W*(.7+i*.05),H*.3,10,10,i%2?'#17171d':'#ffffff');}
+  }else if(theme==='regenbogen'){
+    ctx.fillStyle=grad('#fff0f8','#e4f6ff');ctx.fillRect(0,0,W,H);
+    const cols=['#ff8fb1','#ffb86b','#ffe37a','#8fe3a8','#7cc8ff','#b18cff'];
+    cols.forEach((c,i)=>{ctx.strokeStyle=c;ctx.lineWidth=10;ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(W*.5,H*.95,Math.min(W*.42,H*1.05)-i*10,Math.PI,0);ctx.stroke();});
+    ctx.globalAlpha=1;
+    for(const [x,y,s] of [[.12,.72,1.2],[.86,.7,1.1],[.3,.82,.8]]){oval(W*x,H*y,30*s,12*s,'#ffffff');oval(W*x-12*s,H*y-8*s,16*s,11*s,'#ffffff');oval(W*x+14*s,H*y-7*s,14*s,10*s,'#ffffff');}
+    hill(H*.86,14,'#a9e8b8');
+    for(let i=0;i<7;i++){const x=W*(.08+i*.14);circle(x,H*.9,5,i%2?'#ff8fb1':'#ffe37a');circle(x,H*.9,2,'#fff');}
+  }else if(theme==='weltraum'){
+    ctx.fillStyle=grad('#060a20','#1a2860');ctx.fillRect(0,0,W,H);
+    stars(48,7);
+    circle(W*.78,H*.3,26,'#ff9d6e');ctx.strokeStyle='#ffe9a8';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(W*.78,H*.3,42,12,-.25,0,Math.PI*2);ctx.stroke();
+    circle(W*.2,H*.34,14,'#4de3ff');circle(W*.16,H*.3,5,'#1a8fb0');
+    ctx.fillStyle='#8a93b8';ctx.beginPath();ctx.moveTo(0,H*.82);ctx.quadraticCurveTo(W*.3,H*.68,W*.6,H*.82);ctx.quadraticCurveTo(W*.8,H*.9,W,H*.78);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+    for(const [x,y,r] of [[.14,.88,10],[.36,.86,7],[.58,.9,12],[.8,.86,8]]){oval(W*x,H*y,r,r*.45,'#6c759c');}
+    poly([[W*.44,H*.42],[W*.47,H*.3],[W*.5,H*.42],[W*.52,H*.42],[W*.52,H*.56],[W*.44,H*.56]],'#eaf6ff');
+    poly([[W*.44,H*.56],[W*.46,H*.64],[W*.48,H*.56]],'#ff6b35');poly([[W*.5,H*.56],[W*.52,H*.64],[W*.54,H*.56]],'#ff6b35');
+    circle(W*.48,H*.44,4,'#4de3ff');
+  }
+}
+function themeScenery(theme,kind,east){
+  const g='<ellipse cx="80" cy="112" rx="72" ry="12" fill="rgba(255,255,255,.35)"/>';
+  let art=g;
+  if(theme==='ozean'){
+    if(kind==='chalet') art+='<path d="M80 108V62M80 82Q62 70 56 54M80 76Q98 64 106 48" stroke="#ff7f9e" stroke-width="8" stroke-linecap="round" fill="none"/><circle cx="56" cy="52" r="7" fill="#ffb3c7"/><circle cx="106" cy="46" r="8" fill="#ffb3c7"/><circle cx="80" cy="58" r="6" fill="#ffd166"/><circle cx="34" cy="48" r="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="128" cy="34" r="4" fill="none" stroke="#fff" stroke-width="2"/>';
+    else if(kind==='bridge') art+='<rect x="46" y="76" width="68" height="34" rx="6" fill="#9c5a2e"/><rect x="46" y="76" width="68" height="10" fill="#ffd166"/><rect x="76" y="86" width="8" height="24" fill="#ffd166"/><circle cx="56" cy="74" r="8" fill="#ffe08a"/><circle cx="104" cy="74" r="8" fill="#ffe08a"/><path d="M40 112Q80 100 120 112" stroke="#f6e2a8" stroke-width="8" fill="none" stroke-linecap="round"/>';
+    else if(kind==='forest') art+='<path d="M48 110Q40 78 52 52M80 110Q74 72 86 44M112 110Q104 82 116 58" stroke="#2fae8f" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M52 52Q36 46 34 34M86 44Q102 36 104 24M116 58Q130 52 134 40" stroke="#5fd6c8" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="30" cy="30" r="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="108" cy="20" r="4" fill="none" stroke="#fff" stroke-width="2"/>';
+    else art+='<path d="M80 108V70M80 88Q58 78 50 60M80 82Q102 72 110 54" stroke="#ff9d3c" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="50" cy="58" r="8" fill="#ffd166"/><circle cx="110" cy="52" r="8" fill="#ffd166"/><ellipse cx="42" cy="92" rx="16" ry="9" fill="#ffd166"/><polygon points="58,92 72,84 72,100" fill="#ff9d3c"/><circle cx="38" cy="90" r="2" fill="#06344a"/>';
+  }else if(theme==='eis'){
+    if(kind==='chalet') art+='<path d="M34 110V76Q80 30 126 76V110Z" fill="#f4fcff" stroke="#8fd0ee" stroke-width="4"/><path d="M34 84H126M34 96H126M52 66V110M80 52V110M108 66V110" stroke="#b9e6ff" stroke-width="3"/><path d="M68 110V88Q80 76 92 88V110Z" fill="#4fb4e8"/>';
+    else if(kind==='bridge') art+='<ellipse cx="80" cy="104" rx="30" ry="24" fill="#233e55"/><ellipse cx="80" cy="106" rx="20" ry="17" fill="#fff"/><circle cx="80" cy="66" r="20" fill="#233e55"/><circle cx="80" cy="68" r="14" fill="#fff"/><polygon points="80,68 94,72 80,76" fill="#ff9d3c"/><circle cx="74" cy="64" r="2.5" fill="#233e55"/><circle cx="86" cy="64" r="2.5" fill="#233e55"/><path d="M62 96Q80 104 98 96" stroke="#4fb4e8" stroke-width="8" fill="none" stroke-linecap="round"/>';
+    else if(kind==='forest') art+='<polygon points="80,28 104,78 88,78 110,112 50,112 72,78 56,78" fill="#7fe3f5" stroke="#fff" stroke-width="4"/><polygon points="80,28 80,112 50,112 72,78 56,78" fill="#bff0ff"/><path d="M124 44l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#fff"/>';
+    else art+='<path d="M30 96H126M30 104H126" stroke="#c63d2f" stroke-width="6" stroke-linecap="round"/><path d="M44 96V76M112 96V76M44 80H112" stroke="#8a4a2a" stroke-width="5" stroke-linecap="round"/><rect x="52" y="70" width="52" height="14" rx="5" fill="#ffd166"/><path d="M30 104Q24 112 36 114M126 104Q132 112 120 114" stroke="#8fd0ee" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  }else if(theme==='dino'){
+    if(kind==='chalet') art+='<polygon points="36,112 80,40 124,112" fill="#8a5a3c"/><polygon points="68,112 80,62 92,112" fill="#ff6b35"/><polygon points="74,112 80,80 86,112" fill="#ffd166"/><circle cx="88" cy="34" r="10" fill="rgba(255,255,255,.6)"/><circle cx="98" cy="24" r="13" fill="rgba(255,255,255,.45)"/>';
+    else if(kind==='bridge') art+='<path d="M80 112Q74 76 86 44" stroke="#6b4428" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M86 44Q60 34 44 48M86 44Q112 30 128 46M86 44Q74 22 54 20M86 44Q100 20 120 22" stroke="#2f7a3a" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="80" cy="54" r="6" fill="#8a5a3c"/><circle cx="92" cy="56" r="6" fill="#8a5a3c"/>';
+    else if(kind==='forest') art+='<ellipse cx="80" cy="94" rx="38" ry="14" fill="#8a5a3c"/><ellipse cx="80" cy="84" rx="24" ry="30" fill="#fff4d6" stroke="#d9b98c" stroke-width="3"/><circle cx="70" cy="76" r="6" fill="#57c98a"/><circle cx="90" cy="88" r="7" fill="#57c98a"/><circle cx="82" cy="64" r="5" fill="#ffd166"/><path d="M40 108Q34 90 44 78M120 108Q126 90 116 78" stroke="#2f7a3a" stroke-width="7" fill="none" stroke-linecap="round"/>';
+    else art+='<ellipse cx="80" cy="96" rx="26" ry="18" fill="#2f7a3a"/><ellipse cx="80" cy="88" rx="15" ry="12" fill="#4f9a4a"/><circle cx="62" cy="82" r="8" fill="#2f7a3a"/><circle cx="98" cy="82" r="8" fill="#2f7a3a"/><circle cx="80" cy="72" r="8" fill="#2f7a3a"/><path d="M36 108Q28 92 38 80M124 108Q132 92 122 80" stroke="#2f7a3a" stroke-width="7" fill="none" stroke-linecap="round"/>';
+  }else if(theme==='zauber'){
+    if(kind==='chalet') art+='<rect x="62" y="88" width="36" height="20" rx="6" fill="#ffd166"/><circle cx="80" cy="70" r="28" fill="#b18cff" stroke="#ffe9a8" stroke-width="4"/><circle cx="70" cy="62" r="7" fill="rgba(255,255,255,.6)"/><path d="M124 44l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#ffe9a8"/><path d="M34 52l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#ff9ad8"/>';
+    else if(kind==='bridge') art+='<rect x="70" y="76" width="20" height="34" rx="8" fill="#fff4d6"/><path d="M40 78Q80 20 120 78Z" fill="#d442a8"/><circle cx="62" cy="64" r="7" fill="#ffe9a8"/><circle cx="92" cy="58" r="6" fill="#ffe9a8"/><circle cx="80" cy="46" r="5" fill="#ffe9a8"/><circle cx="104" cy="74" r="5" fill="#ffe9a8"/>';
+    else if(kind==='forest') art+='<rect x="58" y="52" width="44" height="58" rx="6" fill="#3b1a66"/><polygon points="50,54 80,20 110,54" fill="#ff7bd0"/><rect x="72" y="72" width="16" height="22" rx="8" fill="#ffe9a8"/><path d="M80 20V8" stroke="#ffe9a8" stroke-width="4"/><polygon points="80,8 100,14 80,20" fill="#4de3ff"/>';
+    else art+='<rect x="68" y="62" width="24" height="46" rx="10" fill="#e9ddff" stroke="#ffe9a8" stroke-width="3"/><rect x="74" y="48" width="12" height="16" rx="4" fill="#e9ddff" stroke="#ffe9a8" stroke-width="3"/><rect x="72" y="80" width="16" height="22" rx="6" fill="#57c98a"/><circle cx="80" cy="76" r="3" fill="#ff7bd0"/><path d="M124 50l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#ffe9a8"/>';
+  }else if(theme==='bauernhof'){
+    if(kind==='chalet') art+='<rect x="42" y="64" width="76" height="46" fill="#c63d2f"/><polygon points="34,66 80,34 126,66" fill="#7a2a20"/><rect x="70" y="82" width="20" height="28" fill="#fff4d6"/><path d="M70 96H90M80 82V110" stroke="#c63d2f" stroke-width="3"/><rect x="50" y="74" width="14" height="14" fill="#fff4d6"/><rect x="96" y="74" width="14" height="14" fill="#fff4d6"/>';
+    else if(kind==='bridge') art+='<polygon points="66,112 74,56 86,56 94,112" fill="#fff4d6" stroke="#d9b98c" stroke-width="3"/><polygon points="72,56 80,44 88,56" fill="#c63d2f"/><path d="M80 54V22M80 26L108 36 80 46M80 26L52 36 80 46" stroke="#8a6a4a" stroke-width="5" fill="none" stroke-linecap="round"/><polygon points="80,22 108,36 80,46" fill="#ffd166" opacity=".8"/>';
+    else if(kind==='forest') art+='<rect x="36" y="80" width="62" height="30" rx="8" fill="#ffd166"/><path d="M46 80V110M60 80V110M74 80V110M88 80V110" stroke="#e0a52c" stroke-width="3"/><circle cx="116" cy="72" r="16" fill="#ffd166"/><circle cx="116" cy="72" r="8" fill="#8a5a3c"/><path d="M116 88V112" stroke="#2f8b3c" stroke-width="6"/><path d="M116 98Q102 92 98 102M116 98Q130 92 134 102" stroke="#2f8b3c" stroke-width="6" fill="none" stroke-linecap="round"/>';
+    else art+='<path d="M28 96H132M28 108H132" stroke="#fff4d6" stroke-width="6" stroke-linecap="round"/><path d="M40 96V76M68 96V76M96 96V76M124 96V76" stroke="#8a6a4a" stroke-width="6" stroke-linecap="round"/><circle cx="80" cy="62" r="16" fill="#ffd166"/><circle cx="80" cy="62" r="8" fill="#8a5a3c"/><path d="M80 78V112" stroke="#2f8b3c" stroke-width="6"/>';
+  }else if(theme==='rennbahn'){
+    if(kind==='chalet') art+='<rect x="34" y="76" width="92" height="26" rx="10" fill="#e10600"/><rect x="52" y="62" width="48" height="18" rx="8" fill="#17171d"/><rect x="62" y="66" width="28" height="10" rx="4" fill="#8fd0ee"/><circle cx="54" cy="104" r="12" fill="#17171d"/><circle cx="54" cy="104" r="5" fill="#c9ced8"/><circle cx="108" cy="104" r="12" fill="#17171d"/><circle cx="108" cy="104" r="5" fill="#c9ced8"/><circle cx="80" cy="90" r="8" fill="#fff"/><text x="80" y="94" text-anchor="middle" font-size="11" font-weight="900" fill="#17171d">1</text>';
+    else if(kind==='bridge') art+='<ellipse cx="80" cy="104" rx="34" ry="10" fill="#17171d"/><ellipse cx="80" cy="92" rx="28" ry="9" fill="#2c2c36"/><ellipse cx="80" cy="80" rx="22" ry="8" fill="#17171d"/><circle cx="80" cy="104" r="6" fill="#e10600"/><circle cx="80" cy="92" r="5" fill="#fff"/><circle cx="80" cy="80" r="4" fill="#e10600"/>';
+    else if(kind==='forest') art+='<polygon points="70,110 76,62 88,62 94,110" fill="#ff6b1a"/><rect x="72" y="74" width="20" height="8" fill="#fff"/><rect x="68" y="106" width="28" height="8" rx="3" fill="#17171d"/><path d="M112 108V42" stroke="#17171d" stroke-width="5"/><path d="M112 44H140V68H112Z" fill="#fff"/><path d="M112 44h14v12h-14ZM126 56h14v12h-14ZM112 68h14v-12h-14Z" fill="#17171d"/>';
+    else art+='<rect x="36" y="70" width="88" height="14" fill="#fff"/><rect x="36" y="84" width="88" height="14" fill="#e10600"/><path d="M44 70v14M60 70v14M76 70v14M92 70v14M108 70v14" stroke="#17171d" stroke-width="4"/><path d="M80 70V36" stroke="#17171d" stroke-width="5"/><path d="M80 38H112V58H80Z" fill="#ffd166"/><path d="M80 38h16v10h-16ZM96 48h16v10h-16Z" fill="#17171d"/>';
+  }else if(theme==='regenbogen'){
+    if(kind==='chalet') art+='<ellipse cx="80" cy="86" rx="42" ry="18" fill="#fff"/><ellipse cx="54" cy="78" rx="18" ry="14" fill="#fff"/><ellipse cx="106" cy="78" rx="18" ry="14" fill="#fff"/><path d="M52 74Q80 30 108 74" stroke="#ff8fb1" stroke-width="8" fill="none"/><path d="M60 76Q80 44 100 76" stroke="#ffe37a" stroke-width="8" fill="none"/><path d="M68 78Q80 58 92 78" stroke="#7cc8ff" stroke-width="8" fill="none"/>';
+    else if(kind==='bridge') art+='<path d="M80 108V62" stroke="#fff" stroke-width="6"/><circle cx="80" cy="50" r="26" fill="#ff8fb1"/><path d="M80 50m-16 0a16 16 0 1 1 16 16a10 10 0 1 1-10-10" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="44" cy="92" r="10" fill="#ffe37a"/><circle cx="44" cy="92" r="4" fill="#ff8fb1"/><path d="M44 102V112" stroke="#2fb17f" stroke-width="5"/>';
+    else if(kind==='forest') art+='<path d="M58 108Q52 78 62 56M80 108Q76 72 86 46M102 108Q96 80 106 58" stroke="#fff" stroke-width="3" fill="none"/><ellipse cx="62" cy="50" rx="16" ry="20" fill="#ff8fb1"/><ellipse cx="86" cy="40" rx="17" ry="21" fill="#ffe37a"/><ellipse cx="106" cy="52" rx="15" ry="19" fill="#7cc8ff"/><path d="M62 70l-4 8M86 61l-4 8M106 71l-4 8" stroke="#fff" stroke-width="3"/>';
+    else art+='<circle cx="80" cy="66" r="18" fill="#ffe37a"/><circle cx="80" cy="66" r="9" fill="#ff8fb1"/><path d="M80 84V112" stroke="#2fb17f" stroke-width="7"/><path d="M80 98Q62 92 58 104M80 98Q98 92 102 104" stroke="#2fb17f" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M124 44l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#b18cff"/>';
+  }else if(theme==='weltraum'){
+    if(kind==='chalet') art+='<path d="M80 28Q98 52 94 88H66Q62 52 80 28Z" fill="#eaf6ff"/><path d="M66 76L46 96V108L66 96ZM94 76L114 96V108L94 96Z" fill="#ff6b6b"/><circle cx="80" cy="56" r="9" fill="#4de3ff" stroke="#128aa8" stroke-width="3"/><path d="M72 92Q80 118 88 92Z" fill="#ffd166"/><circle cx="40" cy="40" r="2" fill="#fff"/><circle cx="122" cy="34" r="2" fill="#fff"/>';
+    else if(kind==='bridge') art+='<circle cx="80" cy="72" r="28" fill="#ff9d6e"/><path d="M80 72m-44 0a44 12 0 1 0 88 0a44 12 0 1 0-88 0" stroke="#ffe9a8" stroke-width="5" fill="none"/><circle cx="70" cy="62" r="7" fill="rgba(255,255,255,.35)"/><path d="M124 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#fff"/>';
+    else if(kind==='forest') art+='<ellipse cx="80" cy="76" rx="42" ry="12" fill="#8a93b8"/><ellipse cx="80" cy="64" rx="24" ry="16" fill="#bfe9ff"/><circle cx="72" cy="62" r="5" fill="#4de3ff"/><circle cx="88" cy="62" r="5" fill="#4de3ff"/><path d="M62 88L50 112H110L98 88Z" fill="rgba(77,227,255,.25)"/>';
+    else art+='<circle cx="80" cy="80" r="30" fill="#c9ced8"/><circle cx="68" cy="72" r="7" fill="#9aa2b8"/><circle cx="92" cy="86" r="9" fill="#9aa2b8"/><circle cx="76" cy="96" r="5" fill="#9aa2b8"/><path d="M80 50V28" stroke="#eaf6ff" stroke-width="4"/><path d="M80 30H104V46H80Z" fill="#ff6b6b"/><path d="M124 44l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#ffe9a8"/>';
+  }
+  return '<svg aria-hidden="true" class="scenery '+kind+' theme-'+theme+(east?' east':'')+'" viewBox="0 0 160 130">'+art+'</svg>';
+}
+function compactScene(east){
+  const theme=document.documentElement.dataset.theme||'fuchs';
+  if(theme==='fuchs'||theme==='eis') return '<svg aria-hidden="true" class="scenery compact" viewBox="0 0 85 80">'+pine(27,72,.98)+pine(60,73,.62,'#60a799')+'</svg>';
+  const art={
+    ozean:'<path d="M28 72Q22 50 32 34M48 72Q44 46 54 28M64 72Q60 54 68 40" stroke="#2fae8f" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="22" cy="26" r="4" fill="none" stroke="#fff" stroke-width="2"/>',
+    dino:'<path d="M42 72Q36 48 46 30" stroke="#2f7a3a" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M46 30Q24 22 14 34M46 30Q68 20 78 34M46 30Q36 12 22 12" stroke="#4f9a4a" stroke-width="7" fill="none" stroke-linecap="round"/>',
+    zauber:'<path d="M42 16l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z" fill="#ffe9a8"/><path d="M64 48l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#ff9ad8"/>',
+    bauernhof:'<circle cx="42" cy="34" r="15" fill="#ffd166"/><circle cx="42" cy="34" r="7" fill="#8a5a3c"/><path d="M42 49V74" stroke="#2f8b3c" stroke-width="6"/><path d="M42 60Q26 54 22 64M42 60Q58 54 62 64" stroke="#2f8b3c" stroke-width="6" fill="none" stroke-linecap="round"/>',
+    rennbahn:'<polygon points="34,74 42,30 54,30 62,74" fill="#ff6b1a"/><rect x="40" y="42" width="16" height="7" fill="#fff"/><rect x="32" y="70" width="32" height="8" rx="3" fill="#17171d"/>',
+    regenbogen:'<path d="M42 74V44" stroke="#fff" stroke-width="5"/><circle cx="42" cy="34" r="19" fill="#ff8fb1"/><path d="M42 34m-11 0a11 11 0 1 1 11 11a7 7 0 1 1-7-7" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    weltraum:'<circle cx="42" cy="40" r="20" fill="#ff9d6e"/><path d="M42 40m-32 0a32 9 0 1 0 64 0a32 9 0 1 0-64 0" stroke="#ffe9a8" stroke-width="4" fill="none"/><circle cx="34" cy="32" r="5" fill="rgba(255,255,255,.35)"/>'
+  }[theme]||'';
+  return '<svg aria-hidden="true" class="scenery compact theme-'+theme+(east?' east':'')+'" viewBox="0 0 85 80">'+art+'</svg>';
+}
 function alpineScene(kind,east){
+  const theme=document.documentElement.dataset.theme||'fuchs';
+  if(theme!=='fuchs') return themeScenery(theme,kind,east);
   const ground='<ellipse cx="80" cy="110" rx="73" ry="13" fill="#deedf4"/>';
   let art=ground;
   if(kind==='chalet'){
@@ -716,7 +861,7 @@ function drawClimb(container,station,completed) {
       row.insertAdjacentHTML('beforeend',alpineScene(kind,bends[i]<0));
       if(i%3===2 || i+1===completed) row.lastElementChild.classList.add('shift');
     }else if(i>0 && i%3===0){
-      row.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="scenery compact" viewBox="0 0 85 80">'+pine(27,72,.98)+pine(60,73,.62,'#60a799')+'</svg>');
+      row.insertAdjacentHTML('beforeend',compactScene(bends[i]<0));
     }
     row.append(node);
     map.append(row);
@@ -1924,6 +2069,7 @@ function check(current,choice,option) {
   next.focus({preventScroll:true});
   next.scrollIntoView({block:'nearest'});
 }
+document.addEventListener('lernfuchs:theme',()=>{ const root=document.querySelector('#pipRoot'); if(page==='start' && $('#play').hidden && root && !root.hidden) showPage('start'); });
 $('#back').onclick=menu;
 
 for(const select of document.querySelectorAll('#options select')) select.onchange=()=>start(game);

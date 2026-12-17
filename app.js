@@ -788,6 +788,7 @@
     let theme = THEMES.find(t => t.id === id && themeAllowed(t.id)) || THEMES[0];
     document.documentElement.dataset.theme = theme.id;
     renderThemeScene(theme.id);
+    document.dispatchEvent(new CustomEvent("lernfuchs:theme", { detail: theme.id }));
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme.themeColor);
     if (activeChild) {
@@ -983,7 +984,6 @@
 
   function renderThemeModal() {
     if (!themeBody) return;
-    const filters = [["all", "Alle Altersgruppen"], ["young", "Für Jüngere (3–6)"], ["older", "Für Ältere (7–10)"]];
     const unlocked = THEMES.filter(t => themeAllowed(t.id));
     themeBody.innerHTML =
       (unlocked.length < THEMES.length ? '<p class="theme-locked-note">🔒 ' + unlocked.length + " von " + THEMES.length + " Designs sind für dich da." + "</p>" : "") +

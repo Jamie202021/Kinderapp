@@ -3674,6 +3674,14 @@ html { scroll-behavior: auto; }
 #pipRoot .trailRow .stepNumber { position:absolute; bottom:-6px; right:-6px; border-radius:12px; padding:1px 4px; min-width:22px; background:white; box-shadow:0 2px #c5dbe5; font-size:13px; color:#39586c }
 
 
+/* Eigene Schriften (lokal, offlinefähig, SIL Open Font License) */
+@font-face { font-family: "Fredoka"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/Fredoka-500.woff2") format("woff2"); }
+@font-face { font-family: "Fredoka"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/Fredoka-700.woff2") format("woff2"); }
+@font-face { font-family: "Bangers"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/Bangers-400.woff2") format("woff2"); }
+@font-face { font-family: "Orbitron"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/Orbitron-700.woff2") format("woff2"); }
+@font-face { font-family: "MedievalSharp"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/MedievalSharp-400.woff2") format("woff2"); }
+@font-face { font-family: "Chewy"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/Chewy-400.woff2") format("woff2"); }
+
 /* =====================================================================
    Themenwelten & Kinder-Ordnung
    Jedes der 9 Designs ist eine eigene kleine Welt: bewegter Hintergrund,
@@ -3872,7 +3880,8 @@ main.wrap, #pipRoot, .site-footer { position: relative; z-index: 2; }
 .brand-emoji { width: 40px; height: 40px; font-size: 1.55rem; }
 .brand-text { font-size: 1.28rem; }
 .header-actions { gap: 6px; }
-.pill-btn { padding: 8px 12px; }
+.pill-btn { padding: 8px 12px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; line-height: 1.1; }
+.modal-close { width: 44px; height: 44px; }
 body:not([data-view="profile"]) .site-footer { display: none; }
 .profile-foot { display: none; }
 .profile-head { margin-bottom: 16px; }
@@ -3915,7 +3924,7 @@ body:not([data-view="profile"]) .site-footer { display: none; }
 .chip-cat.is-active { background: var(--primary); color: var(--primary-ink); border-color: transparent; box-shadow: 0 4px 0 var(--primary-dark); }
 .chip-fav:not(.is-active) { background: var(--accent-soft); }
 .chip-more { grid-column: 1 / -1; position: relative; }
-.chip-more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; color: var(--muted); font-size: .78rem; font-weight: 800; }
+.chip-more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 8px 14px; border-radius: 999px; color: var(--muted); font-size: .82rem; font-weight: 800; }
 .chip-more > summary::-webkit-details-marker { display: none; }
 .chip-more > summary::after { content: "▾"; }
 .chip-more[open] > summary::after { content: "▴"; }
@@ -3938,7 +3947,7 @@ body:not([data-view="profile"]) .site-footer { display: none; }
 .game-icon { width: 50px; height: 50px; font-size: 1.7rem; border-radius: 16px; }
 .game-title { font-size: .97rem; line-height: 1.15; }
 .game-desc, .game-meta { display: none; }
-.fav-btn { top: 6px; right: 6px; width: 30px; height: 30px; font-size: .82rem; border: 0; background: transparent; }
+.fav-btn { top: 2px; right: 2px; width: 44px; height: 44px; display: grid; place-items: center; font-size: .95rem; border: 0; background: transparent; }
 .more-panel { margin: 18px 0 8px; padding: 0 16px; border-radius: 22px; background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow-sm); }
 .more-panel > summary { cursor: pointer; list-style: none; padding: 13px 0; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .more-panel > summary::-webkit-details-marker { display: none; }
@@ -4028,26 +4037,30 @@ html[data-theme] #pipRoot .rail-more .flags i { background: var(--surface-3); }
 html[data-theme] #pipRoot .rail-more .flags .won { background: var(--accent) !important; }
 
 /* ---------- 4. Eiswelt: Schnee fällt, Karten wie Eisblöcke ---------- */
+html[data-theme="fuchs"] {
+  --font-display: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --font-body: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif;
+}
 html[data-theme="eis"] {
-  --font-display: "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", sans-serif;
-  --font-body: "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-display: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --font-body: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif;
   --bg: #dff2ff;
   --bg-image: radial-gradient(circle at 14% 0%, #ffffff 0, transparent 40%), radial-gradient(circle at 86% 6%, #c6e9ff 0, transparent 38%), linear-gradient(180deg, #e9f7ff 0%, #c6e9ff 55%, #e6f6ff 100%);
   --ink: #12324d; --muted: #4f6f8a;
   --surface: rgba(255, 255, 255, .88); --surface-2: #effaff; --surface-3: #d8f1ff;
   --border: #b6dff5; --card-border: #c9e9fb;
-  --primary: #1b7fd4; --primary-dark: #0f5fa8; --primary-ink: #ffffff;
+  --primary: #146fb8; --primary-dark: #0c4f8f; --primary-ink: #ffffff;
   --accent: #3fb9ea; --accent-soft: #d9f4ff;
   --good: #0d7f6d; --good-bg: #dff7f2; --good-border: #8bdccb;
   --bad: #b83a3a; --bad-bg: #ffe9e9; --bad-border: #f2b4b4;
   --gold-soft: #fff0bf;
   --hero-bg: linear-gradient(140deg, #e3f7ff 0%, #a9e2ff 46%, #6cc4f2 100%);
   --hero-ink: #0e3552; --hero-sub: #2d5878; --hero-chip: rgba(255, 255, 255, .62);
-  --goal-track: rgba(255, 255, 255, .72); --goal-fill: #1b7fd4;
+  --goal-track: rgba(255, 255, 255, .72); --goal-fill: #146fb8;
   --header-bg: rgba(240, 250, 255, .84);
   --shadow: 0 18px 40px -20px rgba(16, 74, 120, .45);
   --shadow-sm: 0 7px 16px -9px rgba(16, 74, 120, .35);
-  --ring: #1b7fd4; --overlay: rgba(8, 35, 60, .55); --trace-bg: #ffffff;
+  --ring: #146fb8; --overlay: rgba(8, 35, 60, .55); --trace-bg: #ffffff;
 }
 html[data-theme="eis"] .site-header { border-bottom: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 6px 0 rgba(150, 210, 240, .28); }
 html[data-theme="eis"] .brand-emoji { border-radius: 13px; background: linear-gradient(160deg, #fff, #d9f3ff); border: 2px solid #fff; box-shadow: 0 4px 0 #a9dbf2; }
@@ -4069,7 +4082,7 @@ html[data-theme="eis"] .summit-card {
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 html[data-theme="eis"] .btn, html[data-theme="eis"] .chip, html[data-theme="eis"] .option { border-radius: 14px; }
-html[data-theme="eis"] .btn-primary { background: linear-gradient(180deg, #62cbff, #1b7fd4); box-shadow: 0 5px 0 #0e5c9f, inset 0 2px 0 rgba(255, 255, 255, .5); }
+html[data-theme="eis"] .btn-primary { background: linear-gradient(180deg, #1a78c2, #0f5fa8); box-shadow: 0 5px 0 #0a427a, inset 0 2px 0 rgba(255, 255, 255, .4); }
 html[data-theme="eis"] .btn-soft { background: linear-gradient(180deg, #fff, #e6f6ff); border: 2px solid #bfe4f6; box-shadow: 0 4px 0 #a7d8ee; color: #15405f; }
 html[data-theme="eis"] .pill-btn:not(.star-pill) { border-radius: 14px; }
 html[data-theme="eis"] #pipRoot .pipBar nav { border-radius: 14px; background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(228, 246, 255, .88)); border: 2px solid #fff; box-shadow: 0 6px 0 rgba(140, 200, 235, .45); }
@@ -4078,7 +4091,7 @@ html[data-theme="eis"] #pipRoot nav button { border-radius: 12px; }
 html[data-theme="eis"] #pipRoot nav [aria-current] { background: linear-gradient(180deg, #bfe9ff, #8ed4fb); color: #0c3d63; box-shadow: inset 0 2px 0 #fff, 0 3px 0 #86c5e8; }
 html[data-theme="eis"] #pipRoot .worlds-all .world { background: linear-gradient(160deg, rgba(255, 255, 255, .8), rgba(214, 241, 255, .68)), var(--tint) !important; border: 2px solid #fff !important; border-radius: 16px !important; box-shadow: inset 0 2px 0 #fff, 0 6px 0 #a9d9ef, 0 14px 22px -14px rgba(20, 80, 125, .4) !important; }
 html[data-theme="eis"] #pipRoot .lernweltBanner { background: linear-gradient(140deg, rgba(255, 255, 255, .94), rgba(206, 239, 255, .9)); border: 2px solid #fff; border-radius: 16px; box-shadow: 0 6px 0 rgba(140, 200, 235, .45); }
-html[data-theme="eis"] #pipRoot .chapter { background: linear-gradient(120deg, #6cc9f4, #1b7fd4) !important; box-shadow: 0 5px 0 #0f5fa8 !important; border-radius: 14px !important; }
+html[data-theme="eis"] #pipRoot .chapter { background: linear-gradient(120deg, #146fb8, #0c4f8f) !important; box-shadow: 0 5px 0 #083b6b !important; border-radius: 14px !important; }
 html[data-theme="eis"] #pipRoot .chapter button:hover { background: rgba(255, 255, 255, .18) !important; }
 html[data-theme="eis"] #pipRoot .climb canvas { filter: saturate(.82) brightness(1.06) hue-rotate(6deg); }
 html[data-theme="eis"] #pipRoot .stone.ready { --face: #bfeaff; --rim: #58b8ee; --base: #1b6fa8; outline-color: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, .65), 0 7px 0 var(--base), 0 12px 18px rgba(20, 80, 125, .35); }
@@ -4086,14 +4099,14 @@ html[data-theme="eis"] #pipRoot .stone.passed { --face: #8fe3f5; --rim: #35a9c9;
 
 /* ---------- 5. Unterwasser: Fische schwimmen, Blasen steigen, alles blubbert rund ---------- */
 html[data-theme="ozean"] {
-  --font-display: "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
-  --font-body: "Trebuchet MS", Verdana, sans-serif;
+  --font-display: "Chewy", "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --font-body: "Fredoka", "Trebuchet MS", Verdana, sans-serif;
   --bg: #53c8d8;
   --bg-image: radial-gradient(circle at 20% -5%, rgba(255, 255, 255, .55) 0, transparent 42%), linear-gradient(180deg, #7fe3ec 0%, #2eb4cc 46%, #0d86aa 100%);
   --ink: #06344a; --muted: #2c6178;
   --surface: rgba(255, 251, 238, .93); --surface-2: #fdf4dc; --surface-3: #f5e6c2;
   --border: #9adfe4; --card-border: #f0d9a8;
-  --primary: #ff7252; --primary-dark: #c7492d; --primary-ink: #ffffff;
+  --primary: #c8441f; --primary-dark: #9c3214; --primary-ink: #ffffff;
   --accent: #0d9db8; --accent-soft: #d5f3f5;
   --good: #0c8a6a; --good-bg: #dff7ee; --good-border: #8bdcc8;
   --bad: #c34545; --bad-bg: #ffe9e9; --bad-border: #f2b4b4;
@@ -4104,7 +4117,7 @@ html[data-theme="ozean"] {
   --header-bg: rgba(255, 252, 240, .86);
   --shadow: 0 18px 40px -20px rgba(3, 55, 80, .5);
   --shadow-sm: 0 7px 16px -9px rgba(3, 55, 80, .38);
-  --ring: #ff7252; --overlay: rgba(3, 38, 58, .55); --trace-bg: #fffdf6;
+  --ring: #c8441f; --overlay: rgba(3, 38, 58, .55); --trace-bg: #fffdf6;
 }
 html[data-theme="ozean"] body { background-attachment: fixed; }
 html[data-theme="ozean"] .site-header { border-bottom: 0; box-shadow: 0 5px 0 rgba(255, 255, 255, .35); }
@@ -4128,7 +4141,7 @@ html[data-theme="ozean"] .summit-card {
   box-shadow: 0 7px 0 rgba(6, 92, 118, .34), 0 20px 34px -24px rgba(3, 55, 80, .5), inset 0 2px 0 #fff;
 }
 html[data-theme="ozean"] .btn { border-radius: 999px; font-weight: 900; }
-html[data-theme="ozean"] .btn-primary { background: linear-gradient(180deg, #ff9178, #ff6a48); box-shadow: 0 5px 0 #bf4529, inset 0 2px 0 rgba(255, 255, 255, .45); }
+html[data-theme="ozean"] .btn-primary { background: linear-gradient(180deg, #c8441f, #a83616); box-shadow: 0 5px 0 #7f2810, inset 0 2px 0 rgba(255, 255, 255, .35); }
 html[data-theme="ozean"] .btn-soft { background: linear-gradient(180deg, #fffdf4, #f4e6c5); border: 2px solid #e3cf9f; box-shadow: 0 4px 0 #cdb482; color: #17475a; }
 html[data-theme="ozean"] .option { border-radius: 26px; background: #fffdf4; border-color: #e6d3a6; box-shadow: 0 4px 0 #d8bf8e; }
 html[data-theme="ozean"] .option:hover:not(:disabled) { background: #fff7dd; }
@@ -4145,9 +4158,9 @@ html[data-theme="ozean"] #pipRoot nav .navLernwelt { color: #ffe08a; }
 html[data-theme="ozean"] #pipRoot #content > h2 { color: #ffffff; text-shadow: 0 2px 0 #08688a, 0 4px 10px rgba(0, 45, 70, .35); }
 html[data-theme="ozean"] #pipRoot .worlds-all .world { border-radius: 28px 28px 20px 20px !important; border: 2px solid #fff !important; box-shadow: inset 0 2px 0 #fff, 0 6px 0 var(--edge), 0 12px 18px rgba(3, 55, 80, .22) !important; }
 html[data-theme="ozean"] #pipRoot .lernweltBanner { background: linear-gradient(140deg, #fffdf4, #ffeac2); border: 2px solid #fff; border-radius: 28px 28px 20px 20px; box-shadow: 0 6px 0 rgba(6, 92, 118, .3); }
-html[data-theme="ozean"] #pipRoot .chapter { background: linear-gradient(120deg, #12a7c7, #075c86) !important; box-shadow: 0 5px 0 #043f5e !important; border-radius: 26px !important; }
+html[data-theme="ozean"] #pipRoot .chapter { background: linear-gradient(120deg, #0a6f94, #064a6e) !important; box-shadow: 0 5px 0 #04344f !important; border-radius: 26px !important; }
 html[data-theme="ozean"] #pipRoot .chapter button:hover { background: rgba(255, 255, 255, .16) !important; }
-html[data-theme="ozean"] #pipRoot .climb canvas { filter: sepia(.22) hue-rotate(135deg) saturate(1.35) brightness(.98); border-radius: 22px; }
+html[data-theme="ozean"] #pipRoot .climb canvas { filter: none; border-radius: 22px; }
 html[data-theme="ozean"] #pipRoot .rail .box { border-radius: 28px 28px 22px 22px; }
 html[data-theme="ozean"] #pipRoot .stone.ready { --face: #ffe08a; --rim: #ffb23e; --base: #b9761a; outline-color: #fff; }
 html[data-theme="ozean"] #pipRoot .stone.passed { --face: #45d6c4; --rim: #0fa0a0; --base: #08727a; }
@@ -4155,8 +4168,8 @@ html[data-theme="ozean"] #pipRoot .rail .returnStep { border-radius: 999px; }
 
 /* ---------- 6. Dinowelt: Blätter fallen, Vulkan raucht, Stein & Urwald ---------- */
 html[data-theme="dino"] {
-  --font-display: Rockwell, "Roboto Slab", Georgia, "Times New Roman", serif;
-  --font-body: "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-display: "Bangers", "Fredoka", Georgia, "Times New Roman", serif;
+  --font-body: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif;
   --bg: #f7e3b4;
   --bg-image: radial-gradient(circle at 84% 4%, #ffd98a 0, transparent 34%), linear-gradient(180deg, #ffe1a1 0%, #f6c97d 38%, #d9e2b0 72%, #b9d69b 100%);
   --ink: #2d2412; --muted: #6b5535;
@@ -4212,9 +4225,9 @@ html[data-theme="dino"] #pipRoot nav .navLernwelt { color: #ffd98a; }
 html[data-theme="dino"] #pipRoot #content > h2 { color: #2b3d17; text-shadow: 0 2px 0 #fff5d8; }
 html[data-theme="dino"] #pipRoot .worlds-all .world { border-radius: 14px 26px 12px 24px !important; border: 3px solid #547b3d !important; box-shadow: inset 0 2px 0 #fff, 0 6px 0 #a58c55, 0 12px 16px rgba(70, 45, 12, .18) !important; }
 html[data-theme="dino"] #pipRoot .lernweltBanner { background: linear-gradient(150deg, #fff8e8, #ffe3b0); border: 3px solid #6f9448; border-radius: 16px 24px 14px 24px; box-shadow: 0 6px 0 #a98f57; }
-html[data-theme="dino"] #pipRoot .chapter { background: linear-gradient(120deg, #3b8f44, #1f5a27) !important; box-shadow: 0 5px 0 #123d17 !important; border-radius: 14px 22px 12px 20px !important; }
+html[data-theme="dino"] #pipRoot .chapter { background: linear-gradient(120deg, #2f7f3a, #1d5626) !important; box-shadow: 0 5px 0 #123d17 !important; border-radius: 14px 22px 12px 20px !important; }
 html[data-theme="dino"] #pipRoot .chapter button:hover { background: rgba(255, 255, 255, .14) !important; }
-html[data-theme="dino"] #pipRoot .climb canvas { filter: sepia(.28) saturate(1.45) hue-rotate(-24deg) brightness(1.02); border-radius: 16px 26px 12px 24px; }
+html[data-theme="dino"] #pipRoot .climb canvas { filter: none; border-radius: 16px 26px 12px 24px; }
 html[data-theme="dino"] #pipRoot .rail .box { border-radius: 16px 24px 14px 24px; border: 2px solid #9cb36b; box-shadow: 0 5px 0 #b6a06a; }
 html[data-theme="dino"] #pipRoot .stone { border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%; }
 html[data-theme="dino"] #pipRoot .stone.ready { --face: #ffd166; --rim: #e08a2c; --base: #9c5212; outline-color: #2f7f3a; }
@@ -4222,14 +4235,14 @@ html[data-theme="dino"] #pipRoot .stone.passed { --face: #57c98a; --rim: #23835b
 
 /* ---------- 7. Zauberwald: dunkle Magie, Glühsterne, Einhorn, Gold & Pink ---------- */
 html[data-theme="zauber"] {
-  --font-display: "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
-  --font-body: "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-display: "MedievalSharp", "Fredoka", Georgia, "Times New Roman", serif;
+  --font-body: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif;
   --bg: #1c0f3b;
   --bg-image: radial-gradient(circle at 78% 8%, rgba(255, 123, 203, .34) 0, transparent 40%), radial-gradient(circle at 12% 72%, rgba(65, 214, 255, .22) 0, transparent 42%), linear-gradient(180deg, #190c38 0%, #341562 48%, #64207c 100%);
   --ink: #fbf2ff; --muted: #d6bde8;
   --surface: rgba(48, 23, 88, .9); --surface-2: rgba(76, 36, 124, .82); --surface-3: rgba(108, 52, 154, .78);
   --border: rgba(255, 194, 250, .4); --card-border: rgba(255, 190, 240, .36);
-  --primary: #ef56b8; --primary-dark: #a62a7c; --primary-ink: #ffffff;
+  --primary: #b32483; --primary-dark: #861a60; --primary-ink: #ffffff;
   --accent: #ffd86b; --accent-soft: rgba(255, 216, 107, .2);
   --good: #6ff0b4; --good-bg: rgba(28, 110, 82, .55); --good-border: #53c99a;
   --bad: #ff9aa8; --bad-bg: rgba(130, 32, 76, .6); --bad-border: #e06888;
@@ -4264,7 +4277,7 @@ html[data-theme="zauber"] .summit-card {
 }
 html[data-theme="zauber"] .game-card:hover { border-color: #ffd86b; }
 html[data-theme="zauber"] .btn { border-radius: 999px; }
-html[data-theme="zauber"] .btn-primary { background: linear-gradient(180deg, #ff86cf, #c2369a); box-shadow: 0 5px 0 #7f1d62, 0 0 20px -4px rgba(255, 100, 210, .6); color: #fff; }
+html[data-theme="zauber"] .btn-primary { background: linear-gradient(180deg, #b32483, #961b6e); box-shadow: 0 5px 0 #6d134d, 0 0 20px -4px rgba(255, 100, 210, .6); color: #fff; }
 html[data-theme="zauber"] .btn-soft { background: rgba(91, 44, 140, .7); border: 1px solid rgba(255, 216, 107, .5); box-shadow: 0 4px 0 rgba(30, 10, 55, .7); color: #fff2ff; }
 html[data-theme="zauber"] .option { background: rgba(83, 40, 132, .78); border-color: rgba(255, 194, 250, .42); box-shadow: 0 4px 0 rgba(25, 10, 48, .65); color: #fff5ff; }
 html[data-theme="zauber"] .option:hover:not(:disabled) { background: rgba(108, 52, 154, .9); }
@@ -4276,10 +4289,10 @@ html[data-theme="zauber"] .btn-ghost { color: #fff2ff; }
 html[data-theme="zauber"] #homeView { color: #fbf2ff; }
 html[data-theme="zauber"] #pipRoot .pipBar nav { background: rgba(35, 16, 70, .92); border: 1px solid rgba(255, 216, 107, .55); box-shadow: 0 0 22px -6px rgba(255, 110, 220, .55), 0 6px 0 rgba(14, 5, 34, .8); }
 html[data-theme="zauber"] #pipRoot .pipBar nav button { color: #e8d4ff; }
-html[data-theme="zauber"] #pipRoot .pipBar nav [aria-current] { background: linear-gradient(180deg, #ff86cf, #c2369a); color: #fff; box-shadow: 0 0 16px rgba(255, 120, 215, .55); }
+html[data-theme="zauber"] #pipRoot .pipBar nav [aria-current] { background: linear-gradient(180deg, #b32483, #961b6e); color: #fff; box-shadow: 0 0 16px rgba(255, 120, 215, .55); }
 html[data-theme="zauber"] #pipRoot nav { background: rgba(26, 11, 54, .96); border-top: 1px solid rgba(255, 216, 107, .5); box-shadow: 0 -8px 26px -12px rgba(255, 110, 220, .5); }
 html[data-theme="zauber"] #pipRoot nav button { color: #d9c4ee; }
-html[data-theme="zauber"] #pipRoot nav [aria-current] { background: linear-gradient(180deg, #ff86cf, #c2369a); color: #fff; }
+html[data-theme="zauber"] #pipRoot nav [aria-current] { background: linear-gradient(180deg, #b32483, #961b6e); color: #fff; }
 html[data-theme="zauber"] #pipRoot nav .navLernwelt { color: #ffd86b; }
 html[data-theme="zauber"] #pipRoot #content > h2 { color: #fff2ff; text-shadow: 0 0 20px rgba(255, 130, 225, .65); font-style: italic; }
 html[data-theme="zauber"] #pipRoot .worlds-all .world { background: linear-gradient(160deg, rgba(72, 36, 122, .94), rgba(30, 14, 62, .95)) !important; border: 1px solid rgba(255, 216, 107, .5) !important; border-radius: 26px !important; color: #fff3ff !important; box-shadow: 0 0 20px -8px rgba(255, 120, 220, .55), 0 6px 0 rgba(12, 4, 30, .7) !important; }
@@ -4288,7 +4301,7 @@ html[data-theme="zauber"] #pipRoot .worlds-all .world progress::-webkit-progress
 html[data-theme="zauber"] #pipRoot .lernweltBanner { background: linear-gradient(150deg, rgba(86, 42, 138, .92), rgba(44, 22, 84, .94)); border: 1px solid rgba(255, 216, 107, .5); border-radius: 26px; box-shadow: 0 0 22px -8px rgba(255, 110, 220, .5); }
 html[data-theme="zauber"] #pipRoot .chapter { background: linear-gradient(120deg, #8a2c98, #451b7e) !important; box-shadow: 0 5px 0 #240c48, 0 0 20px -6px rgba(255, 110, 220, .5) !important; border-radius: 22px !important; }
 html[data-theme="zauber"] #pipRoot .chapter button:hover { background: rgba(255, 255, 255, .12) !important; }
-html[data-theme="zauber"] #pipRoot .climb canvas { filter: hue-rotate(245deg) saturate(1.35) brightness(.6) contrast(1.12); border-radius: 22px; opacity: .88; }
+html[data-theme="zauber"] #pipRoot .climb canvas { filter: none; border-radius: 22px; opacity: .92; }
 html[data-theme="zauber"] #pipRoot .stone.ready { --face: #ff9ad8; --rim: #d442a8; --base: #7c1d62; outline-color: #ffd86b; }
 html[data-theme="zauber"] #pipRoot .stone.passed { --face: #8fe3ff; --rim: #3c9cd8; --base: #1e5f8f; }
 html[data-theme="zauber"] #pipRoot .rail .companion { background: rgba(255, 216, 107, .16) !important; border-color: rgba(255, 216, 107, .5) !important; }
@@ -4303,8 +4316,8 @@ html[data-theme="zauber"] .color-dot { border-color: #2a1450; }
 
 /* ---------- 8. Bauernhof: Sonne, Wolken, Schmetterlinge, Holz & Wiese ---------- */
 html[data-theme="bauernhof"] {
-  --font-display: Georgia, "Times New Roman", serif;
-  --font-body: "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-display: "Chewy", "Fredoka", Georgia, "Times New Roman", serif;
+  --font-body: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif;
   --bg: #e8f6e0;
   --bg-image: radial-gradient(circle at 84% 4%, #fff8c9 0, transparent 32%), linear-gradient(180deg, #bfe5ff 0%, #e4f4ef 42%, #f6f0d2 72%, #cfe8b0 100%);
   --ink: #382915; --muted: #6d583c;
@@ -4363,17 +4376,17 @@ html[data-theme="bauernhof"] #pipRoot .worlds-all .world { border-radius: 16px !
 html[data-theme="bauernhof"] #pipRoot .worlds-all .world:nth-child(3n+2) { border-top-color: #3d8b37 !important; }
 html[data-theme="bauernhof"] #pipRoot .worlds-all .world:nth-child(3n) { border-top-color: #d99a1f !important; }
 html[data-theme="bauernhof"] #pipRoot .lernweltBanner { background: linear-gradient(150deg, #fffdf4, #f6eccf); border: 2px solid #d9b98c; border-top: 6px solid #3d8b37; border-radius: 16px; box-shadow: 0 6px 0 #d8bf95; }
-html[data-theme="bauernhof"] #pipRoot .chapter { background: linear-gradient(120deg, #d95545, #a52c20) !important; box-shadow: 0 5px 0 #741b13 !important; border-radius: 16px !important; }
+html[data-theme="bauernhof"] #pipRoot .chapter { background: linear-gradient(120deg, #c63d2f, #95271e) !important; box-shadow: 0 5px 0 #741b13 !important; border-radius: 16px !important; }
 html[data-theme="bauernhof"] #pipRoot .chapter button:hover { background: rgba(255, 255, 255, .15) !important; }
-html[data-theme="bauernhof"] #pipRoot .climb canvas { filter: saturate(1.25) hue-rotate(-12deg) brightness(1.04); border-radius: 18px; }
+html[data-theme="bauernhof"] #pipRoot .climb canvas { filter: none; border-radius: 18px; }
 html[data-theme="bauernhof"] #pipRoot .rail .box { border-radius: 16px; border: 2px solid #d9b98c; border-top: 6px solid #3d8b37; box-shadow: 0 5px 0 #d8bf95; }
 html[data-theme="bauernhof"] #pipRoot .stone.ready { --face: #ffe08a; --rim: #e0a52c; --base: #9c6914; outline-color: #c63d2f; }
 html[data-theme="bauernhof"] #pipRoot .stone.passed { --face: #7fd07a; --rim: #2f8b3c; --base: #1c5c27; }
 
 /* ---------- 9. Rennbahn: Asphalt, Startnummern, Speedlines, alles schräg & schnell ---------- */
 html[data-theme="rennbahn"] {
-  --font-display: Impact, "Arial Black", "Franklin Gothic Heavy", "Trebuchet MS", sans-serif;
-  --font-body: "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-display: "Bangers", "Fredoka", "Arial Black", "Trebuchet MS", sans-serif;
+  --font-body: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif;
   --bg: #f1f1f4;
   --bg-image: repeating-linear-gradient(115deg, rgba(0, 0, 0, .025) 0 18px, transparent 18px 36px), linear-gradient(180deg, #fafafc 0%, #e9e9ef 60%, #dcdce4 100%);
   --ink: #17171d; --muted: #55555f;
@@ -4393,7 +4406,7 @@ html[data-theme="rennbahn"] {
   --ring: #e10600; --overlay: rgba(10, 10, 14, .62); --trace-bg: #ffffff;
 }
 html[data-theme="rennbahn"] .site-header { border-bottom: 4px solid #e10600; box-shadow: 0 4px 0 #ffc400; color: #fff; }
-html[data-theme="rennbahn"] .brand-text { color: #fff; font-family: Impact, "Arial Black", sans-serif; font-style: italic; letter-spacing: .04em; text-transform: uppercase; }
+html[data-theme="rennbahn"] .brand-text { color: #fff; font-family: var(--font-display); font-style: italic; letter-spacing: .04em; text-transform: uppercase; }
 html[data-theme="rennbahn"] .brand-sub { color: #ffc400; }
 html[data-theme="rennbahn"] .brand-emoji { background: #e10600; border: 2px solid #ffc400; border-radius: 10px; transform: skewX(-6deg); box-shadow: 0 4px 0 #7d0300; }
 html[data-theme="rennbahn"] .pill-btn { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .3); color: #fff; box-shadow: none; border-radius: 10px; }
@@ -4447,7 +4460,7 @@ html[data-theme="rennbahn"] #pipRoot .lernweltBanner { background: #fff; border:
 html[data-theme="rennbahn"] #pipRoot .chapter { background: linear-gradient(120deg, #2a2a33, #17171d) !important; border-left: 10px solid #e10600; box-shadow: 0 5px 0 #7d0300 !important; border-radius: 10px !important; }
 html[data-theme="rennbahn"] #pipRoot .chapter button:hover { background: rgba(255, 255, 255, .12) !important; }
 html[data-theme="rennbahn"] #pipRoot .chapter strong { font-style: italic; text-transform: uppercase; letter-spacing: .02em; }
-html[data-theme="rennbahn"] #pipRoot .climb canvas { filter: grayscale(.35) contrast(1.15) brightness(.97); border-radius: 14px; border: 3px solid #17171d; }
+html[data-theme="rennbahn"] #pipRoot .climb canvas { filter: none; border-radius: 14px; border: 3px solid #17171d; }
 html[data-theme="rennbahn"] #pipRoot .rail .box { border-radius: 10px 20px 10px 20px; border: 2px solid #17171d; box-shadow: 0 5px 0 #17171d; }
 html[data-theme="rennbahn"] #pipRoot .stone { border-radius: 34% 46% 34% 46%; }
 html[data-theme="rennbahn"] #pipRoot .stone.ready { --face: #ffc400; --rim: #e10600; --base: #7d0300; outline-color: #17171d; }
@@ -4455,25 +4468,25 @@ html[data-theme="rennbahn"] #pipRoot .stone.passed { --face: #b8b8c4; --rim: #6d
 
 /* ---------- 10. Regenbogen: Zuckersüße Wolken, Regenbogen, alles kuschelrund ---------- */
 html[data-theme="regenbogen"] {
-  --font-display: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Arial Rounded MT Bold", "Trebuchet MS", cursive, sans-serif;
-  --font-body: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", sans-serif;
+  --font-display: "Chewy", "Fredoka", "Comic Sans MS", "Trebuchet MS", cursive, sans-serif;
+  --font-body: "Fredoka", "Comic Sans MS", "Trebuchet MS", sans-serif;
   --bg: #ffe9f4;
   --bg-image: radial-gradient(circle at 10% 8%, #ffd3e7 0, transparent 38%), radial-gradient(circle at 90% 12%, #d8ecff 0, transparent 38%), radial-gradient(circle at 50% 100%, #e9ddff 0, transparent 55%), linear-gradient(160deg, #fff0f8 0%, #fff6d9 40%, #e4f6ff 72%, #f1e6ff 100%);
   --ink: #3b2350; --muted: #725a86;
   --surface: #ffffff; --surface-2: #fff2fa; --surface-3: #e9deff;
   --border: #f3c9e4; --card-border: #f8d9ee;
-  --primary: #ff4fa3; --primary-dark: #c4267a; --primary-ink: #ffffff;
+  --primary: #c4267a; --primary-dark: #961b5c; --primary-ink: #ffffff;
   --accent: #7c5cff; --accent-soft: #ffe1f1;
   --good: #12805e; --good-bg: #e0f8ee; --good-border: #93dfc2;
   --bad: #c43c62; --bad-bg: #ffe6ee; --bad-border: #f6b1c6;
   --gold-soft: #fff0bf;
   --hero-bg: linear-gradient(120deg, #ffb3d1 0%, #ffd98a 26%, #fff09a 44%, #a9efbd 64%, #93d8ff 82%, #c7a6ff 100%);
   --hero-ink: #34203f; --hero-sub: #55386a; --hero-chip: rgba(255, 255, 255, .62);
-  --goal-track: rgba(255, 255, 255, .7); --goal-fill: #ff4fa3;
+  --goal-track: rgba(255, 255, 255, .7); --goal-fill: #c4267a;
   --header-bg: rgba(255, 250, 253, .86);
   --shadow: 0 18px 40px -20px rgba(120, 60, 150, .4);
   --shadow-sm: 0 7px 16px -9px rgba(120, 60, 150, .3);
-  --ring: #ff4fa3; --overlay: rgba(50, 20, 60, .5); --trace-bg: #fffaff;
+  --ring: #c4267a; --overlay: rgba(50, 20, 60, .5); --trace-bg: #fffaff;
 }
 html[data-theme="regenbogen"] .site-header { border-bottom: 4px solid transparent; border-image: linear-gradient(90deg, #ff7a9c, #ffb84d, #ffe45e, #67d98b, #5bc4ff, #9b7bff) 1; }
 html[data-theme="regenbogen"] .brand-emoji { border-radius: 50%; background: linear-gradient(135deg, #ffe1ef, #e6dcff); border: 3px solid #fff; box-shadow: 0 4px 0 #f3bfdc; }
@@ -4497,7 +4510,7 @@ html[data-theme="regenbogen"] .summit-card {
 }
 html[data-theme="regenbogen"] .game-card { border-radius: 28px; }
 html[data-theme="regenbogen"] .btn { border-radius: 999px; }
-html[data-theme="regenbogen"] .btn-primary { background: linear-gradient(120deg, #ff6fb0, #ff9d6e 40%, #ffce4a 62%, #a37bff); color: #fff; box-shadow: 0 5px 0 #b74a8b, inset 0 2px 0 rgba(255, 255, 255, .45); text-shadow: 0 1px 0 rgba(120, 30, 80, .25); }
+html[data-theme="regenbogen"] .btn-primary { background: linear-gradient(120deg, #ff8fc2, #ffb07a 40%, #ffd86b 62%, #b99bff); color: #241033; box-shadow: 0 5px 0 #8f2a5e, inset 0 2px 0 rgba(255, 255, 255, .45); text-shadow: none; }
 html[data-theme="regenbogen"] .btn-soft { background: linear-gradient(180deg, #fff, #fff0f8); border: 2px solid #f3c9e4; box-shadow: 0 4px 0 #eab9d8; color: #4b2c62; }
 html[data-theme="regenbogen"] .option { border-radius: 26px; border: 2px solid #f3c9e4; background: #fff7fc; box-shadow: 0 4px 0 #eab9d8; }
 html[data-theme="regenbogen"] .option:hover:not(:disabled) { background: #fff0f8; }
@@ -4508,13 +4521,13 @@ html[data-theme="regenbogen"] #pipRoot .pipBar nav [aria-current] { background: 
 html[data-theme="regenbogen"] #pipRoot nav { background: #fff; border-top: 4px solid transparent; border-image: linear-gradient(90deg, #ff8fb1, #ffd166 28%, #8fe3a8 55%, #7cc8ff 78%, #b18cff) 1; }
 html[data-theme="regenbogen"] #pipRoot nav button { color: #7c6485; border-radius: 18px; }
 html[data-theme="regenbogen"] #pipRoot nav [aria-current] { background: linear-gradient(120deg, #ffe1ef, #fff0c2 50%, #e2e6ff); color: #4b2364; }
-html[data-theme="regenbogen"] #pipRoot nav .navLernwelt { color: #ff4fa3; }
+html[data-theme="regenbogen"] #pipRoot nav .navLernwelt { color: #c4267a; }
 html[data-theme="regenbogen"] #pipRoot #content > h2 { color: #4b2364; text-shadow: 0 2px 0 #fff; }
 html[data-theme="regenbogen"] #pipRoot .worlds-all .world { border-radius: 30px !important; border: 3px solid #fff !important; box-shadow: inset 0 2px 0 #fff, 0 6px 0 var(--edge), 0 12px 18px rgba(120, 60, 150, .18) !important; }
 html[data-theme="regenbogen"] #pipRoot .lernweltBanner { border-radius: 32px; border: 3px solid transparent; background: linear-gradient(#fff, #fffaf2) padding-box, linear-gradient(120deg, #ff9ec4, #ffd07a 30%, #9cebb4 62%, #8fd6ff 82%, #c3a2ff) border-box; box-shadow: 0 6px 0 rgba(190, 140, 220, .32); }
-html[data-theme="regenbogen"] #pipRoot .chapter { background: linear-gradient(120deg, #ff7db3, #b47bff) !important; box-shadow: 0 5px 0 #a24a9e !important; border-radius: 26px !important; }
+html[data-theme="regenbogen"] #pipRoot .chapter { background: linear-gradient(120deg, #b32483, #6d3fd1) !important; box-shadow: 0 5px 0 #55289c !important; border-radius: 26px !important; }
 html[data-theme="regenbogen"] #pipRoot .chapter button:hover { background: rgba(255, 255, 255, .2) !important; }
-html[data-theme="regenbogen"] #pipRoot .climb canvas { border-radius: 26px; filter: saturate(1.25) brightness(1.05); }
+html[data-theme="regenbogen"] #pipRoot .climb canvas { border-radius: 26px; filter: none; }
 html[data-theme="regenbogen"] #pipRoot .rail .box { border-radius: 30px; border: 3px solid transparent; background: linear-gradient(#fff, #fffafa) padding-box, linear-gradient(135deg, #ffb3d1, #ffe08a 40%, #a9efbd 65%, #a9d8ff) border-box; box-shadow: 0 5px 0 rgba(190, 140, 220, .3); }
 html[data-theme="regenbogen"] #pipRoot .stone.ready { --face: #ffd0e6; --rim: #ff6fb0; --base: #b13a7e; outline-color: #ffd166; }
 html[data-theme="regenbogen"] #pipRoot .stone.passed { --face: #a9efbd; --rim: #2fb17f; --base: #147a55; }
@@ -4523,8 +4536,8 @@ html[data-theme="regenbogen"] #pipRoot .stone:nth-child(3n).ready { --face: #b9e
 
 /* ---------- 11. Weltraum: dunkles All, Sterne, Planeten, Neon & Technik ---------- */
 html[data-theme="weltraum"] {
-  --font-display: "Arial Black", "Franklin Gothic Heavy", "Trebuchet MS", sans-serif;
-  --font-body: "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-display: "Orbitron", "Fredoka", "Arial Black", "Trebuchet MS", sans-serif;
+  --font-body: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif;
   --bg: #070b22;
   --bg-image: radial-gradient(circle at 80% 6%, rgba(80, 120, 255, .34) 0, transparent 42%), radial-gradient(circle at 10% 78%, rgba(0, 210, 255, .22) 0, transparent 44%), linear-gradient(180deg, #060a20 0%, #101a48 55%, #1a2860 100%);
   --ink: #eaf6ff; --muted: #9db4d9;
@@ -4592,7 +4605,7 @@ html[data-theme="weltraum"] #pipRoot .lernweltBanner { background: linear-gradie
 html[data-theme="weltraum"] #pipRoot .chapter { background: linear-gradient(120deg, #1d3c8a, #121b4c) !important; border: 1px solid rgba(111, 231, 255, .55); box-shadow: 0 5px 0 #070c24, 0 0 20px -6px rgba(77, 227, 255, .5) !important; border-radius: 12px !important; }
 html[data-theme="weltraum"] #pipRoot .chapter button:hover { background: rgba(77, 227, 255, .12) !important; }
 html[data-theme="weltraum"] #pipRoot .chapter strong { text-transform: uppercase; letter-spacing: .05em; font-size: 17px; }
-html[data-theme="weltraum"] #pipRoot .climb canvas { filter: hue-rotate(210deg) saturate(1.6) brightness(.6) contrast(1.16); border-radius: 14px; border: 1px solid rgba(111, 231, 255, .35); opacity: .9; }
+html[data-theme="weltraum"] #pipRoot .climb canvas { filter: none; border-radius: 14px; border: 1px solid rgba(111, 231, 255, .35); opacity: .92; }
 html[data-theme="weltraum"] #pipRoot .stone.ready { --face: #7ff0ff; --rim: #1cb6d8; --base: #0b6f8a; outline-color: #ffd166; }
 html[data-theme="weltraum"] #pipRoot .stone.passed { --face: #7c8cff; --rim: #4356d8; --base: #27348f; }
 html[data-theme="weltraum"] #pipRoot .rail .companion { background: rgba(255, 209, 102, .14) !important; border-color: rgba(255, 209, 102, .5) !important; }
@@ -4635,8 +4648,16 @@ html[data-theme="fuchs"] .more-panel { border-radius: 26px; }
   .more-panel > summary { font-size: .9rem; }
   #pipRoot .worlds-all .world { min-height: 136px; padding: 12px 8px 10px; font-size: .98rem; }
   #pipRoot .worlds-all .world .toy { --size: 56px; }
-  .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .theme-preview { height: 74px; }
+  .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .theme-card { padding: 6px 6px 8px; border-radius: 16px; }
+  .theme-preview { height: 56px; margin-bottom: 4px; border-radius: 12px; }
+  .tp-emoji { font-size: 2rem; }
+  .theme-name { font-size: .84rem; }
+  .theme-tag { font-size: .66rem; }
+  .modal-card { padding: 16px 14px; }
+  .modal-sub { font-size: .84rem; margin-bottom: 8px; }
+  .theme-note { font-size: .74rem; margin: 8px 0 0; }
+  .modal-foot { position: sticky; bottom: -16px; background: var(--surface); padding: 10px 0 2px; margin-top: 10px; z-index: 2; }
 }
 @media (max-width: 380px) {
   #filterChips { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
