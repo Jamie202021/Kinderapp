@@ -110,6 +110,7 @@ test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen
     await answer(i<7);
     await page.click('#actions .primary');
   }
+  assert.equal(await page.innerText('#coins'),'4');
   const missed = await page.innerText('#prompt');
   await page.reload();
   await page.click('.worldMenu');
@@ -134,6 +135,7 @@ test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen
     await page.click('#actions .primary');
   }
   assert.equal(await page.locator('.stone.passed').count(),2);
+  assert.equal(await page.innerText('#coins'),'8');
 });
 test('Lernpfad bleibt mittig und öffnet Aufgaben erst beim Antippen', async t => {
   const page = await openApp(t);
@@ -158,4 +160,41 @@ test('Lernpfad bleibt mittig und öffnet Aufgaben erst beim Antippen', async t =
   await page.click('[data-page=start]');
   assert.ok(await page.locator('.ready').isVisible());
   assert.ok(await page.locator('#play').isHidden());
+});
+
+test('Die Spielhalle berechnet nur gestartete Runden und behält den Kontostand', async t => {
+  const page=await openApp(t);
+  await page.click('.wallet');
+  const cards=page.locator('.shelves button');
+  assert.equal(await cards.count(),4);
+  await cards.first().click();
+  assert.equal(await page.innerText('#coins'),'4');
+  for(const action of ['Start','Pause','Weiterspielen']) {
+    await page.click('#catchToggle');
+    assert.equal(await page.innerText('#coins'),'3',action);
+  }
+  await page.click('#exitCatch');
+  for(let i=1;i<4;i++){
+    await cards.nth(i).click();
+    await page.click('.mini .primary');
+    assert.ok(await page.locator('.board button').count()>0);
+    assert.equal(await page.innerText('#coins'),String(3-i));
+    await page.click('[data-page=arcade]');
+  }
+  await page.reload();
+  assert.equal(await page.innerText('#coins'),'0');
+  await page.click('.wallet');
+  await cards.nth(1).click();
+  await page.click('.mini .primary');
+  assert.ok(await page.locator('.ready').isVisible());
+  assert.equal(await page.innerText('#coins'),'0');
+});
+
+test('Der Lernpfad scrollt mit der gesamten Seite', async t => {
+  const page=await openApp(t);
+  await page.setViewportSize({width:360,height:720});
+  await page.evaluate(()=>window.scrollBy(0,650));
+  assert.equal(await page.evaluate(()=>window.scrollY),650);
+  assert.ok((await page.locator('.pathHead').boundingBox()).y<0);
+  assert.ok((await page.locator('.stone').nth(5).boundingBox()).y<400);
 });
