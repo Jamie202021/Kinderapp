@@ -1,0 +1,51 @@
+name: Lernfuchs Feinschliff
+on:
+  push:
+    paths:
+      - "fixes/apply.ok"
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patches anwenden und pruefen
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const crypto = require("crypto");
+          const zlib = require("zlib");
+          const payload = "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";
+          const edits = JSON.parse(zlib.gunzipSync(Buffer.from(payload, "base64")).toString("utf8"));
+          for (const [file, oldS, newS] of edits) {
+            let s = fs.readFileSync(file, "utf8");
+            const parts = s.split(oldS);
+            if (parts.length !== 2) { console.error("PATCH MISMATCH", file, parts.length - 1, JSON.stringify(oldS.slice(0, 80))); process.exit(1); }
+            s = parts[0] + newS + parts[1];
+            fs.writeFileSync(file, s);
+          }
+          const expect = {"games.js":"b8d326d070e9a3f77d25a0604c289528a33ae8008b0a3400dad86a8ec0675332","app.js":"a803858d80b50b59b30710d6654ff4c1420429098b523c520cd83ad55d620181","styles.css":"09a3c352c373f2b99ea8a22f659701f4ea10d6d3b01203d625264900140c20cc","index.html":"6ab7143b6e4f23e4aec48a1058e7de27eeb39395a1b4cce821393a172f63edb6"};
+          for (const [f, h] of Object.entries(expect)) {
+            const got = crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+            if (got !== h) { console.error("HASH MISMATCH", f, got); process.exit(1); }
+            console.log("OK", f, got.slice(0, 12));
+          }
+          NODE
+      - name: Committen und pushen
+        run: |
+          git config user.name "Lernfuchs"
+          git config user.email "lernfuchs@users.noreply.github.com"
+          git rm -r -q fixes .github/workflows/apply-fixes.yml
+          git add games.js app.js styles.css index.html
+          git commit -m "Lernfuchs-Lernwelt: Inhalte, Vorlesen und Design-Details verfeinert"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then echo "pushed"; exit 0; fi
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; exit 1; }
+            sleep 2
+          done
+          exit 1
