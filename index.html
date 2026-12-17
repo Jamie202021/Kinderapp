@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-qIG4s8so9KM6YuU3fNQ3tJN6GNcwhn30sa45eiLg5bU='; style-src 'sha256-vaWy0q9EOeOQj+TLMjjv3xsmQSrcXOGuSahmiIv4S1U='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-4z6cvq6HFn1+iIbD7MQM/iDNsKVrmZRgK22u1mllPL8='; style-src 'sha256-TKBiJN+4J76mhzMUTrN8XVm5kbXnM95uyZGSI+SyytU='">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pip – Spielen und lernen</title>
 <style>
@@ -490,6 +490,9 @@ body:has(#home:not([hidden]) .route) { background:#f5fbfe }
 .wallet { margin:0 auto 12px; width:fit-content; font-style:normal }
 .arcade .wallet { margin-left:0 }
 @media(min-width:800px) { .route .rail { position:static } }
+@media(max-width:799px){ .route:has(.jumpStep) .mobileQuick { padding-bottom:72px } }
+.jumpStep { position:fixed; bottom:calc(90px + env(safe-area-inset-bottom)); right:12px; z-index:3; background:white; border:2px solid #c6dce6; color:#195d7a; padding:10px 14px; font-size:15px; box-shadow:0 3px #b2cbd7 }
+@media(min-width:900px){ .jumpStep { bottom:24px; right:26px } }
 </style>
 </head>
 <body>
@@ -882,7 +885,7 @@ function cleanProgress(data) {
         continue;
       }
       const saved=isRecord(data.climbs)?data.climbs[key]:null;
-      if(isRecord(saved)&&validCount(saved.cleared,trail.size*5)&&saved.cleared>=trail.size){
+      if(isRecord(saved)&&saved.cleared===trail.size){
         state.trails.push(key);
         continue;
       }
@@ -961,6 +964,7 @@ function showPage(target,restore=false) {
   window.speechSynthesis?.cancel();
   closeCatch?.();
   mapObserver?.disconnect();
+  stepObserver?.disconnect();
   page=target;
   updateDay();
   save();
@@ -999,9 +1003,9 @@ function selectChapter(i) {
   showPage('start');
 }
 const trails=[
-  {name:'Entdecken',size:5},
-  {name:'Üben',size:7},
-  {name:'Meistern',size:10}
+  {name:'Entdecken',size:25},
+  {name:'Üben',size:35},
+  {name:'Meistern',size:50}
 ];
 function drawPip(canvas,pose) {
   canvas.width=320;
@@ -1171,7 +1175,7 @@ function pines(east){
     '<ellipse cx="50" cy="74" rx="44" ry="6" fill="#deedf3"/>'+
     [0,1].map(i=>'<g transform="'+(i?'translate(68 74) scale(.72)':'translate(33 74)')+'"><path fill="#875a41" d="M-3 0h6v-20h-6Z"/><path fill="#377f79" d="M-23 -9 -12 -29 -18 -27 -8 -45 -13 -43 0 -69 13 -43 8 -45 18 -27 12 -29 23 -9Q0 -2 -23 -9"/><path fill="#fff" d="M-13 -43 0 -69 13 -43 2 -49 -2 -44 -6 -47Z"/></g>').join('')+'</svg>';
 }
-let mapObserver;
+let mapObserver,stepObserver;
 function drawClimb(container,station,completed) {
   const size=trails[station.leg].size;
   const map=document.createElement('div');
@@ -1180,7 +1184,8 @@ function drawClimb(container,station,completed) {
   canvas.setAttribute('aria-hidden','true');
   canvas.className='mountain';
   container.append(canvas,map);
-  const bends=[0,-18,-22,0,18,22,0,-16,-22,0];
+  const turns=[0,-18,-22,0,18,22,0,-16,-22,0,20,14,0,-19,-13,0,16,22];
+  const bends=Array.from({length:size},(_,i)=>turns[i%turns.length]);
   for(let i=0;i<size;i++) {
     const cleared=i<completed,locked=i>completed;
     const node=button('',()=>start(station.id,station,i),cleared?'passed':locked?'locked':'ready');
@@ -1348,6 +1353,18 @@ function dashboard() {
     reward.innerHTML='<i class="gold" aria-hidden="true">★</i> +2 Münzen für diesen Schritt';
     launch.append(reward);
     route.querySelector('.trailRow.active').append(launch);
+    const currentNode=route.querySelector('.ready');
+    const jump=button('Schritt '+(cleared+1),()=>{
+      currentNode.focus({preventScroll:true});
+      window.scrollBy(0,currentNode.getBoundingClientRect().top-innerHeight*.3);
+    },'jumpStep');
+    jump.hidden=true;
+    route.append(jump);
+    stepObserver=new IntersectionObserver(([entry])=>{
+      jump.hidden=entry.isIntersecting;
+      jump.textContent=(entry.boundingClientRect.top<0?'↑ ':'↓ ')+'Schritt '+(cleared+1);
+    },{rootMargin:'0px 0px -90px 0px'});
+    stepObserver.observe(currentNode);
   } else if(next) {
     launch.append(button('Weiter zu „'+games[next.id][1]+'“ ↓',()=>{
       selectedKey=next.key;

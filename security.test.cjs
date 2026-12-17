@@ -86,7 +86,7 @@ test('Eine unvollständige Runde wird ohne Verlust fertiger Schritte neu begonne
   }));
   await page.locator('.world').first().click();
   assert.equal(await page.locator('.stone.passed').count(),1);
-  assert.equal(await page.locator('.stone.locked:disabled').count(),3);
+  assert.equal(await page.locator('.stone.locked:disabled').count(),23);
   await page.click('.go');
   assert.match(await page.innerText('#score'),/^0 \/ 10/);
 });
@@ -94,7 +94,7 @@ test('Eine unvollständige Runde wird ohne Verlust fertiger Schritte neu begonne
 test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen', async t => {
   const page = await openApp(t);
   await page.locator('.world').first().click();
-  assert.equal(await page.locator('.stone.locked:disabled').count(),4);
+  assert.equal(await page.locator('.stone.locked:disabled').count(),24);
   await page.click('.go');
   async function answer(correct) {
     const expected = await page.evaluate(() => String(round[position].answer));
@@ -148,7 +148,8 @@ test('Der klassische Pfad übernimmt Fortschritt und erhält den neueren Spielst
   await page.reload();
   assert.equal(await page.innerText('#stars'),'25');
   await page.locator('.world').first().click();
-  assert.equal(await page.locator('.stone').count(),5);
+  assert.equal(await page.locator('.stone').count(),25);
+  assert.equal(await page.locator('.stone.passed').count(),7);
   assert.equal(await page.locator('.ready').count(),1);
   assert.equal(await page.evaluate(()=>localStorage.getItem('lernfuchs-v1')),original);
 });
@@ -194,4 +195,23 @@ test('Spiele kosten eine Münze erst beim Start, Pausen sind kostenlos',async t=
   await cards.nth(1).click();
   await page.click('.mini .primary');
   assert.ok(await page.locator('.ready').isVisible());
+});
+
+test('Alle drei Pfade führen abwärts und springen zum aktuellen Schritt zurück', async t=>{
+  const page=await openApp(t);
+  await page.setViewportSize({width:375,height:750});
+  for(const [leg,size] of [25,35,50].entries()){
+    await page.evaluate(leg=>{
+      progress.trails=stations(0).filter(stop=>stop.leg<leg).map(stop=>stop.key);
+      selectChapter(0);
+    },leg);
+    const rows=await page.locator('.stone').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()));
+    assert.equal(rows.length,size);
+    assert.ok(rows.every((r,i)=>r.left>=0&&r.right<=375&&(!i||r.top>rows[i-1].top)));
+    assert.ok((await page.locator('.summit').boundingBox()).y>rows.at(-1).top);
+    await page.locator('.summit').scrollIntoViewIfNeeded();
+    await page.click('.jumpStep');
+    const active=await page.locator('.ready').boundingBox();
+    assert.ok(active.y>0&&active.y<400);
+  }
 });
