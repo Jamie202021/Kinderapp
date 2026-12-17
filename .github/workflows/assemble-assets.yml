@@ -18,15 +18,15 @@ jobs:
           set -euo pipefail
           if [ ! -f parts/READY ]; then echo "Noch nicht alle Teile vorhanden."; exit 0; fi
           unpack() {
-            local name="$1" want="$2"
-            cat parts/"$name".*.b64 | tr -d '\n' | base64 -d | gunzip > "$name.new"
+            local name="$1" prefix="$2" want="$3"
+            cat parts/"$prefix".s*.b64 | tr -d '\n' | base64 -d | gunzip > "$name.new"
             echo "$want  $name.new" | sha256sum -c -
             mv "$name.new" "$name"
           }
-          unpack games.js fda95cdb98fc1d054feb34580a603168b7c1da8d2aaf673d941dfe98d4e10cd0
-          unpack app.js bd1bc08454faf4dc645a661ce2801b60ae311fac06be0ac8009d4830803ac46b
-          unpack styles.css 8d44278b9f779a14a01b963f9be9a9be329eb6258c49457162ebfd2b3a355d8f
-          unpack index.html 7271f22c2b4f9d33ade056f4cb3a922b6fb964256bf7a8b6e673ce804548d51c
+          unpack games.js g fda95cdb98fc1d054feb34580a603168b7c1da8d2aaf673d941dfe98d4e10cd0
+          unpack app.js a bd1bc08454faf4dc645a661ce2801b60ae311fac06be0ac8009d4830803ac46b
+          unpack styles.css c 8d44278b9f779a14a01b963f9be9a9be329eb6258c49457162ebfd2b3a355d8f
+          unpack index.html i 7271f22c2b4f9d33ade056f4cb3a922b6fb964256bf7a8b6e673ce804548d51c
           git config user.name "Lernfuchs"
           git config user.email "lernfuchs@users.noreply.github.com"
           git rm -r -q parts .github/workflows/assemble-assets.yml
