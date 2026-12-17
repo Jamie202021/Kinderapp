@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-4z6cvq6HFn1+iIbD7MQM/iDNsKVrmZRgK22u1mllPL8='; style-src 'sha256-TKBiJN+4J76mhzMUTrN8XVm5kbXnM95uyZGSI+SyytU='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; media-src blob:; img-src 'self'; script-src 'sha256-ftuZMcj7D50q+AjJ3UR/qqmMXNS+FVXUaLGTXAQ8dcI='; style-src 'sha256-hMVEpThPuR76PzJ054hxiVN8YhKxNZKqgj9QVce8Ehs='">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pip – Spielen und lernen</title>
 <style>
@@ -479,10 +479,13 @@ body:has(#home:not([hidden]) .route) { background:#f5fbfe }
 .trailRow .stone { top:0; margin-top:-29px; width:70px; height:58px }
 .trailRow .locked { margin-top:-26px; width:60px; height:52px }
 .trailRow svg { position:absolute; width:100%; height:100%; fill:none; stroke:#bdd4df; stroke-width:7; stroke-linecap:round; stroke-dasharray:2 14; z-index:-2 }
-.trailRow.done svg { stroke:#30ab94; stroke-dasharray:none }
+.trailRow.done svg:first-child { stroke:#30ab94; stroke-dasharray:none }
 .trailRow .pip { position:absolute; top:-56px; width:clamp(70px,23%,98px); z-index:-1 }
-.trailRow .pines { width:clamp(60px,20%,96px); height:auto; top:-44px; left:5%; stroke:none }
-.trailRow .east { left:auto; right:5% }
+.trailRow .scenery { width:min(34%,165px); height:auto; top:32px; transform:translateY(-50%); left:3%; stroke:none; pointer-events:none; stroke-dasharray:none }
+.trailRow .scenery.compact { width:min(21%,94px); top:0; left:auto; right:3% }
+.trailRow .scenery.shift { top:6px }
+@media(max-width:359px){ .trailRow .scenery:not(.compact) { width:31% } }
+.trailRow .east { left:auto; right:3% }
 .summit { position:relative; top:auto; margin-top:-18px }
 .journey>.launch { text-align:center }
 .earnings { background:#f5fbfe; border-radius:12px; padding:3px 8px; width:fit-content; margin-inline:auto; display:flex; align-items:center; justify-content:center; gap:7px; margin-top:8px; font-size:14px; color:#79500e }
@@ -1170,10 +1173,57 @@ function paintMountain(canvas,leg) {
   oval(26,-63,9,5,'#ffffff80');
   ctx.restore();
 }
-function pines(east){
-  return '<svg aria-hidden="true" class="pines'+(east?' east':'')+'" viewBox="0 0 100 85">'+
-    '<ellipse cx="50" cy="74" rx="44" ry="6" fill="#deedf3"/>'+
-    [0,1].map(i=>'<g transform="'+(i?'translate(68 74) scale(.72)':'translate(33 74)')+'"><path fill="#875a41" d="M-3 0h6v-20h-6Z"/><path fill="#377f79" d="M-23 -9 -12 -29 -18 -27 -8 -45 -13 -43 0 -69 13 -43 8 -45 18 -27 12 -29 23 -9Q0 -2 -23 -9"/><path fill="#fff" d="M-13 -43 0 -69 13 -43 2 -49 -2 -44 -6 -47Z"/></g>').join('')+'</svg>';
+function pine(x,y,size,tone='#377f79'){
+  return `<g transform="translate(${x} ${y}) scale(${size})">
+    <ellipse rx="23" ry="5" fill="#c8e0ea"/>
+    <path fill="#875a41" d="M-3 0h6v-20h-6Z"/>
+    <path fill="${tone}" d="M-23 -9 -12 -29 -18 -27 -8 -45 -13 -43 0 -69 13 -43 8 -45 18 -27 12 -29 23 -9Q0 -2 -23 -9"/>
+    <path fill="#fff" d="M-13 -43 0 -69 13 -43 2 -49 -2 -44 -6 -47Z M-18 -27 -9 -42 -10 -33 1 -30 -9 -28Z M-22 -10 -13 -27 -15 -16 -7 -19 -11 -13Z"/>
+  </g>`;
+}
+function alpineScene(kind,east){
+  const ground='<ellipse cx="80" cy="110" rx="73" ry="13" fill="#deedf4"/>';
+  let art=ground;
+  if(kind==='chalet'){
+    art+=pine(126,100,1.2,'#569a93')+pine(26,106,.86)+`
+      <path fill="#975332" d="M39 66 76 38 115 66V110H39Z"/>
+      <path fill="#bd7141" d="M39 66 76 38 115 66V77H39Z"/>
+      <path fill="#774633" d="M94 60V32H107V65Z"/>
+      <path d="M93 32h15" stroke="#fff" stroke-width="6"/>
+      <path d="M30 73 76 36 124 73" stroke="#774633" stroke-width="11" stroke-linejoin="round"/>
+      <path d="M29 67 76 30 125 67" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+      <path fill="#573934" d="M68 110V82H86V110Z"/>
+      <path fill="#ffdc78" d="M47 82H61V97H47Z M93 82H107V97H93Z"/>
+      <path stroke="#b16a40" stroke-width="2" d="M54 82V97M100 82V97M47 89h14M93 89h14"/>
+      <circle cx="76" cy="61" r="6" fill="#ffe5a0"/>
+      <circle cx="81" cy="97" r="1.8" fill="#ffd762"/>
+      <g fill="#d4e5ec"><circle cx="101" cy="21" r="5"/><circle cx="109" cy="12" r="7"/></g>
+      <path fill="#fff" d="M35 111Q50 102 65 111T105 110L122 115H35Z"/>`+pine(134,113,.69);
+  }else if(kind==='lift'){
+    art+=pine(35,106,.56,'#569a93')+pine(132,110,.93)+pine(111,115,.59,'#579e96')+`
+      <path fill="#6d899e" d="M120 23h6l4 84H116Z M16 55h5l4 53H13Z"/>
+      <path stroke="#416077" stroke-width="4" d="M7 59 149 12"/>
+      <path stroke="#416077" stroke-width="7" d="M110 25 136 16M10 57 27 52"/>
+      <path stroke="#39556e" stroke-width="5" d="M61 41 78 35M70 38l5 10-10 11"/>
+      <rect x="40" y="56" width="53" height="42" rx="13" fill="#cc493c"/>
+      <rect x="40" y="53" width="53" height="41" rx="12" fill="#ff7653"/>
+      <rect x="44" y="59" width="45" height="22" rx="6" fill="#295673"/>
+      <path fill="#9bddea" d="M47 75V64Q47 62 50 62H62L50 77Z M72 77 84 62H87V67L79 77Z"/>
+      <path stroke="#ff7653" stroke-width="4" d="M66 58V81"/>
+      <path stroke="#fff5d8" stroke-width="3" d="M43 86h47"/>`;
+  }else if(kind==='snowman'){
+    art+=pine(40,105,1.13)+pine(17,113,.55,'#65a49a')+`
+      <path stroke="#885338" stroke-width="5" d="M96 88 56 67M98 88 138 59M128 66V55"/>
+      <g stroke="#c0dce9" stroke-width="3" fill="white"><circle cx="96" cy="90" r="26"/><circle cx="96" cy="52" r="20"/></g>
+      <path stroke="#f58632" stroke-width="9" d="M78 68Q96 75 114 68M109 69l9 20"/>
+      <path fill="#1c817e" d="M74 47Q83 9 112 32L117 46Z"/>
+      <circle fill="#ffac36" cx="97" cy="24" r="7"/>
+      <path fill="#fc8222" d="M92 54 71 59 93 61Z"/>
+      <g fill="#233e55"><circle cx="87" cy="51" r="2.6"/><circle cx="100" cy="51" r="2.6"/><circle cx="95" cy="85" r="3"/><circle cx="95" cy="98" r="3"/></g>`;
+  }else{
+    art+=pine(77,99,1.36,'#5a9e99')+pine(37,111,.88)+pine(119,103,1.1,'#287069')+pine(92,117,.72);
+  }
+  return '<svg aria-hidden="true" class="scenery '+kind+(east?' east':'')+'" viewBox="0 0 160 130">'+art+'</svg>';
 }
 let mapObserver,stepObserver;
 function drawClimb(container,station,completed) {
@@ -1207,8 +1257,13 @@ function drawClimb(container,station,completed) {
     if(i===completed){
       addPip(row,'wave');
       row.querySelector('.pip').style[bends[i]>0?'left':'right']='4%';
-    }else if(Math.abs(bends[i])>=18 && i%2===0){
-      row.insertAdjacentHTML('beforeend',pines(bends[i]<0));
+    }else if(i%3===1 || (i%3===2 && i===completed+1)){
+      const scenes=['chalet','lift','forest','snowman','lift','chalet','forest'];
+      const kind=scenes[Math.floor(i/3)%scenes.length];
+      row.insertAdjacentHTML('beforeend',alpineScene(kind,bends[i]<0));
+      if(i%3===2 || i+1===completed) row.lastElementChild.classList.add('shift');
+    }else if(i>0 && i%3===0){
+      row.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="scenery compact" viewBox="0 0 85 80">'+pine(27,72,.98)+pine(60,73,.62,'#60a799')+'</svg>');
     }
     row.append(node);
     map.append(row);
