@@ -109,6 +109,8 @@ test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen
   const missed = await page.innerText('#prompt');
   await page.reload();
   await page.click('.resume');
+  assert.ok(await page.locator('#play').isHidden());
+  await page.click('.go');
   assert.equal(await page.innerText('#prompt'),missed);
   assert.match(await page.innerText('#score'),/^7 \/ 10/);
   await answer(true);
@@ -127,6 +129,13 @@ test('Zehn Antworten und acht richtige sind erforderlich, auch nach dem Neuladen
     await page.click('#actions .primary');
   }
   assert.equal(await page.locator('.stone.passed').count(),2);
+  await page.locator('.stone.passed').first().click();
+  for(let i=0;i<10;i++){
+    await answer(true);
+    await page.click('#actions .primary');
+  }
+  await page.click('[data-page=arcade]');
+  assert.equal(await page.innerText('.arcade .coinCount'),'8');
 });
 
 test('Der klassische Pfad übernimmt Fortschritt und erhält den neueren Spielstand', async t=>{
@@ -142,4 +151,47 @@ test('Der klassische Pfad übernimmt Fortschritt und erhält den neueren Spielst
   assert.equal(await page.locator('.stone').count(),5);
   assert.equal(await page.locator('.ready').count(),1);
   assert.equal(await page.evaluate(()=>localStorage.getItem('lernfuchs-v1')),original);
+});
+
+test('Nur die ausgewählte Welt zeigt den abwärts laufenden Pfad im Dokument', async t=>{
+  const page=await openApp(t);
+  assert.equal(await page.locator('.pathFlow').count(),0);
+  for(const width of [320,375,1024]){
+    await page.setViewportSize({width,height:680});
+    await page.locator('.world').first().click();
+    const positions=await page.locator('.stone').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+    assert.ok(positions.every((y,i)=>!i||y>positions[i-1]));
+    await page.evaluate(()=>window.scrollBy(0,320));
+    assert.equal(await page.evaluate(()=>window.scrollY),320);
+    assert.equal(Math.round(positions[0]-(await page.locator('.ready').boundingBox()).y),320);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.click('.worldMenu');
+  }
+});
+
+test('Spiele kosten eine Münze erst beim Start, Pausen sind kostenlos',async t=>{
+  const page=await openApp(t);
+  await page.click('[data-page=arcade]');
+  const cards=page.locator('.shelves button');
+  assert.equal(await cards.count(),4);
+  await cards.first().click();
+  assert.equal(await page.innerText('#catchBalance .coinCount'),'4');
+  for(let i=0;i<3;i++){
+    await page.click('#catchToggle');
+    assert.equal(await page.innerText('#catchBalance .coinCount'),'3');
+  }
+  await page.click('#exitCatch');
+  for(let i=1;i<4;i++){
+    await cards.nth(i).click();
+    await page.click('.mini .primary');
+    assert.ok(await page.locator('.board button').count()>0);
+    assert.equal(await page.innerText('.mini .coinCount'),String(3-i));
+    await page.click('[data-page=arcade]');
+  }
+  await page.reload();
+  await page.click('[data-page=arcade]');
+  assert.equal(await page.innerText('.arcade .coinCount'),'0');
+  await cards.nth(1).click();
+  await page.click('.mini .primary');
+  assert.ok(await page.locator('.ready').isVisible());
 });
