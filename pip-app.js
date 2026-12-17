@@ -1590,7 +1590,7 @@ function pickVoice(lang) {
   return swiss.find(v=>v.localService) || swiss[0] || german.find(v=>v.localService) || german[0] || null;
 }
 function speakText(text,lang=SPEECH_LANG) {
-  if(!canListen()) return;
+  if(!canListen() || !text) return;
   const target=/^(de|gsw)([-_]|$)/i.test(lang)?SPEECH_LANG:lang;
   speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
