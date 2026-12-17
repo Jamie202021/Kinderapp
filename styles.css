@@ -3699,3 +3699,7 @@ html { scroll-behavior: auto; }
   body[data-view="pip"] .site-footer { display: none; }
   body[data-view="pip"] #pipRoot { padding-bottom: 92px; }
 }
+
+/* Profilkarte: Bergpfad bleibt Hauptzeile, R2-Resume ist eine leise Zusatzzeile */
+.pc-resume { font-size: 0.76rem; color: var(--muted); font-weight: 700; line-height: 1.25; }
+@media (max-width: 680px) { .pc-resume { font-size: 0.7rem; } }

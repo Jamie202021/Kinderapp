@@ -277,11 +277,19 @@
     } else if (pip && Number.isFinite(Number(pip.stars))) {
       st.stars = Math.max(0, Math.floor(Number(pip.stars)));
     }
+    if (pipClassic) {
+      const classicStars = Number.isFinite(Number(pipClassic.stars)) ? Math.max(0, Math.floor(Number(pipClassic.stars))) : 0;
+      if (classicStars > st.stars) st.stars = classicStars;
+      if (pipClassic.day === new Date().toDateString() && Number.isFinite(Number(pipClassic.daily))) {
+        const classicDaily = Math.max(0, Math.floor(Number(pipClassic.daily)));
+        if (classicDaily > st.daily.count) st.daily = { date: todayKey(), count: classicDaily };
+      }
+    }
     freshApp.lastTheme = st.theme;
     saveChildStateTo(child.id, st);
     try {
       if (pipClassic && window.localStorage.getItem(PIP_PREFIX + child.id) == null) {
-        window.localStorage.setItem(PIP_PREFIX + child.id, JSON.stringify(pipClassic));
+        window.localStorage.setItem(PIP_PREFIX + child.id, JSON.stringify({ ...pipClassic, stars: st.stars, daily: st.daily.count, day: new Date().toDateString() }));
         window.localStorage.setItem(PIP_CLAIM_KEY, child.id);
       }
       window.localStorage.setItem(APP_KEY, JSON.stringify(freshApp));
@@ -321,6 +329,37 @@
     } catch (e) { return null; }
   }
 
+  function dailyForState(st) {
+    return st && st.daily && st.daily.date === todayKey() ? Math.max(0, Math.floor(Number(st.daily.count) || 0)) : 0;
+  }
+
+  // Sterne und Tagesziel gehören dem R2-Kindzustand. Höhere Pip-Werte (z. B. aus der
+  // Klassik-Übernahme) werden übernommen, damit nie Fortschritt verloren geht.
+  function absorbPipState(childId, blob) {
+    const st = loadChildState(childId);
+    let stars = Math.max(0, Math.floor(Number(st.stars) || 0));
+    let daily = dailyForState(st);
+    let changed = false;
+    if (blob && Number.isFinite(Number(blob.stars))) {
+      const blobStars = Math.max(0, Math.floor(Number(blob.stars)));
+      if (blobStars > stars) { stars = blobStars; changed = true; }
+    }
+    if (blob && blob.day === new Date().toDateString() && Number.isFinite(Number(blob.daily))) {
+      const blobDaily = Math.max(0, Math.floor(Number(blob.daily)));
+      if (blobDaily > daily) { daily = blobDaily; changed = true; }
+    }
+    if (changed) {
+      st.stars = stars;
+      st.daily = { date: todayKey(), count: daily };
+      saveChildStateTo(childId, st);
+      if (activeChild && activeChild.id === childId) {
+        state.stars = st.stars;
+        state.daily = st.daily;
+      }
+    }
+    return { stars, daily };
+  }
+
   function claimLegacyPip() {
     if (!app.children.length) return;
     try {
@@ -330,9 +369,30 @@
       const parsed = safeParse(legacy);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
       const first = app.children[0];
-      if (window.localStorage.getItem(PIP_PREFIX + first.id) == null) {
-        window.localStorage.setItem(PIP_PREFIX + first.id, legacy);
+      const canon = absorbPipState(first.id, parsed);
+      const existing = readPipBlob(first.id);
+      let blob;
+      if (existing) {
+        blob = existing;
+        for (const key of ["played", "likes", "trails"]) {
+          const oldList = Array.isArray(parsed[key]) ? parsed[key] : [];
+          const curList = Array.isArray(blob[key]) ? blob[key] : [];
+          blob[key] = [...new Set([...curList, ...oldList])];
+        }
+        if (!Number.isFinite(Number(blob.coins)) && Number.isFinite(Number(parsed.coins))) blob.coins = Math.max(0, Math.floor(Number(parsed.coins)));
+        if (parsed.climbs && typeof parsed.climbs === "object" && !Array.isArray(parsed.climbs)) {
+          if (!blob.climbs || typeof blob.climbs !== "object" || Array.isArray(blob.climbs)) blob.climbs = {};
+          for (const key of Object.keys(parsed.climbs)) if (!(key in blob.climbs)) blob.climbs[key] = parsed.climbs[key];
+        }
+        if ((!blob.best || typeof blob.best !== "object") && parsed.best && typeof parsed.best === "object") blob.best = parsed.best;
+        if (!Array.isArray(blob.errors) && Array.isArray(parsed.errors)) blob.errors = parsed.errors;
+      } else {
+        blob = parsed;
       }
+      blob.stars = canon.stars;
+      blob.daily = canon.daily;
+      blob.day = new Date().toDateString();
+      window.localStorage.setItem(PIP_PREFIX + first.id, JSON.stringify(blob));
       window.localStorage.setItem(PIP_CLAIM_KEY, first.id);
     } catch (e) { /* ignore */ }
   }
@@ -361,9 +421,9 @@
     const s = Math.max(0, Math.floor(Number(stars) || 0));
     const d = Math.max(0, Math.floor(Number(daily) || 0));
     let changed = false;
-    if (state.stars !== s) { state.stars = s; changed = true; }
-    if (!state.daily || state.daily.date !== todayKey()) state.daily = { date: todayKey(), count: 0 };
-    if (state.daily.count !== d) { state.daily.count = d; changed = true; }
+    if (s > state.stars) { state.stars = s; changed = true; }
+    if (!state.daily || state.daily.date !== todayKey()) { state.daily = { date: todayKey(), count: 0 }; changed = true; }
+    if (d > state.daily.count) { state.daily.count = d; changed = true; }
     if (!changed) return;
     saveChildStateTo(activeChild.id, state);
     saveApp();
@@ -374,10 +434,14 @@
 
   function savePipProgress(progress) {
     if (!activeChild || !progress || typeof progress !== "object") return false;
-    let ok = true;
-    try { window.localStorage.setItem(PIP_PREFIX + activeChild.id, JSON.stringify(progress)); }
-    catch (e) { ok = false; }
     syncPipCounters(progress.stars, progress.daily);
+    const canonical = { ...progress, stars: state.stars, daily: dailyForState(state), day: new Date().toDateString() };
+    progress.stars = canonical.stars;
+    progress.daily = canonical.daily;
+    progress.day = canonical.day;
+    let ok = true;
+    try { window.localStorage.setItem(PIP_PREFIX + activeChild.id, JSON.stringify(canonical)); }
+    catch (e) { ok = false; }
     return ok;
   }
 
@@ -402,9 +466,12 @@
   /* Die App-Hälften sprechen nur über diese Brücke miteinander. */
   window.LernBridge = {
     hasChild() { return !!activeChild; },
-    loadPip(childId) { return readPipBlob(childId) || {}; },
+    loadPip(childId) {
+      const blob = readPipBlob(childId) || {};
+      const canon = absorbPipState(childId, blob);
+      return { ...blob, stars: canon.stars, daily: canon.daily, day: new Date().toDateString() };
+    },
     savePip(progress) { return savePipProgress(progress); },
-    syncStarsDaily(stars, daily) { syncPipCounters(stars, daily); },
     getStars() { return activeChild ? state.stars : 0; },
     getDaily() {
       if (!activeChild) return 0;
@@ -993,18 +1060,16 @@
       const coins = pip ? pip.coins : 4;
       const cleared = pip ? pip.cleared : 0;
       const ageText = age == null ? "Alter noch offen" : age + " Jahre · " + prof.name;
-      const lastLine = st.resume && lastGame
-        ? "▶️ " + esc(lastGame.title) + " · weitermachen"
-        : cleared > 0
-          ? "🏔️ Bergpfad · " + cleared + (cleared === 1 ? " Schritt" : " Schritte")
-          : lastGame
-            ? "🦊 " + esc(lastGame.title)
-            : "✨ Bereit für das erste Abenteuer";
+      const lastLine = cleared > 0
+        ? "🏔️ Bergpfad · " + cleared + (cleared === 1 ? " Schritt" : " Schritte")
+        : "🏔️ Bergpfad · Startklar";
+      const resumeLine = st.resume && lastGame ? "▶️ " + esc(lastGame.title) + " wartet in der Lernwelt" : "";
       return '<button class="profile-card" type="button" data-child="' + esc(c.id) + '" aria-label="Profil von ' + esc(c.name) + ' öffnen">' +
         '<span class="pc-avatar" aria-hidden="true">' + c.avatar + "</span>" +
         '<span class="pc-name">' + esc(c.name) + "</span>" +
         '<span class="pc-age">' + esc(ageText) + "</span>" +
         '<span class="pc-last">' + lastLine + "</span>" +
+        (resumeLine ? '<span class="pc-resume">' + resumeLine + "</span>" : "") +
         '<span class="pc-stars">⭐ ' + st.stars + " · 🪙 " + coins + " · 🎁 " + st.stickers.length + "</span></button>";
     }).join("");
   }
@@ -3513,6 +3578,7 @@
       const id = newChildId();
       app.children.push({ id, name, birthdate: birth, avatar: adminAvatarSel, createdAt: Date.now() });
       saveChildStateTo(id, defaultChildState());
+      claimLegacyPip();
       showToast("✓ " + name + " wurde angelegt");
     }
     saveApp();
@@ -3808,6 +3874,7 @@
     adminView = $("#adminView");
     pipRoot = $("#pipRoot");
     claimLegacyPip();
+    for (const child of app.children) absorbPipState(child.id, readPipBlob(child.id));
     stage = $("#gameStage");
     treasureModal = $("#treasureModal");
     themeModal = $("#themeModal");
