@@ -158,16 +158,25 @@ body { background:#f9fcfb }
 .route .filters { justify-content:center; margin:10px 0 }
 .route .filters button { flex:1 }
 .route .filters button:disabled { opacity:.55 }
-.track { position:relative; isolation:isolate; padding:20px 0; overflow:hidden; margin-top:10px }
-.track>canvas { position:absolute; inset:0; width:100%; height:100%; z-index:-1 }
-.stop { height:116px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; position:relative }
-.stop button { background:#e9f0f1; border-radius:50%; width:80px; min-height:66px; font-size:30px; padding:0; border:4px solid #f4f8f9; box-shadow:0 7px 0 #bed0d3,0 10px 0 #e3ebeb; position:relative }
-.stop .ready { background:#ffbf42; border-color:#ffda78; box-shadow:0 7px 0 #ce8025,0 0 0 8px #fff,0 0 0 13px #ffeab3 }
-.stop .passed { background:#70ddbb; border-color:#a1f4d9; box-shadow:0 6px 0 #1b9f84 }
-.stop .passed:after { content:'✓'; position:absolute; top:-7px; right:-12px; background:#076a54; color:white; border-radius:50%; width:25px; font-size:17px }
-.stop span { background:#f9fcfb; padding:4px 10px; font-size:14px; border-radius:15px; color:#475f68 }
-.stop:has(.ready) span { background:#193e47; color:white; z-index:1 }
-.stop .buddy { position:absolute; width:clamp(85px,26%,158px); right:0; pointer-events:none; top:-40px }
+.track { margin-top:20px; border-radius:22px; overflow:hidden; background:#e8e5d8 }
+.leg { container-type:inline-size; position:relative; height:clamp(1050px,240vw,1460px); background-image:url("wanderwege.png"); background-size:300% 100%; background-repeat:no-repeat; background-color:#bed3ac }
+.legHeader { display:flex; justify-content:space-between; align-items:center; padding:16px 18px; gap:10px; background:#f2efe3; color:#354836 }
+.legHeader h2 { margin:0; font-size:21px; letter-spacing:-.02em }
+.legHeader small { font-size:13px; color:#556044 }
+.legHeader strong { white-space:nowrap; font-size:15px }
+.stop { position:absolute; display:flex; flex-direction:column; align-items:center; transform:translate(-50%,-31px); width:148px; gap:6px; pointer-events:none }
+.stop button { pointer-events:auto; width:62px; height:62px; padding:0; border-radius:50%; font-size:22px; font-weight:900; color:#28463c; background:#fff9e9; border:4px solid #fff; box-shadow:0 3px 0 #a79778,0 5px 12px #202a2255 }
+.stop button:before { content:''; position:absolute; inset:4px; border:1px solid #51462533; border-radius:50% }
+.stop button { position:relative }
+.stop .ready { background:#ffc249; color:#38290d; box-shadow:0 3px 0 #9b6218,0 0 0 6px #ffdf85aa,0 6px 20px #48351866 }
+.stop .passed { background:#126b52; color:white; box-shadow:0 3px 0 #0d4135,0 5px 12px #202a2244 }
+.stop span { padding:5px 10px; color:#243d32; background:#fffdf4; border-radius:9px; box-shadow:0 2px 6px #2f220d44; text-align:center; overflow-wrap:anywhere; line-height:1.16; font-size:14px }
+.stop:has(.ready) span { background:#173f35; color:white }
+.trailNav { display:flex; gap:6px; margin:16px 0 0 }
+.trailNav button { flex:1; min-width:0; font-size:14px; background:#eef2ea; color:#254c3b; padding:6px 2px; box-shadow:none; border-radius:12px }
+.trailNav button:hover { background:#dee7d6 }
+@media(min-width:480px) { .leg { height:clamp(1180px,210vw,1450px) } }
+@media(min-width:800px) { .leg { height:clamp(1190px,111vw,1520px) } }
 .rail { display:none }
 .mobileQuick { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px }
 .mobileQuick button { flex:1; padding:8px }
@@ -288,38 +297,6 @@ function koala(canvas) {
   ctx.stroke(new Path2D('M97 120 Q110 136 123 120'));
   ctx.fillStyle='#159c76';
   ctx.fill(new Path2D('M111 24 Q110 -1 77 4 Q80 29 111 24 M109 25 Q120 -3 144 7 Q137 32 109 25'));
-}
-function drawBuddy(canvas) {
-  const ctx=canvas.getContext('2d');
-  function oval(x,y,w,h,color,angle=0) {
-    ctx.fillStyle=color;
-    ctx.beginPath();
-    ctx.ellipse(x,y,w,h,angle,0,Math.PI*2);
-    ctx.fill();
-  }
-  ctx.save();
-  ctx.scale(2,2);
-  oval(120,246,105,16,'#d9efe1');
-  oval(119,193,64,59,'#779dae');
-  oval(119,204,47,44,'#fff5db');
-  oval(48,160,19,44,'#789fae',-.78);
-  oval(22,134,20,22,'#93b5bf');
-  oval(20,134,11,12,'#ffd0bd');
-  oval(175,191,19,36,'#93b5bf',-.46);
-  oval(75,233,27,23,'#7198aa',.3);
-  oval(158,233,27,23,'#7198aa',-.3);
-  oval(75,234,16,13,'#ffd0bd');
-  oval(158,234,16,13,'#ffd0bd');
-  oval(117,165,59,16,'#e9892e');
-  oval(150,182,12,26,'#ffba42',-.6);
-  oval(117,158,62,16,'#ffba42');
-  ctx.fillStyle='#ffbd36';
-  ctx.fill(new Path2D('M26 51 L30 62 L42 66 L30 70 L26 81 L22 70 L10 66 L22 62 Z M206 6 L211 22 L227 27 L211 32 L206 48 L201 32 L185 27 L201 22 Z'));
-  ctx.translate(10,21);
-  ctx.rotate(-.1);
-  ctx.scale(.47,.47);
-  koala(canvas);
-  ctx.restore();
 }
 koala($('.logo canvas'));
 const words = [
@@ -615,7 +592,7 @@ function updateDay() {
     progress.daily=0;
   }
 }
-progress={likes:[],daily:0,rounds:0,perfect:0,errors:[],best:{},...progress};
+progress={trails:[],likes:[],daily:0,rounds:0,perfect:0,errors:[],best:{},...progress};
 updateDay();
 let page='start',search='',filter=-1,scrollPosition=0;
 function showPage(target,restore=false) {
@@ -649,57 +626,63 @@ function selectChapter(i) {
   save();
   showPage('start');
 }
-function drawPath(canvas,offsets) {
-  const width=600;
-  const height=offsets.length*116+40;
-  canvas.width=width*2;
-  canvas.height=height*2;
-  const ctx=canvas.getContext('2d');
-  ctx.scale(2,2);
-  ctx.beginPath();
-  ctx.moveTo(300+offsets[0]*6,62);
-  for(let i=1;i<offsets.length;i++) {
-    const y=62+i*116;
-    ctx.bezierCurveTo(300+offsets[i-1]*6,y-57,300+offsets[i]*6,y-57,300+offsets[i]*6,y);
-  }
-  ctx.lineCap='round';
-  ctx.lineWidth=24;
-  ctx.strokeStyle='#dceddf';
-  ctx.stroke();
-  ctx.strokeStyle='white';
-  ctx.lineWidth=5;
-  ctx.setLineDash([6,15]);
-  ctx.stroke();
-  function oval(x,y,w,h,colour) {
-    ctx.beginPath();
-    ctx.ellipse(x,y,w,h,0,0,Math.PI*2);
-    ctx.fillStyle=colour;
-    ctx.fill();
-  }
-  for(let i=2;i<offsets.length;i+=2) {
-    const x=offsets[i]+(offsets[i+1]||0)<=0?492:108;
-    const y=142+i*116;
-    oval(x,y,71,17,'#c2e4ce');
-    for(const [dx,dy,size] of [[-32,0,.7],[8,-9,1],[39,3,.54]]) {
-      ctx.save();
-      ctx.translate(x+dx,y+dy);
-      ctx.scale(size,size*Math.min(1,canvas.clientWidth/520));
-      ctx.fillStyle='#78684d';
-      ctx.fillRect(-6,-41,12,43);
-      oval(0,-52,32,45,'#53ad89');
-      oval(-8,-62,24,33,'#80cba2');
-      ctx.restore();
+// Punkte auf den drei Wegen der Karte, in Prozent der jeweiligen Spalte.
+const trails=[
+  {name:'Bergwiese',mode:'Kennenlernen',size:5,points:[[49,0],[50,5],[61,10],[80,16],[78,20],[66,24],[38,28],[23,34],[25,40],[47,45],[68,49],[78,56],[66,62],[42,67],[23,72],[21,79],[34,86],[48,92],[50,100]]},
+  {name:'Seeweg',mode:'Vertiefen',size:7,points:[[50,0],[43,7],[48,11],[67,16],[75,22],[69,27],[43,32],[33,37],[33,42],[55,48],[74,54],[73,61],[62,67],[35,73],[20,80],[29,85],[50,91],[50,100]]},
+  {name:'Herbstwald',mode:'Bunt gemischt',size:10,points:[[49,0],[40,6],[38,11],[48,17],[69,22],[77,28],[68,33],[39,39],[31,44],[39,49],[56,53],[72,60],[68,67],[45,72],[30,79],[40,86],[55,92],[50,100]]}
+];
+let activeStop=null;
+function stations() {
+  const list=worlds[chapter][3];
+  return trails.flatMap((trail,leg)=>list.map((id,index)=>({
+    id,leg,index,key:leg+'-'+id,
+    passed:leg===0?progress.played.includes(id):progress.trails.includes(leg+'-'+id)
+  })));
+}
+function trailX(points,y) {
+  const right=points.findIndex(point=>point[1]>=y);
+  const [x1,y1]=points[right-1];
+  const [x2,y2]=points[right];
+  return x1+(x2-x1)*(y-y1)/(y2-y1);
+}
+function renderMap(route,stops,next) {
+  const track=route.querySelector('.track');
+  const nav=route.querySelector('.trailNav');
+  trails.forEach((trail,leg)=>{
+    const group=stops.filter(stop=>stop.leg===leg);
+    const header=document.createElement('div');
+    header.className='legHeader';
+    header.innerHTML='<div><small>Etappe '+(leg+1)+' · '+trail.mode+'</small><h2>'+trail.name+'</h2></div><strong>'+group.filter(stop=>stop.passed).length+' / '+group.length+'</strong>';
+    const map=document.createElement('div');
+    map.className='leg';
+    map.style.backgroundPosition=leg*50+'% center';
+    map.style.minHeight=group.length*133+'px';
+    track.append(header,map);
+    nav.append(button(trail.name,()=>header.scrollIntoView({block:'start'})));
+    for(const stop of group) {
+      const marker=document.createElement('div');
+      marker.className='stop';
+      const y=6+86*stop.index/(group.length-1);
+      const x=trailX(trail.points,y);
+      marker.style.top=y+'%';
+      marker.style.left=x+'%';
+      const number=leg*group.length+stop.index+1;
+      const node=button(stop.passed?'✓':number,()=>start(stop.id,stop),stop.passed?'passed':stop===next?'ready':'');
+      const name=document.createElement('span');
+      name.style.maxWidth='min(148px, '+(Math.min(x,100-x)*1.75)+'cqw)';
+      name.textContent=games[stop.id][1];
+      node.setAttribute('aria-label','Station '+number+', '+name.textContent+(stop.passed?', wiederholen':', starten'));
+      marker.append(node,name);
+      map.append(marker);
     }
-    for(const dx of [-48,-26,30,51]) {
-      oval(x+dx,y+6,5,4,'white');
-      oval(x+dx,y+6,2,2,'#ffb929');
-    }
-  }
+  });
 }
 function dashboard() {
-  const [icon,title,,list]=worlds[chapter];
-  const count=done(list);
-  const next=list.find(id=>!progress.played.includes(id));
+  const title=worlds[chapter][1];
+  const stops=stations();
+  const count=stops.filter(stop=>stop.passed).length;
+  const next=stops.find(stop=>!stop.passed);
   const route=document.createElement('div');
   route.className='route';
   const daily=Math.min(progress.daily,10);
@@ -718,47 +701,26 @@ function dashboard() {
         <div class="row">
           <div>
             <small>Welt ${chapter+1} von 12</small>
-            <h1>${icon} ${title}</h1>
-            <div>${count} von ${list.length} Lektionen</div>
+            <h1>${title}</h1>
+            <div>${count} von ${stops.length} Stationen</div>
           </div>
           <button class="worldMenu">Welten ▾</button>
         </div>
       </div>
-      <div class="track"><canvas aria-hidden="true"></canvas></div>
+      <div class="trailNav"></div><div class="track"></div>
       <div class="filters"></div>
       <div class="mobileQuick"></div>
     </article>`;
   content.append(route);
   koala(route.querySelector('.companion canvas'));
   route.querySelector('.worldMenu').onclick=()=>showPage('worlds');
-  const go=button('',()=>start(next??list[0]),'go');
-  const label=next===undefined?'Welt wiederholen':count?'Weiterlernen':'Los geht’s';
-  go.innerHTML='<div>'+label+'<span>'+games[next??list[0]][1]+' · 5 Aufgaben</span></div><b>➜</b>';
+  const target=next??stops[0];
+  const trail=trails[target.leg];
+  const go=button('',()=>start(target.id,target),'go');
+  const label=!next?'Welt wiederholen':count?'Weiterlernen':'Los geht’s';
+  go.innerHTML='<div>'+label+'<span>'+trail.name+' · '+games[target.id][1]+' · '+trail.size+' Aufgaben</span></div><b>➜</b>';
   route.querySelector('.chapter').append(go);
-  const track=route.querySelector('.track');
-  const offsets=list.map((_,i)=>[0,-18,-21,0,20,16][i%6]);
-  drawPath(track.querySelector('canvas'),offsets);
-  list.forEach((id,i)=>{
-    const stop=document.createElement('div');
-    stop.className='stop';
-    stop.style.left=offsets[i]+'%';
-    const passed=progress.played.includes(id);
-    const node=button(games[id][0],()=>start(id),passed?'passed':id===next?'ready':'');
-    const name=document.createElement('span');
-    name.textContent=(id===next?'▶ ':'')+games[id][1];
-    node.setAttribute('aria-label',games[id][1]+(passed?', wiederholen':', starten'));
-    stop.append(node,name);
-    if(i===1) {
-      const buddy=document.createElement('canvas');
-      buddy.className='buddy';
-      buddy.width=480;
-      buddy.height=540;
-      buddy.setAttribute('aria-hidden','true');
-      drawBuddy(buddy);
-      stop.append(buddy);
-    }
-    track.append(stop);
-  });
+  renderMap(route,stops,next);
   const previous=button('‹ Zurück',()=>selectChapter(chapter-1));
   previous.disabled=chapter===0;
   const forward=chapter<worlds.length-1?button('Nächste Welt ›',()=>selectChapter(chapter+1),'primary'):button('Zur Sammlung',()=>showPage('awards'),'primary');
@@ -867,7 +829,8 @@ for(const tab of document.querySelectorAll('nav button')) tab.onclick=()=>{
   showPage(tab.dataset.page);
 };
 let game,round,position,points,spoken,firstTry;
-function start(index) {
+function start(index,station=null) {
+  activeStop=station;
   if(!$('#home').hidden) scrollPosition=window.scrollY;
   game=index;
   $('#home').hidden=true;
@@ -875,18 +838,20 @@ function start(index) {
   $('#options').hidden=index===-2 || (page==='start' && index>=0);
   $('#table').hidden=!(index>=8 && index<=11);
   $('#range').hidden=!(index===6 || index===7 || index>=24 && index<=35);
-  limit=$('#options').hidden?10:$('#range').hidden?20:Number($('#limit').value);
+  limit=station?[10,20,50][station.leg]:$('#range').hidden?20:Number($('#limit').value);
   const world=index>=0?worldOf(index):null;
   paint($('#panel'),world?.[2]??0);
   $('#name').textContent=index===-2?'Knifflige Aufgaben':index===-1?'Mischrunde':games[index][1];
-  const size=$('#options').hidden?5:Number($('#length').value);
-  const pool=ids;
+  const size=station?trails[station.leg].size:Number($('#length').value);
+  const pool=station?world[3].filter(id=>id!==index):ids;
+  if(station) $('#name').textContent=trails[station.leg].name+' · '+games[index][1];
   round=[];
   let order=[];
   if(index===-2) round=shuffle(progress.errors);
   else for(let i=0;i<size;i++) {
     if(!order.length) order=shuffle(pool);
-    const id=index>=0?index:order.pop();
+    const review=station && ((station.leg===1 && i%3===2) || (station.leg===2 && i%2===1));
+    const id=index<0 || review?order.pop():index;
     const generate=games[id][2];
     let current=generate();
     for(let retry=0;retry<24 && round.some(old=>old.id===id && old.prompt===current.prompt && old.answer===current.answer);retry++) current=generate();
@@ -897,11 +862,19 @@ function start(index) {
   show();
   window.scrollTo(0,0);
 }
-function menu() { showPage(page,true); }
+function menu() {
+  showPage(page,true);
+  if(activeStop) {
+    const map=document.querySelectorAll('.leg')[activeStop.leg];
+    map.children[activeStop.index].scrollIntoView({block:'center'});
+  }
+}
 function finish() {
   progress.rounds++;
   if(points===round.length) progress.perfect++;
-  if(game>=0) {
+  if(activeStop && activeStop.leg>0) {
+    if(!progress.trails.includes(activeStop.key)) progress.trails.push(activeStop.key);
+  } else if(game>=0) {
     if(!progress.played.includes(game)) progress.played.push(game);
     progress.best[game]=Math.max(progress.best[game]||0,Math.round(points*100/round.length));
   }
@@ -910,13 +883,12 @@ function finish() {
   $('#prompt').textContent='🏆';
   spoken=$('#question').textContent+' Du hast '+points+' Sterne gesammelt.';
   $('#feedback').textContent=points+' von '+round.length+' Sternen beim ersten Versuch';
-  if(page==='start' && game>=0) {
-    const list=worlds[chapter][3];
-    const next=list.find(id=>!progress.played.includes(id));
-    if(next!==undefined) $('#actions').append(button('Weiterlernen →',()=>start(next),'primary'));
+  if(activeStop) {
+    const next=stations().find(stop=>!stop.passed);
+    if(next) $('#actions').append(button('Weiterlernen →',()=>start(next.id,next),'primary'));
     else if(chapter<worlds.length-1) $('#actions').append(button('Nächste Welt →',()=>selectChapter(chapter+1),'primary'));
   }
-  if(game!==-2) $('#actions').append(button('Nochmal spielen',()=>start(game)));
+  if(game!==-2) $('#actions').append(button('Nochmal spielen',()=>start(game,activeStop)));
   if(progress.errors.length) $('#actions').append(button('Kniffliges üben',()=>start(-2)));
   $('#actions').append(button('Zurück',menu));
 }
