@@ -856,7 +856,8 @@ function dashboard() {
   const launch=route.querySelector('.launch');
   if(!current.passed) {
     const pending=progress.climbs[current.key]?.attempt;
-    const label=modes[modeAt(cleared)]+' · '+(pending?'Weiter ('+pending.results.filter(Boolean).length+' richtig)':'Schritt '+(cleared+1)+' starten');
+    const done=pending?pending.results.filter(Boolean).length:0;
+    const label='▶ '+modes[modeAt(cleared)]+' · '+(pending&&done>0?'Weiter ('+done+' richtig)':'Schritt '+(cleared+1)+' starten');
     launch.append(button(label,()=>start(current.id,current,cleared),'primary go'));
     const reward=document.createElement('div');
     reward.className='earnings';
@@ -887,25 +888,33 @@ function dashboard() {
   } else {
     launch.append(button('Welt geschafft · Zur Sammlung',()=>showPage('awards'),'primary go'));
   }
-  for(const box of route.querySelectorAll('.training,.mobileQuick')) {
-    function shortcut(icon,title,action) {
-      const item=button('',action);
-      item.innerHTML=toy(artIndex[icon])+title;
-      box.append(item);
-    }
-    const collection=button('Gipfelfahnen',()=>{
-      showPage('awards');
-      $('.passport').open=true;
-    },'flagLink');
-    collection.append(flags(stops));
-    box.append(collection);
-    shortcut('🎲','Mischrunde',()=>start(-1));
-    if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2));
-    shortcut('🏆',done(ids)+' / 72 Spiele',()=>showPage('awards'));
-    const lernwelt=button('',()=>window.LernBridge?.openLernwelt(),'lernweltLink');
-    lernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span>Lernfuchs-Spiele';
-    box.append(lernwelt);
+  const training=route.querySelector('.training');
+  const quick=route.querySelector('.mobileQuick');
+  function shortcut(icon,title,action,parent) {
+    const item=button('',action);
+    item.innerHTML=toy(artIndex[icon])+title;
+    parent.append(item);
+    return item;
   }
+  const lernwelt=button('',()=>window.LernBridge?.openLernwelt(),'lernweltLink');
+  lernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span>Lernfuchs-Spiele';
+  const more=document.createElement('details');
+  more.className='rail-more';
+  const moreSum=document.createElement('summary');
+  moreSum.textContent='Gipfelfahnen & mehr';
+  const collection=button('Gipfelfahnen',()=>{
+    showPage('awards');
+    $('.passport').open=true;
+  },'flagLink');
+  collection.append(flags(stops));
+  more.append(moreSum,collection);
+  shortcut('🎲','Mischrunde',()=>start(-1),more);
+  if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2),more);
+  shortcut('🏆',done(ids)+' / 72 Spiele',()=>showPage('awards'),more);
+  training.append(lernwelt,more);
+  quick.append(lernwelt);
+  shortcut('🎲','Mischrunde',()=>start(-1),quick);
+  if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2),quick);
 }
 function worldMenu() {
   heading('Deine Lernwelten');
@@ -919,32 +928,23 @@ function worldMenu() {
     resume.innerHTML=toy(artIndex[worlds[chapter][0]])+'<div>Weiterlernen<small>'+worlds[chapter][1]+' · '+games[next.id][1]+'</small></div>';
     content.append(resume);
   }
-  const sections=document.createElement('div');
-  sections.className='departments';
-  for(const subject of subjects) {
-    const section=document.createElement('section');
-    section.className='subject';
-    const title=document.createElement('h3');
-    title.textContent=subject.title;
-    const tiles=document.createElement('div');
-    tiles.className='tiles';
-    for(const i of subject.worlds) {
-      const [icon,name,theme]=worlds[i];
-      const tile=button('',()=>selectChapter(i),'world');
-      paint(tile,theme);
-      const list=stations(i);
-      const count=list.filter(stop=>stop.passed).length;
-      const current=list.find(item=>!item.passed);
-      const fraction=current?clearedCount(current)/trails[current.leg].size:0;
-      tile.innerHTML=toy(artIndex[icon])+name+'<small>'+count+' von '+list.length+' Lektionen</small><progress aria-label="'+name+'" value="'+(count+fraction)+'" max="'+list.length+'"></progress>';
-      tiles.append(tile);
-    }
-    section.append(title,tiles);
-    sections.append(section);
-  }
   const lernwelt=button('',()=>window.LernBridge?.openLernwelt(),'lernweltBanner');
-  lernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span><span class="lwText"><strong>Lernfuchs-Spiele</strong><small>82 Spiele zum Lesen, Rechnen, Schreiben und Entdecken</small></span><span class="lwArrow" aria-hidden="true">→</span>';
-  content.append(lernwelt,sections);
+  lernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span><span class="lwText"><strong>Lernfuchs-Spiele</strong><small>82 Spiele zum Lesen, Rechnen und Entdecken</small></span><span class="lwArrow" aria-hidden="true">→</span>';
+  const tiles=document.createElement('div');
+  tiles.className='tiles worlds-all';
+  for(const i of worldOrder) {
+    const [icon,name,theme]=worlds[i];
+    const tile=button('',()=>selectChapter(i),'world');
+    paint(tile,theme);
+    tile.setAttribute('aria-label',name);
+    const list=stations(i);
+    const count=list.filter(stop=>stop.passed).length;
+    const current=list.find(item=>!item.passed);
+    const fraction=current?clearedCount(current)/trails[current.leg].size:0;
+    tile.innerHTML=toy(artIndex[icon])+'<span class="world-name">'+name+'</span><small>'+count+' / '+list.length+'</small><progress aria-label="'+name+'" value="'+(count+fraction)+'" max="'+list.length+'"></progress>';
+    tiles.append(tile);
+  }
+  content.append(lernwelt,tiles);
 }
 function gameEntry(i,refresh) {
   const [icon,title]=games[i];

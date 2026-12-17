@@ -527,7 +527,7 @@ test('Gipfelfahnen: 10 Aufgaben mit 8 richtigen hissen die erste Fahne', async t
   const card = page.locator('[data-summit-cat="sprache"]');
   assert.equal(await card.locator('.summit-flag.won').count(), 1);
   assert.match(await card.getAttribute('aria-label'), /1 von 3 Gipfelfahnen/);
-  assert.match(await card.innerText(), /Noch 20 Aufgaben bis Fahne 2/);
+  assert.match(await card.textContent(), /Noch 20 Aufgaben bis Fahne 2/);
 });
 
 test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, PIN ändern', async t => {

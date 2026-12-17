@@ -49,7 +49,13 @@
   let lastFocus = null;
   let storageBroken = false;
 
-  const ui = { filter: "all", query: "", ageFilter: "all", ageFit: true };
+  const ui = { filter: "all", query: "", ageFilter: "all", ageFit: true, browseCat: "sprache" };
+  const SHORT_CATS = { sprache: "Sprache", schreiben: "Schreiben", zahlen: "Zahlen", wissen: "Wissen", welt: "Welt", denken: "Logik", alltag: "Alltag" };
+  const THEME_PREVIEW = {
+    fuchs: ["🍂", "✨", "🦊"], eis: ["❄️", "⛄", "❄️"], ozean: ["🐠", "🫧", "🐟"],
+    dino: ["🌿", "🦕", "🌋"], zauber: ["✨", "🦄", "🌙"], bauernhof: ["☁️", "🐮", "🌻"],
+    rennbahn: ["🏁", "🏎️", "⚡"], regenbogen: ["🌈", "🎈", "💖"], weltraum: ["🚀", "🪐", "⭐"]
+  };
   let session = null;
 
   /* ================= HELPERS: DATUM & ALTER ================= */
@@ -708,10 +714,80 @@
     return id === "fuchs" || !app.admin.lockedThemes.includes(id);
   }
 
+  /* Jedes Design bekommt eine eigene, bewegte Welt: Schnee, Fische, Sterne, Dinos, Rennautos … */
+  function renderThemeScene(id) {
+    const back = $("#themeScene"), front = $("#themeSceneFront");
+    if (!back) return;
+    const b = [], f = [];
+    const add = (arr, cls, vars, text) => arr.push('<span class="' + cls + '" style="' + vars + '">' + (text || "") + "</span>");
+    const v = (i, m, extra) => "left:" + ((i * 37 + 5) % 100) + "%;" + (extra || "");
+    if (id === "eis") {
+      const flakes = ["❄", "❅", "❆", "•", "❄", "✦"];
+      for (let i = 0; i < 28; i += 1) add(b, "flake" + (i % 3 === 0 ? " big" : ""), "left:" + ((i * 37 + 5) % 100) + "%;--dur:" + (7 + (i * 5) % 9) + "s;--delay:-" + ((i * 17) % 14) + "s;--size:" + (10 + (i * 7) % 16) + "px;--drift:" + (-40 + (i * 23) % 80) + "px", flakes[i % flakes.length]);
+      for (let i = 0; i < 10; i += 1) add(f, "flake flake-front", "left:" + ((i * 41 + 11) % 100) + "%;--dur:" + (5 + (i * 3) % 6) + "s;--delay:-" + ((i * 19) % 10) + "s;--size:" + (8 + (i * 5) % 10) + "px;--drift:" + (-30 + (i * 13) % 60) + "px", i % 2 ? "❄" : "❅");
+      b.push('<i class="drift d1"></i><i class="drift d2"></i><i class="drift d3"></i><span class="scene-deco deco-a">⛄</span><span class="scene-deco deco-b">🐧</span><span class="scene-deco deco-c">🌲</span>');
+    } else if (id === "ozean") {
+      b.push('<i class="ray r1"></i><i class="ray r2"></i><i class="ray r3"></i><i class="seabed"></i>');
+      for (let i = 0; i < 6; i += 1) b.push('<i class="weed w' + i + '"></i>');
+      const fish = ["🐠", "🐟", "🐡", "🐬", "🐢", "🦈", "🐠"];
+      fish.forEach((em, i) => add(b, "fish " + (i % 2 ? "fish-rl" : "fish-lr"), "top:" + (8 + i * 12) + "%;--dur:" + (18 + i * 5) + "s;--delay:-" + (i * 6) + "s;--size:" + (26 + (i % 3) * 12) + "px;--wave:" + (10 + (i * 7) % 20) + "px", em));
+      add(b, "jelly", "left:82%;top:16%;--dur:9s", "🪼");
+      for (let i = 0; i < 18; i += 1) add(b, "bubble", "left:" + ((i * 29 + 7) % 96) + "%;--dur:" + (7 + (i * 4) % 9) + "s;--delay:-" + ((i * 13) % 12) + "s;--size:" + (6 + (i * 5) % 18) + "px;--sway:" + (-20 + (i * 11) % 40) + "px");
+      for (let i = 0; i < 7; i += 1) add(f, "bubble bubble-front", "left:" + ((i * 43 + 17) % 96) + "%;--dur:" + (6 + (i * 3) % 6) + "s;--delay:-" + ((i * 17) % 9) + "s;--size:" + (8 + (i * 4) % 12) + "px;--sway:" + (-16 + (i * 9) % 32) + "px");
+      [["🐠", 20, 28, -3, 24], ["🐟", 54, 34, -13, 22], ["🐡", 78, 24, -21, 26]].forEach(([em, top, dur, delay, size]) => add(f, "fish fish-front fish-lr", "top:" + top + "%;--dur:" + dur + "s;--delay:" + delay + "s;--size:" + size + "px;--wave:12px", em));
+    } else if (id === "weltraum") {
+      b.push('<i class="nebula n1"></i><i class="nebula n2"></i>');
+      for (let i = 0; i < 44; i += 1) add(b, "star" + (i % 4 === 0 ? " star-big" : ""), "left:" + ((i * 53 + 3) % 100) + "%;top:" + ((i * 29 + 7) % 100) + "%;--dur:" + (2 + (i * 3) % 5) + "s;--delay:-" + ((i * 7) % 6) + "s");
+      ["🪐", "🌕", "🌍"].forEach((em, i) => add(b, "planet p" + i, "--dur:" + (9 + i * 4) + "s", em));
+      add(b, "comet c1", "", ""); add(b, "comet c2", "", "");
+      add(b, "rocket", "left:8%;top:14%;--dur:14s", "🚀");
+      for (let i = 0; i < 8; i += 1) add(f, "star star-front", "left:" + ((i * 47 + 9) % 100) + "%;top:" + ((i * 31 + 13) % 100) + "%;--dur:" + (3 + (i * 2) % 4) + "s;--delay:-" + i + "s");
+    } else if (id === "dino") {
+      b.push('<i class="scene-sun"></i><i class="scene-volcano"></i><i class="scene-jungle"></i>');
+      for (let i = 0; i < 5; i += 1) b.push('<i class="smoke sm' + i + '"></i>');
+      for (let i = 0; i < 11; i += 1) add(b, "leaf", "left:" + ((i * 43 + 5) % 100) + "%;--dur:" + (8 + (i * 3) % 8) + "s;--delay:-" + ((i * 11) % 10) + "s;--size:" + (16 + (i * 5) % 14) + "px;--drift:" + (-50 + (i * 17) % 100) + "px", i % 2 ? "🍃" : "🌿");
+      add(b, "dino d1", "left:2%;bottom:2%;--dur:7s", "🦕"); add(b, "dino d2", "right:2%;bottom:2%;--dur:8s", "🦖");
+      for (let i = 0; i < 4; i += 1) add(f, "leaf leaf-front", "left:" + ((i * 37 + 15) % 100) + "%;--dur:" + (7 + i) + "s;--delay:-" + (i * 2) + "s;--size:" + (14 + i * 2) + "px;--drift:" + (-30 + i * 20) + "px", "🍃");
+    } else if (id === "zauber") {
+      b.push('<i class="moon"></i><i class="castle"></i>');
+      for (let i = 0; i < 32; i += 1) add(b, "spark" + (i % 3 === 0 ? " spark-gold" : ""), "left:" + ((i * 47 + 5) % 100) + "%;top:" + ((i * 31 + 9) % 90) + "%;--dur:" + (2 + (i * 3) % 4) + "s;--delay:-" + ((i * 5) % 5) + "s", i % 4 === 0 ? "✦" : (i % 4 === 1 ? "✨" : "·"));
+      for (let i = 0; i < 12; i += 1) add(b, "firefly", "left:" + ((i * 59 + 7) % 100) + "%;top:" + (20 + (i * 23) % 65) + "%;--dur:" + (6 + (i * 3) % 6) + "s;--delay:-" + i + "s;--dx:" + (-30 + (i * 13) % 60) + "px;--dy:" + (-20 - (i * 7) % 40) + "px");
+      add(b, "unicorn", "left:70%;top:10%;--dur:8s", "🦄");
+      for (let i = 0; i < 6; i += 1) add(f, "spark spark-front", "left:" + ((i * 41 + 13) % 100) + "%;top:" + ((i * 37 + 11) % 95) + "%;--dur:" + (3 + i % 3) + "s;--delay:-" + i + "s", i % 2 ? "✦" : "✨");
+    } else if (id === "bauernhof") {
+      b.push('<i class="scene-sun sun-rays"></i><i class="barn"></i><i class="hills"></i><i class="fence"></i>');
+      for (let i = 0; i < 4; i += 1) add(b, "cloud cl" + i, "left:" + (i * 27 - 6) + "%;top:" + (6 + (i % 2) * 9) + "%;--dur:" + (58 + i * 18) + "s;--delay:-" + (i * 16) + "s", "☁️");
+      for (let i = 0; i < 5; i += 1) add(b, "fly", "left:" + ((i * 39 + 12) % 90) + "%;top:" + (30 + (i * 17) % 45) + "%;--dur:" + (7 + i * 2) + "s;--delay:-" + (i * 2) + "s;--dx:" + (30 + i * 12) + "px;--dy:" + (-18 - i * 4) + "px", i % 2 ? "🦋" : "🐝");
+      add(b, "cow", "right:3%;bottom:12%;--dur:6s", "🐄");
+      for (let i = 0; i < 3; i += 1) add(f, "fly fly-front", "left:" + (25 + i * 25) + "%;top:" + (35 + i * 10) + "%;--dur:" + (8 + i) + "s;--delay:-" + (i * 2) + "s;--dx:" + (30 + i * 16) + "px;--dy:" + (-20 - i * 6) + "px", "🦋");
+    } else if (id === "rennbahn") {
+      b.push('<i class="checker-top"></i><i class="road"></i><i class="cone co1"></i><i class="cone co2"></i>');
+      for (let i = 0; i < 10; i += 1) add(b, "speedline sl" + (i % 3), "top:" + (6 + i * 9) + "%;--dur:" + (2.4 + (i % 4) * 0.5) + "s;--delay:-" + ((i * 0.7) % 3) + "s;--len:" + (40 + (i * 13) % 60) + "px");
+      add(b, "flag", "right:3%;top:22%;--dur:2.4s", "🏁"); add(b, "flag f2", "left:4%;top:56%;--dur:3s", "🏁");
+      for (let i = 0; i < 5; i += 1) add(f, "speedline sl-front", "top:" + (12 + i * 18) + "%;--dur:" + (1.8 + i * 0.3) + "s;--delay:-" + (i * 0.5) + "s;--len:" + (50 + i * 8) + "px");
+    } else if (id === "regenbogen") {
+      b.push('<i class="rainbow-arc"></i><i class="cloud-bank cb1"></i><i class="cloud-bank cb2"></i>');
+      for (let i = 0; i < 4; i += 1) add(b, "cloud cl" + i, "left:" + (i * 28 - 8) + "%;top:" + (8 + (i % 2) * 8) + "%;--dur:" + (52 + i * 16) + "s;--delay:-" + (i * 15) + "s", "☁️");
+      const floats = ["🎈", "💖", "⭐", "🌈", "🫧", "✨"];
+      for (let i = 0; i < 12; i += 1) add(b, "floaty", "left:" + ((i * 37 + 6) % 94) + "%;top:" + (20 + (i * 29) % 65) + "%;--dur:" + (6 + (i * 3) % 6) + "s;--delay:-" + ((i * 5) % 8) + "s;--dx:" + (-14 + (i * 7) % 28) + "px;--size:" + (16 + (i * 5) % 14) + "px", floats[i % floats.length]);
+      for (let i = 0; i < 6; i += 1) add(f, "floaty floaty-front", "left:" + ((i * 43 + 11) % 94) + "%;top:" + (12 + i * 14) + "%;--dur:" + (5 + i % 3) + "s;--delay:-" + i + "s;--dx:" + (-12 + i * 5) + "px;--size:" + (14 + (i % 3) * 4) + "px", i % 2 ? "✨" : "💖");
+    } else {
+      b.push('<i class="scene-hill h1"></i><i class="scene-hill h2"></i>');
+      for (let i = 0; i < 10; i += 1) add(b, "leaf", "left:" + ((i * 43 + 8) % 100) + "%;--dur:" + (9 + (i * 3) % 8) + "s;--delay:-" + ((i * 11) % 10) + "s;--size:" + (15 + (i * 5) % 12) + "px;--drift:" + (-45 + (i * 19) % 90) + "px", i % 3 === 0 ? "🍂" : (i % 3 === 1 ? "🍁" : "🌿"));
+      for (let i = 0; i < 9; i += 1) add(b, "firefly ff", "left:" + ((i * 53 + 9) % 96) + "%;top:" + (22 + (i * 27) % 60) + "%;--dur:" + (6 + (i * 3) % 5) + "s;--delay:-" + i + "s;--dx:" + (-22 + (i * 11) % 44) + "px;--dy:" + (-16 - (i * 5) % 30) + "px");
+      for (let i = 0; i < 5; i += 1) add(f, "spark front-spark", "left:" + ((i * 41 + 7) % 96) + "%;top:" + (15 + (i * 21) % 70) + "%;--dur:" + (3 + i % 3) + "s;--delay:-" + i + "s", "✨");
+    }
+    back.className = "theme-scene scene-" + id;
+    if (front) front.className = "theme-scene-front front-" + id;
+    back.innerHTML = b.join("");
+    if (front) front.innerHTML = f.join("");
+  }
+
   function applyTheme(id, opts) {
     opts = opts || {};
     let theme = THEMES.find(t => t.id === id && themeAllowed(t.id)) || THEMES[0];
     document.documentElement.dataset.theme = theme.id;
+    renderThemeScene(theme.id);
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme.themeColor);
     if (activeChild) {
@@ -909,21 +985,15 @@
     if (!themeBody) return;
     const filters = [["all", "Alle Altersgruppen"], ["young", "Für Jüngere (3–6)"], ["older", "Für Ältere (7–10)"]];
     const unlocked = THEMES.filter(t => themeAllowed(t.id));
-    const list = unlocked.filter(t => ui.ageFilter === "all" || t.filters.includes(ui.ageFilter));
     themeBody.innerHTML =
-      '<div class="age-filter" role="group" aria-label="Alter auswählen">' +
-      filters.map(f => '<button class="chip" type="button" data-age="' + f[0] + '" aria-pressed="' + (ui.ageFilter === f[0] ? "true" : "false") + '">' + esc(f[1]) + "</button>").join("") +
-      "</div>" +
-      (unlocked.length < THEMES.length ? '<p class="theme-locked-note">🔒 ' + unlocked.length + " von " + THEMES.length + " Designs sind für dich freigegeben.</p>" : "") +
-      '<div class="theme-grid">' + list.map(t =>
+      (unlocked.length < THEMES.length ? '<p class="theme-locked-note">🔒 ' + unlocked.length + " von " + THEMES.length + " Designs sind für dich da." + "</p>" : "") +
+      '<div class="theme-grid">' + unlocked.map(t =>
         '<button class="theme-card" type="button" data-theme-pick="' + t.id + '" aria-pressed="' + (state.theme === t.id ? "true" : "false") + '" aria-label="Design ' + esc(t.name) + ", " + esc(t.tag) + ", " + esc(t.ages) + '">' +
-        '<span class="theme-preview" style="background:linear-gradient(135deg,' + t.preview[0] + "," + t.preview[2] + ')">' +
-        '<span class="tp-dot" style="background:' + t.preview[1] + '"></span>' +
-        '<span class="tp-bar" style="background:' + t.preview[1] + '"></span>' +
-        '<span class="tp-emoji">' + t.emoji + "</span></span>" +
-        '<span class="theme-name">' + t.emoji + " " + esc(t.name) + "</span>" +
+        '<span class="theme-preview tp-' + t.id + '"><span class="tp-scene" aria-hidden="true">' +
+        (THEME_PREVIEW[t.id] || []).map((e, i) => '<i style="--i:' + i + '">' + e + "</i>").join("") +
+        '</span><span class="tp-emoji" aria-hidden="true">' + t.emoji + "</span></span>" +
+        '<span class="theme-name">' + esc(t.name) + "</span>" +
         '<span class="theme-tag">' + esc(t.tag) + "</span>" +
-        '<span class="theme-age">' + esc(t.ages) + "</span>" +
         '<span class="theme-check" aria-hidden="true">✓</span></button>'
       ).join("") + "</div>";
   }
@@ -996,7 +1066,6 @@
       setTimeout(() => {
         sfx.star();
         showToast("🚩 Neue Gipfelfahne: " + title + "!");
-        foxSay("Juhu! Du hast eine neue Gipfelfahne im Bereich " + title + " gewonnen! 🚩", { ms: 6000, speak: speechAllowed() && state.sound && !!(session && !session.done) });
       }, 450);
     }
   }
@@ -1051,7 +1120,6 @@
     renderHome();
     updateHeader();
     window.scrollTo(0, 0);
-    foxSay(homeGreeting() + " Hier sind deine 82 Lernfuchs-Spiele. Mit „🏔️ Zu Pips Bergpfad“ oder oben links geht es zurück zum Berg.", { ms: 8000 });
   }
 
   function showPipView(fresh) {
@@ -1071,10 +1139,6 @@
       else window.PipWorld.show();
     }
     updateHeader();
-    if (fresh) {
-      const age = calcAge(activeChild.birthdate);
-      foxSay("Hallo, " + activeChild.name + "! " + (age == null ? "" : "Deine Lernwelten sind für " + age + "-Jährige. ") + "Wähle eine Lernwelt oder tippe auf „Lernwelt“ für die 82 Lernfuchs-Spiele.", { ms: 8500 });
-    }
     window.scrollTo(0, 0);
   }
 
@@ -1136,6 +1200,7 @@
     ui.query = "";
     ui.ageFilter = "all";
     ui.ageFit = true;
+    ui.browseCat = "sprache";
     const searchInput = $("#searchInput");
     if (searchInput) searchInput.value = "";
     hideAllViews();
@@ -1173,7 +1238,7 @@
     if (lead) {
       const prof = currentProf();
       const n = GAMES.filter(g => g.minAge <= prof.maxAge).length;
-      lead.textContent = "Schau dich um: " + n + " Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!";
+      lead.textContent = "Hier warten " + n + " Spiele auf dich. Tippe auf ein Bild und spiel los!";
     }
   }
 
@@ -1191,10 +1256,10 @@
           '<span class="cc-best">' + (state.resume.restart ? "Neu starten" : "⭐ " + (state.resume.stars || 0) + " / " + g.maxStars) + "</span></button>";
       }
     }
-    const recent = Object.keys(state.played)
+    const recent = !state.resume ? [] : Object.keys(state.played)
       .filter(id => state.played[id] && state.played[id].runs > 0 && GAMES.some(g => g.id === id))
       .sort((a, b) => (state.played[b].last || 0) - (state.played[a].last || 0))
-      .slice(0, 4)
+      .slice(0, 2)
       .filter(id => !state.resume || id !== state.resume.gameId)
       .map(id => GAMES.find(g => g.id === id));
     html += recent.map(g => {
@@ -1213,13 +1278,16 @@
     const btn = $("#reviewBtn");
     if (!text || !btn) return;
     const n = state.mistakes.length;
+    const section = $("#reviewSection");
     if (n > 0) {
-      text.textContent = n + (n === 1 ? " Aufgabe wartet" : " Aufgaben warten") + " darauf, nochmal geübt zu werden. Tippe auf „Jetzt üben“ – du schaffst das!";
+      if (section) section.hidden = false;
+      text.textContent = n === 1 ? "Eine Aufgabe wartet auf dich. Übe sie noch einmal!" : n + " Aufgaben warten auf dich. Übe sie noch einmal!";
       btn.hidden = false;
       btn.disabled = false;
       btn.textContent = "🔁 Jetzt üben (" + n + ")";
     } else {
-      text.textContent = "Noch keine Fehler – super gemacht! Quizfragen, bei denen du daneben tippst, landen hier automatisch und du kannst sie in Ruhe nochmal üben.";
+      if (section) section.hidden = true;
+      text.textContent = "Noch keine Fehler – super gemacht!";
       btn.hidden = true;
       btn.disabled = true;
     }
@@ -1269,18 +1337,18 @@
     const age = currentAge();
     const fits = g => g.minAge <= prof.maxAge;
     const fitCount = GAMES.filter(fits).length;
-    const favCount = state.favorites.length;
     const scope = ui.ageFit && ui.filter !== "fav" ? fits : (() => true);
-    const chips = [["fit", ui.ageFit ? "🎯 Passt zu " + (age == null ? "mir" : age + " J.") : "🎯 Alle Spiele zeigen", fitCount]];
-    chips.push(["all", "🌟 Alle", GAMES.filter(scope).length]);
-    for (const c of CATEGORIES) {
-      chips.push([c.id, c.icon + " " + c.title, GAMES.filter(g => g.cat === c.id && scope(g)).length]);
-    }
-    chips.push(["fav", "💗 Lieblinge", favCount]);
-    wrap.innerHTML = chips.map(c =>
-      '<button class="chip' + (c[0] === "fit" ? " chip-fit" : "") + '" type="button" data-filter="' + c[0] + '" aria-pressed="' + (c[0] === "fit" ? (ui.ageFit ? "true" : "false") : (ui.filter === c[0] ? "true" : "false")) + '">' +
-      esc(c[1]) + ' <span class="chip-count">' + c[2] + "</span></button>"
+    const activeCat = ui.filter === "fav" ? "fav" : (ui.filter !== "all" ? ui.filter : ui.browseCat);
+    let html = CATEGORIES.map(c =>
+      '<button class="chip chip-cat' + (activeCat === c.id ? " is-active" : "") + '" type="button" data-filter="' + c.id + '" aria-pressed="' + (activeCat === c.id ? "true" : "false") + '">' +
+      '<span class="chip-ico" aria-hidden="true">' + c.icon + '</span><span class="chip-label">' + esc(SHORT_CATS[c.id] || c.title) + "</span></button>"
     ).join("");
+    html += '<button class="chip chip-cat chip-fav' + (activeCat === "fav" ? " is-active" : "") + '" type="button" data-filter="fav" aria-pressed="' + (activeCat === "fav" ? "true" : "false") + '"><span class="chip-ico" aria-hidden="true">💗</span><span class="chip-label">Lieblinge</span></button>';
+    html += '<details class="chip-more"><summary>Mehr</summary><div class="chip-more-row">' +
+      '<button class="chip chip-util" type="button" data-filter="fit" aria-pressed="' + (ui.ageFit ? "true" : "false") + '">🎯 ' + (ui.ageFit ? "Nur Spiele für " + (age == null ? "dich" : age + " Jahre") : "Alle Spiele zeigen") + " (" + fitCount + ")</button>" +
+      '<button class="chip chip-util" type="button" data-filter="all" aria-pressed="' + (ui.filter === "all" ? "true" : "false") + '">🌟 Alle Spiele</button>' +
+      "</div></details>";
+    wrap.innerHTML = html;
   }
 
   function gameCardHTML(g) {
@@ -1319,7 +1387,9 @@
     if (ui.ageFit && ui.filter !== "fav") visible = visible.filter(fits);
     if (q) visible = visible.filter(g => (g.title + " " + g.desc).toLowerCase().includes(q));
     const totalLabel = $("#libraryTitle");
-    if (totalLabel) totalLabel.textContent = ui.ageFit && ui.filter === "all" ? visible.length + " Spiele für " + (age == null ? "dich" : age + "-Jährige") : GAMES.length + " Lernspiele";
+    if (totalLabel) totalLabel.textContent = "Was möchtest du spielen?";
+    const subLabel = $(".library-sub");
+    if (subLabel) subLabel.textContent = visible.length + " Spiele für " + (age == null ? "dich" : age + "-Jährige") + " · Tippe auf ein Thema!";
     if (!visible.length) {
       let msg = "Nichts gefunden. Versuch es mit einem anderen Wort. 🔍";
       if (ui.filter === "fav" && !q) msg = "Noch keine Lieblinge. Tippe bei einem Spiel auf das Herz 🤍, dann findest du es hier schnell wieder. 💗";
@@ -1328,16 +1398,20 @@
       listEl.innerHTML = '<div class="empty">' + msg + "</div>";
       return;
     }
+    const single = ui.filter === "all" && !q;
+    let shownCat = ui.browseCat;
+    if (single && !visible.some(g => g.cat === shownCat)) shownCat = (CATEGORIES.find(c => visible.some(g => g.cat === c.id)) || {}).id || "";
     let html = "";
     for (const cat of CATEGORIES) {
       const items = visible.filter(g => g.cat === cat.id);
       if (!items.length) continue;
-      html += '<section class="cat-section" data-cat="' + cat.id + '" style="--cat:' + CAT_COLORS[cat.id] + '" aria-labelledby="cat-' + cat.id + '">' +
+      html += '<section class="cat-section' + (single && cat.id === shownCat ? " is-browse" : "") + '" data-cat="' + cat.id + '" style="--cat:' + CAT_COLORS[cat.id] + '" aria-labelledby="cat-' + cat.id + '">' +
         '<div class="cat-head"><h2 id="cat-' + cat.id + '">' + cat.icon + " " + esc(cat.title) + "</h2>" +
         '<span class="cat-count">' + items.length + " " + (items.length === 1 ? "Spiel" : "Spiele") + "</span>" +
         '<span class="cat-sub">' + esc(cat.sub) + "</span></div>" +
         '<div class="cards">' + items.map(gameCardHTML).join("") + "</div></section>";
     }
+    listEl.dataset.single = single ? "1" : "0";
     listEl.innerHTML = html;
   }
 
@@ -1670,7 +1744,6 @@
     else if (game.kind === "catch") startCatchGame();
     else renderCurrent();
     updateHeader();
-    foxSay(foxTipForGame(game), { ms: 8000 });
     try { window.history.pushState({ view: "play", game: id }, ""); } catch (e) { /* ignore */ }
     window.scrollTo(0, 0);
   }
@@ -1704,7 +1777,6 @@
     sfx.click();
     renderCurrent();
     updateHeader();
-    foxSay(foxTipForGame(game), { ms: 8000 });
     window.scrollTo(0, 0);
   }
 
@@ -2331,7 +2403,7 @@
     }
     cancelSpeech();
     if (speechAllowed() && state.sound) speakText("Super, das Bild ist fertig!");
-    foxSay("Super, das Bild ist fertig! 🧩", { ms: 4000 });
+    showToast("🧩 Puzzle fertig!");
     updateProgress();
   }
 
@@ -3252,6 +3324,8 @@
         if (ui.ageFit && ui.filter === "fav") ui.filter = "all";
       } else {
         ui.filter = chip.dataset.filter;
+        if (chip.dataset.filter === "all") { ui.query = ""; ui.browseCat = "sprache"; const si = $("#searchInput"); if (si) si.value = ""; }
+        else if (chip.dataset.filter !== "fav") ui.browseCat = chip.dataset.filter;
       }
       renderGames();
       return;
@@ -3260,6 +3334,7 @@
     if (sum) {
       sfx.click();
       ui.filter = sum.dataset.summitCat;
+      ui.browseCat = sum.dataset.summitCat;
       renderGames();
       const lib = $(".library");
       if (lib && lib.scrollIntoView) lib.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -3764,8 +3839,9 @@
         sfx.click();
         applyTheme(pickBtn.dataset.themePick);
         updateHeroPersonal();
-        renderThemeModal();
-        foxSay("Design gewechselt! Sterne, Sticker und Fortschritt bleiben natürlich.", { ms: 4500 });
+        closeDialog(themeModal);
+        const pickedTheme = THEMES.find(t => t.id === pickBtn.dataset.themePick);
+        showToast("🎨 " + (pickedTheme ? pickedTheme.name : "Design") + " ist an!");
         return;
       }
       const ageBtn = e.target.closest("[data-age]");
