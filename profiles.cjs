@@ -11,9 +11,10 @@ const bands = ['2–4','5–6','7–8','9–14'];
 const derive = promisify(scrypt);
 const params = {N:131072, r:8, p:1, maxmem:192*1024*1024};
 
-module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp, directory, password}) {
-  const salt = randomBytes(16);
-  const verifier = password && password.length >= 16 && password.length <= 256
+module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp, directory, setupHash, password}) {
+  if(password) setupHash = null;
+  let salt = randomBytes(16);
+  let verifier = password && password.length >= 16 && password.length <= 256
     ? scryptSync(password,salt,32,params) : null;
   password = undefined;
   const sessions = new Map(), limits = new Map();
@@ -29,6 +30,13 @@ module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp,
       const {DatabaseSync}=require('node:sqlite');
       db=new DatabaseSync(join(directory,'lernfuchs.sqlite'));
       db.exec('PRAGMA secure_delete=ON; PRAGMA busy_timeout=2000; CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, avatar TEXT NOT NULL, band TEXT NOT NULL, consent INTEGER NOT NULL CHECK(consent=1), created INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS profiles_created ON profiles(created)');
+      db.exec(`PRAGMA foreign_keys=ON;
+        CREATE TABLE IF NOT EXISTS admin_login(singleton INTEGER PRIMARY KEY CHECK(singleton=1),salt BLOB NOT NULL,verifier BLOB NOT NULL);
+        CREATE TABLE IF NOT EXISTS details(id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,parent TEXT NOT NULL,child TEXT NOT NULL,age INTEGER NOT NULL);`);
+      if(!verifier) {
+        const saved=db.prepare('SELECT salt,verifier FROM admin_login WHERE singleton=1').get();
+        if(saved) ({salt,verifier}=saved);
+      }
       purge();
       console.info("Lernfuchs: Profildatenbank bereit.");
     } catch {
@@ -62,7 +70,7 @@ module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp,
       if(!['GET','HEAD'].includes(req.method)) return send(405,{});
       const nonce=randomBytes(18).toString('base64');
       const ready=!!(verifier&&db);
-      const html=page(nonce,ready,signedIn,expires,Boolean(db));
+      const html=page(nonce,ready,signedIn,expires,Boolean(db),Boolean(db && setupHash && !verifier));
       res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store',
         'X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':headers['Content-Security-Policy']+
         "; connect-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'"});
@@ -70,7 +78,8 @@ module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp,
     }
     if(path==='/api/admin/profiles' && req.method==='GET') {
       if(!signedIn || !db) return send(401,{});
-      const records=db.prepare('SELECT substr(id,1,12) AS code,avatar,band,created FROM profiles WHERE created>? ORDER BY created DESC').all(Date.now()-retention);
+      const records=db.prepare('SELECT substr(id,1,12) AS code,avatar,band,created,parent,child,age FROM profiles LEFT JOIN details USING(id) WHERE created>? ORDER BY created DESC').all(Date.now()-retention)
+        .map(({parent,child,age,...p})=>parent===null?p:{...p,parent,child,age});
       return send(200,{records});
     }
     if(req.method!=='POST') return send(405,{});
@@ -85,6 +94,25 @@ module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp,
     }
     if(!db) return send(503,{});
     const ip=clientIp(req);
+    if(path==='/api/admin/delete'){
+      if(!(sessions.get(session)>Date.now())) return send(401,{});
+      if(typeof body.code!=='string'||!/^[a-f0-9]{12}$/.test(body.code)||!Number.isSafeInteger(body.created)) return send(400,{});
+      const result=db.prepare('DELETE FROM profiles WHERE id=(SELECT min(id) FROM profiles WHERE substr(id,1,12)=? AND created=? HAVING count(*)=1)').run(body.code,body.created);
+      return send(result.changes===1?200:404,{});
+    }
+    if(path==='/api/admin/setup'){
+      if(!setupHash || verifier) return send(403,{});
+      if(computing || !allowed('setup:'+ip,6,300000)||!allowed('setup',40,60000)) return send(429,{});
+      if(typeof body.code!=='string'||!timingSafeEqual(Buffer.from(hash(body.code)),Buffer.from(setupHash))) return send(403,{});
+      if(typeof body.password!=='string'||body.password.trim().length<16||body.password.length>256) return send(400,{});
+      computing=true;
+      try {
+        const key=await derive(body.password,salt,32,params);
+        if(!db.prepare('INSERT OR IGNORE INTO admin_login VALUES (1,?,?)').run(salt,key).changes) return send(409,{});
+        verifier=key;
+        return send(201,{});
+      } finally {computing=false;}
+    }
     if(path==='/api/admin/login'){
       if(!verifier) return send(503,{});
       if(computing || !allowed('auth:'+ip,6,300000) || !allowed('auth',35,60000)) return send(429,{});
@@ -107,11 +135,23 @@ module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp,
       return send(200,{});
     }
     if(path!=='/api/profiles') return send(404,{});
-    if(body.consent!==true || Object.keys(body).length!==4 ||
+    const info=body.identity;
+    if(info!==undefined) {
+      const valid=(v,max)=>typeof v==='string' && v.trim().length>0 && v.length<=max && !/[\x00-\x1f\x7f]/.test(v);
+      if(!info || info.consent!==true || Object.keys(info).length!==4 || !valid(info.parent,24) || !valid(info.child,20) ||
+        !Number.isInteger(info.age) || info.age<2 || info.age>14 ||
+        bands[info.age<=4?0:info.age<=6?1:info.age<=8?2:3]!==body.band) return send(400,{});
+    }
+    if(body.consent!==true || Object.keys(body).length!==(info?5:4) ||
       !avatarSet.includes(body.avatar) || !bands.includes(body.band)) return send(400,{});
     if(!allowed('new:'+ip,24,3600000)||!allowed('new',100,60000)) return send(429,{});
     if(db.prepare('SELECT count(*) AS n FROM profiles').get().n>=5000) return send(503,{});
-    db.prepare('INSERT OR IGNORE INTO profiles VALUES (?,?,?,1,?)').run(id,body.avatar,body.band,Date.now());
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const inserted=db.prepare('INSERT OR IGNORE INTO profiles VALUES (?,?,?,1,?)').run(id,body.avatar,body.band,Date.now());
+      if(inserted.changes && info) db.prepare('INSERT INTO details VALUES (?,?,?,?)').run(id,info.parent,info.child,info.age);
+      db.exec('COMMIT');
+    } catch(error) { db.exec('ROLLBACK'); throw error; }
     const {created}=db.prepare('SELECT created FROM profiles WHERE id=?').get(id);
     return send(201,{code:id.slice(0,12),expires:created+retention});
   }

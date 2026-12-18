@@ -73,3 +73,38 @@ test('Freigabe, dauerhafte Speicherung, Admin-Sitzung, Widerruf und Ablauf',asyn
   assert.equal(check.prepare('SELECT count(*) AS n FROM profiles').get().n,0);
   check.close();
 });
+
+test('Einrichtung ist einmalig, Freigaben und Löschung sind getrennt geschützt',async t=>{
+  const directory=mkdtempSync(join(tmpdir(),'lf-admin-'));
+  t.after(()=>{unlinkSync(join(directory,'lernfuchs.sqlite'));rmdirSync(directory)});
+  const code=randomBytes(32).toString('hex');
+  const setupHash=require('node:crypto').createHash('sha256').update(code).digest('hex');
+  const options={directory,password:'',setupHash};
+  const first=await start(t,options);
+  const setup='/api/admin/setup';
+  assert.equal((await first.post(setup,{code:'bad',password})).status,403);
+  assert.equal((await first.post(setup,{code,password:'short'})).status,400);
+  assert.equal((await first.post(setup,{code,password})).status,201);
+  await first.close();
+  const {get,post,close}=await start(t,options);
+  assert.equal((await post(setup,{code,password})).status,403);
+  const auth=await post('/api/admin/login',{user:'Admin',password});
+  const cookie=auth.headers.get('set-cookie').split(';')[0];
+  const identity={consent:true,parent:'Test',child:'Beispiel',age:6};
+  const data={key:randomBytes(32).toString('hex'),consent:true,avatar:'🦊',band:'5–6'};
+  for(const value of [{consent:false},{age:7},{birthdate:'invalid'}])
+    assert.equal((await post('/api/profiles',{...data,identity:{...identity,...value}})).status,400);
+  assert.equal((await post('/api/profiles',{...data,identity})).status,201);
+  const list=async()=> (await (await get('/api/admin/profiles',cookie)).json()).records;
+  const [p]=await list();
+  assert.equal(p.child,identity.child);
+  const del='/api/admin/delete';
+  assert.equal((await post(del,p)).status,401);
+  assert.equal((await post(del,{...p,created:1},cookie)).status,404);
+  assert.equal((await post(del,p,cookie)).status,200);
+  assert.deepEqual(await list(),[]);
+  await close();
+  const db=new (require('node:sqlite').DatabaseSync)(join(directory,'lernfuchs.sqlite'));
+  assert.equal(db.prepare('SELECT count(*) AS n FROM details').get().n,0);
+  db.close();
+});

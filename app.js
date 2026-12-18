@@ -1717,6 +1717,7 @@
             (accounts().length ? 'Dein neues Konto hat eine eigene Kinderliste. Bestehende Profile bleiben bei ihrem Konto.' :
              'Hier richtest du deinen persönlichen Elternzugang ein. Vorhandene Kinderprofile bleiben erhalten.') :
             (accounts().length ? 'Melde dich mit deinem Benutzernamen und Passwort an.' : 'Hier gibt es noch kein Konto. Wähle „Konto erstellen“.'))+'</p>' +
+          '<p class="accountInfo"><a href="/admin">Zur Admin-Verwaltung</a></p>' +
           '<form id="adminLoginForm" novalidate>' +
             '<label class="field" for="adminUser">Benutzername<input id="adminUser" name="username" type="text" autocomplete="username" maxlength="24" autocapitalize="none" spellcheck="false" required></label>' +
             (needsSetup() && app.admin.pin ? '<label class="field">Bisherige PIN<input id="oldAccess" type="password" inputmode="numeric" maxlength="8"></label>' : '') +
@@ -1781,7 +1782,7 @@
     if (!r.ok) throw Error("Profilserver nicht verfügbar");
     return r.json();
   }
-  async function shareNewProfile(id, age, avatar) {
+  async function shareNewProfile(id, age, avatar, named) {
     sharing.add(id);
     try {
       const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), b=>b.toString(16).padStart(2,"0")).join("");
@@ -1789,7 +1790,9 @@
       const local = JSON.parse(localStorage.getItem(APP_KEY));
       if (!local?.children?.some(c=>c.id===id)) throw Error("Profil nicht gespeichert");
       localStorage.setItem(sharePrefix + id, JSON.stringify({key}));
-      const {code,expires} = await profileRequest("/api/profiles", {key, band, avatar, consent:true});
+      const data={key,band,avatar,consent:true};
+      if(named) data.identity={parent:local.admin.username,child:local.children.find(c=>c.id===id).name,age,consent:true};
+      const {code,expires} = await profileRequest("/api/profiles",data);
       if (!/^[a-f0-9]{12}$/.test(code) || !Number.isFinite(expires)) throw Error("Keine Bestätigung");
       localStorage.setItem(sharePrefix + id, JSON.stringify({key,code,expires}));
       if (adminAuthed) showToast("Profil freigegeben");
@@ -1826,8 +1829,12 @@
         '<p class="field-hint">Das Alter wird bei jedem Öffnen neu aus dem Geburtsdatum berechnet. Spiele und Schwierigkeit passen sich automatisch an (z. B. 3–4, 5–6 oder 7–8 Jahre).</p>' +
         '<fieldset class="avatar-picker"><legend>Avatar</legend>' + AVATARS.map(a =>
           '<button class="avatar-opt" type="button" data-avatar="' + a + '" aria-pressed="' + (adminAvatarSel === a ? "true" : "false") + '" aria-label="Avatar ' + a + '">' + a + "</button>").join("") + "</fieldset>" +
-        (editing ? "" :
-          '<label class="switch-row"><input type="checkbox" id="shareProfile"><span><b>Profil freiwillig freigeben</b><br>Ich bin erziehungsberechtigt und stimme zu, dass Lernfuchs für die zentrale Admin-Übersicht Profilcode, Avatar, Altersgruppe und Zeitpunkt der Freigabe 30 Tage bei Railway in Kalifornien (USA) speichert. Name, Geburtstag und Spielstand bleiben auf diesem Gerät. Widerruf hier unter Kinder. Ohne Häkchen bleibt das Profil lokal.</span></label>') +
+        (editing && currentShare(editing.id) ? '<p>Die Freigabe bleibt unverändert. Für neue Angaben zuerst die Freigabe widerrufen.</p>' :
+          '<fieldset><legend>Freiwillige Freigabe</legend>' +
+          '<label class="switch-row"><input type="radio" name="shareMode" checked><span>Nur auf diesem Gerät</span></label>' +
+          '<label class="switch-row"><input type="radio" name="shareMode" id="shareProfile"><span>Profilcode, Avatar, Altersgruppe und Zeitpunkt freigeben</span></label>' +
+          '<label class="switch-row"><input type="radio" name="shareMode" id="shareDetails"><span>Zusätzlich meinen Benutzernamen, den Kindernamen und das Alter in Jahren freigeben</span></label>' +
+          '<p class="field-hint">Mit der Freigabe stimme ich als erziehungsberechtigte Person der Speicherung für die Admin-Übersicht bei Railway in Kalifornien (USA) für 30 Tage zu. Geburtstag und Spielstand bleiben hier. Widerruf unter Kinder.</p></fieldset>') +
         '<p id="childFormError" class="admin-error" role="alert" hidden></p>' +
         '<div class="admin-form-actions"><button class="btn btn-primary" type="submit" id="childSaveBtn">' + (editing ? "Änderungen speichern" : "Kind anlegen") + '</button><button class="btn btn-soft" type="button" id="childCancelBtn">Abbrechen</button></div>' +
         "</form>";
@@ -3886,10 +3893,13 @@
     if (!bd) { fail("Bitte wähle ein gültiges Geburtsdatum."); return; }
     const age = calcAge(birth);
     if (age < 2 || age > 14) { fail("Bitte gib ein Geburtsdatum für ein Kind zwischen 2 und 14 Jahren ein."); return; }
+    const named=!!form.querySelector("#shareDetails")?.checked;
+    const share=named || form.querySelector("#shareProfile")?.checked;
     let shareId = null;
     if (adminEditingId) {
       const c = childById(adminEditingId);
       if (c) {
+        if(share && !currentShare(c.id)) shareId=c.id;
         c.name = name;
         c.birthdate = birth;
         c.avatar = adminAvatarSel;
@@ -3898,14 +3908,14 @@
     } else {
       if (app.children.length >= 12) return fail("Pro Konto sind höchstens 12 Profile möglich.");
       const id = newChildId();
-      if (form.querySelector("#shareProfile")?.checked) shareId = id;
+      if (share) shareId = id;
       app.children.push({ id, name, birthdate: birth, avatar: adminAvatarSel, createdAt: Date.now() });
       saveChildStateTo(id, defaultChildState());
       claimLegacyPip();
       showToast("✓ " + name + " wurde angelegt");
     }
     saveApp();
-    if (shareId) void shareNewProfile(shareId, age, adminAvatarSel);
+    if (shareId) void shareNewProfile(shareId, age, adminAvatarSel, named);
     adminFormOpen = false;
     adminEditingId = null;
     sfx.correct();
