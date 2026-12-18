@@ -5692,3 +5692,14 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
   #foxCompanion #foxBtn {width:62px;height:54px;}
   #profileView .profile-head h1 {font-size:25px;}
 }
+
+#adminGate .admin-card {max-width:480px;padding:clamp(16px,4vw,28px);}
+.accountModes {display:grid;grid-template-columns:1fr 1.18fr;gap:4px;border-radius:17px;padding:5px;background:#e7efef;}
+.accountModes button {border:0;background:transparent;color:#254a50;min-height:46px;font:600 clamp(15px,3.5vw,17px)/1.1 Fredoka,sans-serif;border-radius:13px;padding:8px;cursor:pointer;}
+.accountModes button[aria-pressed=true] {background:#086e62;color:white;box-shadow:0 3px 0 #064f47;}
+.accountInfo,.localAccount {font-size:.94rem;line-height:1.45;color:var(--muted);margin:17px 0;}
+.localAccount {font-size:.82rem;margin-bottom:0;text-align:center;}
+#adminGate .field input {font-size:16px;}
+#adminGate .admin-submit {min-height:48px;}
+#adminPanel .accountUser {font-weight:700;overflow-wrap:anywhere;color:var(--ink);}
+#profileView #familyAccess {margin-top:18px;min-height:44px;display:inline-flex;align-items:center;border:none;background:none;color:#12655a;text-decoration:underline;text-underline-offset:4px;font:500 17px Fredoka,sans-serif;cursor:pointer;}

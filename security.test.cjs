@@ -848,3 +848,81 @@ test('Fino schwebt, bleibt beim Einklappen in Bewegung und respektiert reduziert
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await motion(),'none');
 });
+
+test('Zwei lokale Elternkonten behalten getrennte Kinder und Lernstände',async t=>{
+  const {page}=await openApp(t);
+  await page.setViewportSize({width:360,height:800});
+  await addChild(page,'Mia',7);
+  await enterChild(page,'Mia');
+  await page.evaluate(()=>{progress.coins=8;save()});
+  await backToProfile(page);
+  await page.click('#pickAdminBtn');
+  await page.click('[data-access=create]');
+  const submit=async(user,pw)=>{
+    await page.fill('#adminUser',user);
+    await page.fill('#adminPin',pw);
+    if(await page.locator('#repeatAccess').count()) await page.fill('#repeatAccess',pw);
+    await page.click('#adminLoginForm button[type=submit]');
+  };
+  await submit('ADMIN','Test-Login-Eule-45');
+  await page.waitForSelector('#adminError:not([hidden])');
+  assert.match(await page.innerText('#adminError'),/vergeben/);
+  await submit('Eule','Test-Login-Eule-45');
+  await page.waitForSelector('#adminPanel:not([hidden])');
+  assert.equal(await page.locator('.admin-child').count(),0);
+  await addChild(page,'Jonas',9);
+  await backToProfile(page);
+  assert.equal(await page.locator('.profile-card').count(),1);
+  assert.match(await page.innerText('#profileGrid'),/Jonas/);
+  await page.reload();
+  await page.click('#pickAdminBtn');
+  await submit('admin','Test-Login-Eule-45');
+  await page.waitForSelector('#adminError:not([hidden])');
+  await adminLogin(page);
+  assert.equal(await page.locator('.admin-child').count(),1);
+  assert.match(await page.innerText('#adminContent'),/Mia/);
+  await enterChild(page,'Mia');
+  assert.equal(await page.evaluate(()=>progress.coins),8);
+  await backToProfile(page);
+  await openAdminFromProfile(page);
+  await page.click('#adminLogoutBtn');
+  await page.click('#adminBackBtn');
+  await page.reload();
+  await page.waitForSelector('#resumeAccount');
+  assert.equal(await page.locator('.profile-card').count(),0);
+  await page.click('#resumeAccount');
+  await submit('eule','Test-Login-Eule-45');
+  await page.waitForSelector('#adminPanel:not([hidden])');
+  assert.match(await page.innerText('#adminContent'),/Jonas/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+});
+
+test('Ein bestehender Einzelzugang behält beim ersten Kontowechsel seine Kinder',async t=>{
+  const {page}=await openApp(t);
+  await addChild(page,'Alex',8);
+  await backToProfile(page);
+  // Datenformat vor der Einführung mehrerer Konten.
+  await page.evaluate(()=>{
+    const old=JSON.parse(localStorage.getItem('lernwelt-v2'));
+    delete old.otherAccounts;
+    localStorage.setItem('lernwelt-v2',JSON.stringify(old));
+  });
+  await page.reload();
+  await page.click('#pickAdminBtn');
+  await page.click('[data-access=create]');
+  await page.fill('#adminUser','testkonto');
+  await page.fill('#adminPin','Reh-am-Waldrand-47');
+  await page.fill('#repeatAccess','Reh-am-Waldrand-47');
+  await page.click('#adminLoginForm button[type=submit]');
+  await page.waitForSelector('#adminPanel:not([hidden])');
+  assert.equal(await page.locator('.admin-child').count(),0);
+  await page.click('#adminLogoutBtn');
+  await adminLogin(page);
+  assert.match(await page.innerText('#adminContent'),/Alex/);
+  await page.click('[data-admin-tab="einstellungen"]');
+  await page.fill('#credUser','TESTKONTO');
+  await page.fill('#credPinCur','Test-Login-Dachs-92');
+  await page.click('#credsForm button[type=submit]');
+  await page.waitForSelector('#credsMsg:not([hidden])');
+  assert.match(await page.innerText('#credsMsg'),/vergeben/);
+});

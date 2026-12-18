@@ -391,18 +391,29 @@
     return freshApp;
   }
 
+  let otherAccounts=[];
+  let familySnapshot=null;
   function loadApp() {
     let raw = null;
     try { raw = window.localStorage.getItem(APP_KEY); } catch (e) { return defaultApp(); }
-    if (raw == null) return migrateLegacy() || defaultApp();
+    if(raw==null){
+      const migrated=migrateLegacy();
+      try {familySnapshot=localStorage.getItem(APP_KEY);} catch {}
+      return migrated || defaultApp();
+    }
+    familySnapshot=raw;
     const parsed = safeParse(raw);
     if (parsed === undefined) { storageBroken = true; return defaultApp(); }
+    if(Array.isArray(parsed?.otherAccounts)){
+      otherAccounts=parsed.otherAccounts.map(normalizeApp);
+      if(otherAccounts.some(family=>!family.admin.verifier)) storageBroken=true;
+    }
     return normalizeApp(parsed);
   }
 
   function saveApp() {
     if (storageBroken) return;
-    try { window.localStorage.setItem(APP_KEY, JSON.stringify(app)); } catch (e) { /* ignore */ }
+    try { writeFamily(app,otherAccounts); } catch (e) { /* ignore */ }
   }
 
   function saveState() {
@@ -586,7 +597,48 @@
     return ageProfile(currentAge());
   }
 
-  function needsSetup() { return !app.admin.verifier; }
+  // Das aktive Konto bleibt für vorhandene Installationen im bisherigen Format.
+  // Inaktive Konten und der Wechsel werden gemeinsam in einem Schreibvorgang gesichert.
+  let accessMode="login";
+  const needsSetup=()=>accessMode==="create";
+  const accountName=name=>name.trim().normalize("NFC").toLowerCase();
+  function accounts(){
+    return app.admin.verifier ? [app,...otherAccounts] : otherAccounts;
+  }
+  function findAccount(user){
+    return accounts().find(item=>accountName(item.admin.username)===accountName(user));
+  }
+  function writeFamily(current,others){
+    if(storageBroken || localStorage.getItem(APP_KEY)!==familySnapshot)
+      throw Error("Kontostand hat sich geändert");
+    const next=JSON.stringify({...current,otherAccounts:others});
+    localStorage.setItem(APP_KEY,next);
+    familySnapshot=next;
+  }
+  function switchFamily(next){
+    const others=accounts().filter(item=>item!==next);
+    writeFamily(next,others);
+    otherAccounts=others;
+    app=next;
+    activeChild=null;
+    state=defaultChildState();
+    adminProgressId="";
+    adminEditingId=adminDeleteId=null;
+    adminFormOpen=adminResetConfirm=false;
+    adminAvatarSel="🦊";
+    $("#profileGrid").replaceChildren();
+    applyTheme(app.lastTheme,{save:false});
+  }
+  function signOut(){
+    clearTimeout(adminTimer);
+    adminAuthed=false;
+    pendingNewChild=false;
+    accessMode="login";
+    try { switchFamily(defaultApp()); }
+    catch { showToast("Abmelden nicht gespeichert. Bitte lade die Seite neu."); }
+    renderAdmin();
+  }
+
   async function derivePassword(password, salt) {
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
     const bytes = await crypto.subtle.deriveBits({
@@ -600,18 +652,25 @@
   let adminTimer;
   function renewAdmin() {
     clearTimeout(adminTimer);
-    if(adminAuthed) adminTimer=setTimeout(()=>{ adminAuthed=false; renderAdmin(); }, 300000);
+    if(adminAuthed) adminTimer=setTimeout(signOut,300000);
   }
   window.addEventListener("storage",e=>{
-    if(e.key===APP_KEY || !e.key){
-      const other=safeParse(e.newValue||"null")?.admin;
-      if(!other || other.username!==app.admin.username || other.verifier!==app.admin.verifier || other.pin!==app.admin.pin) location.reload();
+    if(e.key!==APP_KEY && e.key!==null) return;
+    const next=localStorage.getItem(APP_KEY);
+    if(next===familySnapshot) return;
+    const record=safeParse(next||"null");
+    const other=record?.admin;
+    if(!other || other.username!==app.admin.username || other.verifier!==app.admin.verifier ||
+        other.pin!==app.admin.pin || JSON.stringify(record.children)!==JSON.stringify(app.children) ||
+        JSON.stringify(record.otherAccounts||[])!==JSON.stringify(otherAccounts)){
+      location.reload();
+      return;
     }
+    familySnapshot=next;
   });
   function storeAccess(user,verifier) {
-    if(storageBroken) throw Error();
     const admin={...app.admin,username:user,verifier,pin:""};
-    localStorage.setItem(APP_KEY,JSON.stringify({...app,admin}));
+    writeFamily({...app,admin},otherAccounts);
     app.admin=admin;
   }
   async function unlock(form,user,password){
@@ -619,19 +678,27 @@
     const status=safeParse(localStorage.getItem(lock)||"{}")||{};
     if(Date.now()<status.until) return "Bitte warte noch "+Math.ceil((status.until-Date.now())/1000)+" Sekunden.";
     const setup=needsSetup();
-    if(setup && (user.length<3 || password.trim().length<12 || password.length>128))
-      return "Wähle einen Namen ab 3 Zeichen und ein Passwort ab 12 Zeichen.";
+    if(!user || !password) return "Bitte gib Benutzername und Passwort ein.";
+    if(setup && (user.length<3 || user.length>24 || password.trim().length<12 || password.length>128))
+      return "Wähle einen Namen mit 3 bis 24 Zeichen und ein Passwort ab 12 Zeichen.";
     if(setup && password!==form.querySelector("#repeatAccess").value) return "Die Passwörter stimmen nicht überein.";
-    const verifier=setup ? await newVerifier(password) : await derivePassword(password,app.admin.verifier.split(".")[0]);
+    const target=findAccount(user);
+    if(setup && target) return "Dieser Benutzername ist schon vergeben. Melde dich an oder wähle einen anderen Namen.";
+    const verifier=setup ? await newVerifier(password) :
+      await derivePassword(password,target?.admin.verifier.split(".")[0] || "AAAAAAAAAAAAAAAAAAAAAA==");
     if(!form.isConnected || form.closest("[hidden]")) return "Bitte erneut öffnen.";
     const valid=setup ? (!app.admin.pin || (user===app.admin.username && form.querySelector("#oldAccess").value===app.admin.pin))
-      : user===app.admin.username && verifier===app.admin.verifier;
+      : target && verifier===target.admin.verifier;
     if(!valid){
       const count=(Number(status.count)||0)+1;
       localStorage.setItem(lock,JSON.stringify({count,until:count>=5?Date.now()+Math.min(300000,30000*(count-4)):0}));
       return "Zugangsdaten stimmen nicht.";
     }
-    if(setup) storeAccess(user,verifier);
+    if(setup){
+      const fresh=accounts().length ? defaultApp() : app;
+      switchFamily({...fresh,admin:{...fresh.admin,username:user,verifier,pin:""}});
+    } else if(target!==app) switchFamily(target);
+    accessMode="login";
     localStorage.removeItem(lock);
     return "";
   }
@@ -796,11 +863,12 @@
   let quiet=false;
   function foxContextTip() {
     const view=document.body.dataset.view;
+    if(view==="profile" && !app.admin.verifier && otherAccounts.length) return "Bitte einen Erwachsenen, sich anzumelden.";
     if(view==="profile") return app.children.length
       ? "Tippe auf dein Bild. Dann zeige ich dir deine Lernwelten."
       : "Erstelle zusammen mit einem Erwachsenen dein erstes Profil.";
     if(view==="admin") {
-      if(!adminAuthed) return needsSetup()?"Ein Erwachsener legt den Zugang für dieses Gerät an.":"Melde dich mit deinem Elternzugang an.";
+      if(!adminAuthed) return needsSetup()?"Erstelle dein eigenes Konto für diesen Browser.":"Melde dich mit deinem Elternzugang an.";
       if(adminTab==="fortschritt") return "Wähle ein Kind aus, um Fortschritte und Sicherungen zu sehen.";
       if(adminTab==="einstellungen") return "Hier kannst du das Vorlesen und die Designs einstellen.";
       return adminFormOpen?"Wähle ein Bild und einen Spitznamen für dein Kind.":"Über „Neues Kind“ legst du ein weiteres Profil an.";
@@ -1312,9 +1380,13 @@
     if (!grid) return;
     $("#profileView h1").textContent=app.children.length?"Wer lernt heute?":"Hallo, ich bin Fino!";
     if (!app.children.length) {
+      if(!app.admin.verifier && otherAccounts.length){
+        grid.innerHTML='<div class="profile-empty"><p>Melde dich an, um deine Kinderprofile zu sehen.</p><button class="btn btn-primary" type="button" id="resumeAccount">Anmelden oder Konto erstellen</button></div>';
+        return;
+      }
       grid.innerHTML = '<div class="profile-empty"><p>Entdecke 12 Lernwelten und 82 Spiele zum Lesen, Rechnen und Staunen.</p>' +
         '<button class="btn btn-primary" type="button" id="firstChildBtn">Erstes Profil erstellen</button>' +
-        '<div class="profile-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Mit einem Erwachsenen einrichten</div></div>';
+        '<div class="profile-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Mit einem Erwachsenen einrichten</div><button type="button" id="familyAccess">Für Erwachsene</button></div>';
       return;
     }
     grid.innerHTML = app.children.map(c => {
@@ -1594,6 +1666,7 @@
 
   function openAdmin(newChild) {
     pausePip();
+    accessMode=accounts().length ? "login" : "create";
     pendingNewChild = !!newChild;
     adminAuthed = false;
     adminTab = "kinder";
@@ -1636,18 +1709,23 @@
       gate.hidden = false;
       gate.innerHTML =
         '<div class="admin-card">' +
-          '<div class="admin-lock" aria-hidden="true">🔐</div>' +
-          (needsSetup() ? "<h2>Elternzugang einrichten</h2>" : "<h2>Anmeldung für Erwachsene</h2>") +
-          '<p class="admin-lead">Für Eltern und Lehrpersonen auf diesem Gerät</p>' +
+          '<div class="accountModes" role="group" aria-label="Elternzugang">' +
+            '<button type="button" data-access="login" aria-pressed="'+!needsSetup()+'">Anmelden</button>' +
+            '<button type="button" data-access="create" aria-pressed="'+needsSetup()+'">Konto erstellen</button>' +
+          '</div>' +
+          '<p class="accountInfo">'+(needsSetup() ?
+            (accounts().length ? 'Dein neues Konto hat eine eigene Kinderliste. Bestehende Profile bleiben bei ihrem Konto.' :
+             'Hier richtest du deinen persönlichen Elternzugang ein. Vorhandene Kinderprofile bleiben erhalten.') :
+            (accounts().length ? 'Melde dich mit deinem Benutzernamen und Passwort an.' : 'Hier gibt es noch kein Konto. Wähle „Konto erstellen“.'))+'</p>' +
           '<form id="adminLoginForm" novalidate>' +
-            '<label class="field" for="adminUser">Benutzername<input id="adminUser" name="username" type="text" autocomplete="username" maxlength="24" autocapitalize="none" required></label>' +
-            (app.admin.pin ? '<label class="field">Bisherige PIN<input id="oldAccess" type="password" inputmode="numeric" maxlength="8"></label>' : '') +
+            '<label class="field" for="adminUser">Benutzername<input id="adminUser" name="username" type="text" autocomplete="username" maxlength="24" autocapitalize="none" spellcheck="false" required></label>' +
+            (needsSetup() && app.admin.pin ? '<label class="field">Bisherige PIN<input id="oldAccess" type="password" inputmode="numeric" maxlength="8"></label>' : '') +
             '<label class="field" for="adminPin">Passwort<input id="adminPin" name="password" type="password" maxlength="128" autocomplete="'+(needsSetup()?'new':'current')+'-password" required></label>' +
-            (needsSetup()?'<label class="field">Passwort wiederholen<input type="password" id="repeatAccess" maxlength="128" autocomplete="new-password"></label>':'') +
+            (needsSetup()?'<label class="field">Passwort wiederholen<input type="password" id="repeatAccess" maxlength="128" autocomplete="new-password" required></label>':'') +
             '<p id="adminError" class="admin-error" role="alert" hidden></p>' +
-            '<p class="admin-hint">'+(needsSetup()?'Wähle mindestens 12 Zeichen. Merke dir dein Passwort. Es gibt keine Wiederherstellung per E-Mail.':'Nach 5 Minuten ohne Eingabe wirst du abgemeldet.')+'</p>' +
-            '<button class="btn btn-primary admin-submit" type="submit">'+(needsSetup()?'Zugang speichern':'Anmelden')+'</button>' +
-          "</form>" +
+            '<p class="admin-hint">'+(needsSetup()?'Wähle mindestens 12 Zeichen. Es gibt keine Wiederherstellung per E-Mail.':'Nach 5 Minuten ohne Eingabe wirst du abgemeldet.')+'</p>' +
+            '<button class="btn btn-primary admin-submit" type="submit">'+(needsSetup()?'Konto erstellen':'Anmelden')+'</button>' +
+          '</form><p class="localAccount">Die Konten und Lernstände sind nur in diesem Browser verfügbar.</p>' +
         "</div>";
       return;
     }
@@ -1656,7 +1734,7 @@
     panel.hidden = false;
     panel.innerHTML =
       '<div class="admin-card admin-panel-card">' +
-        '<div class="admin-panel-head"><div><h2>Erwachsenenbereich</h2><p class="admin-lead">Kinder verwalten, Fortschritt ansehen und Einstellungen ändern. Alles bleibt auf diesem Gerät.</p></div>' +
+        '<div class="admin-panel-head"><div><h2>Erwachsenenbereich</h2><p class="admin-lead"><span class="accountUser">Konto von '+esc(app.admin.username)+'</span> · Mit „Zurück“ geht es zur Kinderliste.</p></div>' +
         '<button class="btn btn-soft" type="button" id="adminLogoutBtn">Abmelden</button></div>' +
         '<div class="admin-tabs" role="tablist" aria-label="Erwachsenenbereich">' +
           [["kinder", "Kinder"], ["fortschritt", "Fortschritt"], ["einstellungen", "Einstellungen"]].map(t =>
@@ -3818,7 +3896,7 @@
       }
       showToast("✓ Kind gespeichert");
     } else {
-      if (app.children.length >= 12) return fail("Auf diesem Gerät sind höchstens 12 Profile möglich.");
+      if (app.children.length >= 12) return fail("Pro Konto sind höchstens 12 Profile möglich.");
       const id = newChildId();
       if (form.querySelector("#shareProfile")?.checked) shareId = id;
       app.children.push({ id, name, birthdate: birth, avatar: adminAvatarSel, createdAt: Date.now() });
@@ -3843,6 +3921,7 @@
     const fail = m => { if (msg) { msg.textContent = m; msg.hidden = false; } };
     if (await derivePassword(cur,app.admin.verifier.split(".")[0]) !== app.admin.verifier) return fail("Das aktuelle Passwort stimmt nicht.");
     if (user.length < 3 || user.length > 24) return fail("Der Benutzername braucht 3 bis 24 Zeichen.");
+    if (otherAccounts.some(item=>accountName(item.admin.username)===accountName(user))) return fail("Dieser Benutzername ist schon vergeben.");
     if (pinNew || pinRep) {
       if (pinNew.trim().length<12 || pinNew.length>128) return fail("Das neue Passwort braucht mindestens 12 Zeichen.");
       if (pinNew !== pinRep) return fail("Die beiden neuen Passwörter stimmen nicht überein.");
@@ -3861,7 +3940,15 @@
 
   async function onAdminClick(e) {
     if (e.target.closest("#adminBackBtn")) { sfx.click(); adminExit(); return; }
-    if (e.target.closest("#adminLogoutBtn")) { adminAuthed = false; renderAdmin(); return; }
+    if (e.target.closest("#adminLogoutBtn")) { signOut(); return; }
+    if(!adminAuthed){
+      const mode=e.target.closest("[data-access]")?.dataset.access;
+      if(mode && mode!==accessMode){
+        accessMode=mode;
+        renderAdmin();
+      }
+      return;
+    }
     const tabBtn = e.target.closest("[data-admin-tab]");
     if (tabBtn) {
       adminTab = tabBtn.dataset.adminTab;
@@ -3871,7 +3958,6 @@
       renderAdmin();
       return;
     }
-    if (!adminAuthed) return;
     if (e.target.closest("#restoreChild")) return restoreChild(adminProgressId);
     if (e.target.closest("#newChildBtn")) {
       adminFormOpen = true;
@@ -4054,7 +4140,7 @@
       const card = e.target.closest("[data-child]");
       if (card) { sfx.click(); enterChild(card.dataset.child); return; }
       if (e.target.closest("#firstChildBtn") || e.target.closest("#addChildBtn")) { sfx.click(); openAdmin(true); return; }
-      if (e.target.closest("#pickAdminBtn")) { sfx.click(); openAdmin(false); }
+      if (e.target.closest("#pickAdminBtn, #familyAccess, #resumeAccount")) { sfx.click(); openAdmin(false); }
     });
 
     if (adminView) {
