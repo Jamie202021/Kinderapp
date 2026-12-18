@@ -314,9 +314,14 @@ function publicFiles() {
   files.set('/',files.get('/index.html'));
   return files;
 }
-function createServer() {
+function createServer(options={}) {
   const files=publicFiles();
   const guard = require('./guard.cjs')(files);
+  const profiles=require('./profiles.cjs')({
+    headers, sameOrigin, clientIp, readJsonBody,
+    directory: options.directory ?? process.env.RAILWAY_VOLUME_MOUNT_PATH,
+    password: options.password ?? process.env.LERNFUCHS_ADMIN_PASSWORD
+  });
   const server=http.createServer({
     maxHeaderSize:16384, headersTimeout:10000, requestTimeout:15000,
     keepAliveTimeout:5000, connectionsCheckingInterval:3000
@@ -328,6 +333,13 @@ function createServer() {
     if(!guard.accept(req,res,reject,clientIp(req))) return;
     if(req.url.length>2048) return reject(414);
     const pathname=req.url.split('?',1)[0];
+    if(pathname==='/admin' || pathname==='/admin/' || pathname.startsWith('/api/admin/') ||
+       pathname==='/api/profiles' || pathname==='/api/profiles/revoke'){
+      return profiles.handle(req,res,pathname).catch(error=>{
+        if(res.headersSent) return res.destroy();
+        reject([400,413].includes(error.status)?error.status:503);
+      });
+    }
     if(pathname==='/api/tts/status'){
       if(req.method!=='GET' && req.method!=='HEAD') return reject(405,{Allow:'GET, HEAD'});
       if(req.headers['transfer-encoding'] || Number(req.headers['content-length']||0)!==0)
@@ -350,6 +362,7 @@ function createServer() {
     if(file.policy) out['Content-Security-Policy']=file.policy;
     guard.send(req,res,out,file);
   });
+  server.once("close", profiles.close);
   server.maxRequestsPerSocket=100;
   server.maxConnections=512;
   return server;

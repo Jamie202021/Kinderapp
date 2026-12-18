@@ -1650,6 +1650,67 @@
     else { box.innerHTML = adminSettingsHTML(); updateSpeechVoiceHint(); }
   }
 
+  // The revocation key stays separate from game saves and profile exports.
+  const sharePrefix = "lf-railway-share-v1:";
+  const sharing = new Set();
+  function currentShare(id) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(sharePrefix + id));
+      if (raw && /^[a-f0-9]{64}$/.test(raw.key) && (!raw.expires || raw.expires > Date.now())) return raw;
+    } catch {}
+    return null;
+  }
+  function shareInfo(id) {
+    const entry = currentShare(id);
+    if (!entry) return "";
+    const label = /^[a-f0-9]{12}$/.test(entry.code) ?
+      "Profilcode " + entry.code + " · bis " + new Date(entry.expires).toLocaleDateString("de-CH") :
+      "Freigabe noch nicht bestätigt";
+    return '<small>' + label + '</small><button type="button" class="btn btn-soft" data-revoke="' + esc(id) + '">Freigabe widerrufen</button>';
+  }
+  async function profileRequest(path, data) {
+    const r = await fetch(path, {
+      method: "POST", credentials: "omit", redirect: "error", cache: "no-store",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!r.ok) throw Error("Profilserver nicht verfügbar");
+    return r.json();
+  }
+  async function shareNewProfile(id, age, avatar) {
+    sharing.add(id);
+    try {
+      const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), b=>b.toString(16).padStart(2,"0")).join("");
+      const band = age <= 4 ? "2–4" : age <= 6 ? "5–6" : age <= 8 ? "7–8" : "9–14";
+      const local = JSON.parse(localStorage.getItem(APP_KEY));
+      if (!local?.children?.some(c=>c.id===id)) throw Error("Profil nicht gespeichert");
+      localStorage.setItem(sharePrefix + id, JSON.stringify({key}));
+      const {code,expires} = await profileRequest("/api/profiles", {key, band, avatar, consent:true});
+      if (!/^[a-f0-9]{12}$/.test(code) || !Number.isFinite(expires)) throw Error("Keine Bestätigung");
+      localStorage.setItem(sharePrefix + id, JSON.stringify({key,code,expires}));
+      if (adminAuthed) showToast("Profil freigegeben");
+    } catch {
+      if (adminAuthed) showToast("Online-Freigabe nicht bestätigt. Bitte Verbindung prüfen.");
+    } finally {
+      sharing.delete(id);
+      if (adminAuthed && !adminFormOpen && adminTab==="kinder") renderAdminContent();
+    }
+  }
+  async function revokeShare(id) {
+    if (sharing.has(id)) { showToast("Bitte kurz warten."); return false; }
+    const entry = currentShare(id);
+    if (!entry) return true;
+    sharing.add(id);
+    try {
+      await profileRequest("/api/profiles/revoke", {key:entry.key});
+      localStorage.removeItem(sharePrefix + id);
+      return true;
+    } catch {
+      showToast("Widerruf nicht bestätigt. Bitte online erneut versuchen.");
+      return false;
+    } finally { sharing.delete(id); }
+  }
+
   function adminKinderHTML() {
     const today = todayKey();
     if (adminFormOpen) {
@@ -1661,6 +1722,8 @@
         '<p class="field-hint">Das Alter wird bei jedem Öffnen neu aus dem Geburtsdatum berechnet. Spiele und Schwierigkeit passen sich automatisch an (z. B. 3–4, 5–6 oder 7–8 Jahre).</p>' +
         '<fieldset class="avatar-picker"><legend>Avatar</legend>' + AVATARS.map(a =>
           '<button class="avatar-opt" type="button" data-avatar="' + a + '" aria-pressed="' + (adminAvatarSel === a ? "true" : "false") + '" aria-label="Avatar ' + a + '">' + a + "</button>").join("") + "</fieldset>" +
+        (editing ? "" :
+          '<label class="switch-row"><input type="checkbox" id="shareProfile"><span><b>Profil freiwillig freigeben</b><br>Ich bin erziehungsberechtigt und stimme zu, dass Lernfuchs für die zentrale Admin-Übersicht Profilcode, Avatar, Altersgruppe und Zeitpunkt der Freigabe 30 Tage bei Railway in Kalifornien (USA) speichert. Name, Geburtstag und Spielstand bleiben auf diesem Gerät. Widerruf hier unter Kinder. Ohne Häkchen bleibt das Profil lokal.</span></label>') +
         '<p id="childFormError" class="admin-error" role="alert" hidden></p>' +
         '<div class="admin-form-actions"><button class="btn btn-primary" type="submit" id="childSaveBtn">' + (editing ? "Änderungen speichern" : "Kind anlegen") + '</button><button class="btn btn-soft" type="button" id="childCancelBtn">Abbrechen</button></div>' +
         "</form>";
@@ -1675,7 +1738,7 @@
               '<span class="ac-avatar" aria-hidden="true">' + c.avatar + "</span>" +
               '<div class="ac-info"><b>' + esc(c.name) + "</b>" +
               "<small>" + (c.birthdate ? formatBirthdate(c.birthdate) + " · " + (age == null ? "?" : age + " Jahre") + " · " + prof.name + " (" + prof.range + ")" : "Geburtsdatum fehlt · Standard 5–6 Jahre") + "</small>" +
-              "<small>⭐ " + st.stars + " Sterne · 🎁 " + st.stickers.length + " Sticker · 🔁 " + st.mistakes.length + " Fehler zum Üben</small></div>" +
+              "<small>⭐ " + st.stars + " Sterne · 🎁 " + st.stickers.length + " Sticker · 🔁 " + st.mistakes.length + " Fehler zum Üben</small>" + shareInfo(c.id) + "</div>" +
               '<div class="ac-actions"><button class="btn btn-soft" type="button" data-edit-child="' + esc(c.id) + '">Bearbeiten</button><button class="btn btn-soft danger" type="button" data-del-child="' + esc(c.id) + '">Löschen</button></div>' +
               (adminDeleteId === c.id
                 ? '<div class="admin-confirm" role="alert"><p>„' + esc(c.name) + "“ wirklich löschen? Der gesamte Fortschritt dieses Kindes geht verloren.</p>" +
@@ -3719,6 +3782,7 @@
     if (!bd) { fail("Bitte wähle ein gültiges Geburtsdatum."); return; }
     const age = calcAge(birth);
     if (age < 2 || age > 14) { fail("Bitte gib ein Geburtsdatum für ein Kind zwischen 2 und 14 Jahren ein."); return; }
+    let shareId = null;
     if (adminEditingId) {
       const c = childById(adminEditingId);
       if (c) {
@@ -3728,13 +3792,16 @@
       }
       showToast("✓ Kind gespeichert");
     } else {
+      if (app.children.length >= 12) return fail("Auf diesem Gerät sind höchstens 12 Profile möglich.");
       const id = newChildId();
+      if (form.querySelector("#shareProfile")?.checked) shareId = id;
       app.children.push({ id, name, birthdate: birth, avatar: adminAvatarSel, createdAt: Date.now() });
       saveChildStateTo(id, defaultChildState());
       claimLegacyPip();
       showToast("✓ " + name + " wurde angelegt");
     }
     saveApp();
+    if (shareId) void shareNewProfile(shareId, age, adminAvatarSel);
     adminFormOpen = false;
     adminEditingId = null;
     sfx.correct();
@@ -3766,7 +3833,7 @@
     renderAdminContent();
   }
 
-  function onAdminClick(e) {
+  async function onAdminClick(e) {
     if (e.target.closest("#adminBackBtn")) { sfx.click(); adminExit(); return; }
     if (e.target.closest("#adminLogoutBtn")) { adminAuthed = false; renderAdmin(); return; }
     const tabBtn = e.target.closest("[data-admin-tab]");
@@ -3808,9 +3875,20 @@
       renderAdminContent();
       return;
     }
+    const revoke = e.target.closest("[data-revoke]");
+    if (revoke) {
+      if (await revokeShare(revoke.dataset.revoke) && adminAuthed) {
+        showToast("Freigabe widerrufen. Das lokale Profil bleibt erhalten.");
+        if (!adminFormOpen) renderAdminContent();
+      }
+      return;
+    }
     const confirmDel = e.target.closest("[data-confirm-del]");
     if (confirmDel) {
-      deleteChild(confirmDel.dataset.confirmDel);
+      const id = confirmDel.dataset.confirmDel;
+      if (currentShare(id) && !(await revokeShare(id))) return;
+      if (!adminAuthed || adminDeleteId !== id) return;
+      deleteChild(id);
       adminDeleteId = null;
       renderAdminContent();
       return;
