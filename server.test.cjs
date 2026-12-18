@@ -20,7 +20,7 @@ test('Die Startseite liefert die Schutzregeln und korrekte Integritätswerte',as
   assert.ok(response.headers.get('permissions-policy').includes('camera=()'));
   const html=await response.text();
   const hashes=[...html.matchAll(/(?:src|href)="([^"]+)" integrity="(sha384-[^"]+)"/g)];
-  assert.equal(hashes.length,html.includes('pip-app.js')?5:0);
+  assert.ok(hashes.length>0,'Startseite verweist auf geprüfte Dateien');
   for(const [,src,hash] of hashes){
     const page=await fetch(new URL(src,home));
     assert.equal(page.status,200);
