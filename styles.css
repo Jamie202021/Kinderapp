@@ -5702,4 +5702,4 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
 #adminGate .field input {font-size:16px;}
 #adminGate .admin-submit {min-height:48px;}
 #adminPanel .accountUser {font-weight:700;overflow-wrap:anywhere;color:var(--ink);}
-#profileView #familyAccess {margin-top:18px;min-height:44px;display:inline-flex;align-items:center;border:none;background:none;color:#12655a;text-decoration:underline;text-underline-offset:4px;font:500 17px Fredoka,sans-serif;cursor:pointer;}
+#profileView #createParent:not([hidden]), #profileView #familyAccess {margin-top:18px;min-height:44px;display:inline-flex;align-items:center;border:none;background:none;color:#12655a;text-decoration:underline;text-underline-offset:4px;font:500 17px Fredoka,sans-serif;cursor:pointer;}

@@ -905,6 +905,7 @@ test('Ein bestehender Einzelzugang behält beim ersten Kontowechsel seine Kinder
   await page.evaluate(()=>{
     const old=JSON.parse(localStorage.getItem('lernwelt-v2'));
     delete old.otherAccounts;
+    delete old.children[0].locked;
     localStorage.setItem('lernwelt-v2',JSON.stringify(old));
   });
   await page.reload();
@@ -917,7 +918,11 @@ test('Ein bestehender Einzelzugang behält beim ersten Kontowechsel seine Kinder
   await page.click('#adminLoginForm button[type=submit]');
   await page.waitForSelector('#adminPanel:not([hidden])');
   assert.equal(await page.locator('.admin-child').count(),0);
+  const stored=await page.evaluate(()=>localStorage.getItem('lernwelt-v2'));
+  assert.ok(!stored.includes('Alex'));
   await page.click('#adminLogoutBtn');
+  await page.reload();
+  await page.click('#resumeAccount');
   await adminLogin(page);
   assert.match(await page.innerText('#adminContent'),/Alex/);
   await page.click('[data-admin-tab="einstellungen"]');
@@ -988,4 +993,34 @@ test('Zentrale Abmeldung sperrt beide offenen Admin-Tabs',async t=>{
   await first.click('#logout');
   await Promise.all([first,second].map(p=>p.waitForSelector('#login',{timeout:5000})));
   assert.equal(await second.locator('#panel').count(),0);
+});
+
+test('Registrierung ohne Admin über Startseite und Verwaltung, auch mit altem PIN-Konto',async t=>{
+  const {page}=await openApp(t);
+  await page.goto(base+'admin');
+  await page.click('a[href="/#elternkonto"]');
+  await page.waitForSelector('#repeatAccess');
+  await page.evaluate(()=>{
+    localStorage.setItem('lernwelt-v2',JSON.stringify({
+      admin:{username:'Alt',pin:'7359'},children:[{id:'x',name:'Birke',birthdate:'2018-01-01'}]
+    }));
+  });
+  await page.reload();
+  await page.click('#createParent');
+  await page.fill('#adminUser','NeuesKonto');
+  await page.fill('#adminPin','Neuer-Zugang-321');
+  await page.fill('#repeatAccess','Neuer-Zugang-321');
+  await page.click('#adminLoginForm button');
+  await page.waitForSelector('#childForm');
+  const data=await page.evaluate(()=>localStorage.getItem('lernwelt-v2'));
+  assert.ok(!data.includes('Birke'));
+  assert.equal(JSON.parse(data).children.length,0);
+  await page.click('#adminLogoutBtn');
+  await page.reload();
+  await page.click('#resumeAccount');
+  await page.fill('#adminUser','Alt');
+  await page.fill('#adminPin','7359');
+  await page.click('#adminLoginForm button');
+  await page.waitForSelector('#adminPanel:not([hidden])');
+  assert.match(await page.innerText('#adminContent'),/Birke/);
 });

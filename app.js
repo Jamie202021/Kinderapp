@@ -144,6 +144,8 @@
       username: typeof a.username === "string" && a.username.trim() ? a.username.trim().slice(0, 24) : DEFAULT_ADMIN.username,
       verifier: typeof a.verifier==="string" && /^[A-Za-z0-9+/]{22}==\.[A-Za-z0-9+/]{43}=$/.test(a.verifier) ? a.verifier : "",
       pin: !a.verifier && a.pin!=="1234" && typeof a.pin === "string" && /^\d{4,8}$/.test(a.pin) ? a.pin : DEFAULT_ADMIN.pin,
+      ...(a.pendingRekey===true?{pendingRekey:true}:{}),
+      ...(a.legacyPin===true?{legacyPin:true}:{}),
       speech: a.speech !== false,
       lockedThemes: Array.isArray(a.lockedThemes) ? [...new Set(a.lockedThemes.filter(id => validThemes.has(id) && id !== "fuchs"))] : []
     };
@@ -610,7 +612,7 @@
   const needsSetup=()=>accessMode==="create";
   const accountName=name=>name.trim().normalize("NFC").toLowerCase();
   function accounts(){
-    return app.admin.verifier ? [app,...otherAccounts] : otherAccounts;
+    return app.admin.verifier || app.admin.pin ? [app,...otherAccounts] : otherAccounts;
   }
   function findAccount(user){
     return accounts().find(item=>accountName(item.admin.username)===accountName(user));
@@ -656,8 +658,29 @@
     if(family.children.some(c=>!c.locked)) throw Error("Zuerst anmelden");
     return {...family,activeChildId:"",children:family.children.map(({id,locked})=>({id,locked}))};
   }
-  function switchFamily(next,previous,key){
-    const others=accounts().filter(item=>item!==previous).map(item=>item===app?inactive(item):item);
+  // Old releases kept a PBKDF2 verifier but no encrypted copy. Use the
+  // verifier once as a wrapping secret and persist only its domain-separated
+  // digest. The next successful login reseals with the normal password key.
+  async function migrationDigest(verifier){
+    const data=new TextEncoder().encode("lernwelt/migration/v1/"+verifier);
+    return verifier.split(".")[0]+"."+pack(await crypto.subtle.digest("SHA-256",data));
+  }
+  async function parkLegacy(family){
+    if(family.admin.pin){
+      const verifier=await newVerifier(family.admin.pin);
+      const key=await familyKey(family.admin.pin,verifier);
+      const opened=await openFamily(family,key);
+      return inactive({...opened,admin:{...family.admin,verifier,pin:"",legacyPin:true}});
+    }
+    if(family.children.every(c=>c.locked))return inactive(family);
+    const verifier=family.admin.verifier;
+    const key=await familyKey(verifier,verifier);
+    const children=await Promise.all(family.children.map(c=>protectChild(key,c)));
+    const admin={...family.admin,verifier:await migrationDigest(verifier),pendingRekey:true};
+    return inactive({...family,admin,children});
+  }
+  function switchFamily(next,previous,key,parked){
+    const others=accounts().filter(item=>item!==previous).map(item=>item===app?(parked||inactive(item)):item);
     writeFamily(next,others);
     profileKey=key;
     otherAccounts=others;
@@ -712,6 +735,7 @@
   });
   function storeAccess(user,verifier,key,children) {
     const admin={...app.admin,username:user,verifier,pin:""};
+    if(verifier!==app.admin.verifier) delete admin.legacyPin;
     writeFamily({...app,admin,children},otherAccounts);
     profileKey=key;
     app.children=children;
@@ -720,34 +744,40 @@
   async function unlock(form,user,password){
     const lock="lernwelt-access";
     const status=safeParse(localStorage.getItem(lock)||"{}")||{};
-    if(Date.now()<status.until) return "Bitte warte noch "+Math.ceil((status.until-Date.now())/1000)+" Sekunden.";
     const setup=needsSetup();
+    if(!setup && Date.now()<status.until) return "Bitte warte noch "+Math.ceil((status.until-Date.now())/1000)+" Sekunden.";
     if(!user || !password) return "Bitte gib Benutzername und Passwort ein.";
     if(setup && (user.length<3 || user.length>24 || password.trim().length<12 || password.length>128))
       return "Wähle einen Namen mit 3 bis 24 Zeichen und ein Passwort ab 12 Zeichen.";
     if(setup && password!==form.querySelector("#repeatAccess").value) return "Die Passwörter stimmen nicht überein.";
     const target=findAccount(user);
     if(setup && target) return "Dieser Benutzername ist schon vergeben. Melde dich an oder wähle einen anderen Namen.";
-    const verifier=setup ? await newVerifier(password) :
+    const verifier=setup || target?.admin.pin ? await newVerifier(password) :
       await derivePassword(password,target?.admin.verifier.split(".")[0] || "AAAAAAAAAAAAAAAAAAAAAA==");
     if(!form.isConnected || form.closest("[hidden]")) return "Bitte erneut öffnen.";
-    const valid=setup ? (!app.admin.pin || (user===app.admin.username && form.querySelector("#oldAccess").value===app.admin.pin))
-      : target && verifier===target.admin.verifier;
+    const valid=setup || (target && (target.admin.pin ? password===target.admin.pin :
+      (target.admin.pendingRekey ? await migrationDigest(verifier) : verifier)===target.admin.verifier));
     if(!valid){
       const count=(Number(status.count)||0)+1;
       localStorage.setItem(lock,JSON.stringify({count,until:count>=5?Date.now()+Math.min(300000,30000*(count-4)):0}));
       return "Zugangsdaten stimmen nicht.";
     }
-    if(target!==app && app.admin.verifier && app.children.some(c=>!c.locked))
-      return "Bitte melde dich zuerst bei "+app.admin.username+" an, um die bisherigen Profile zu schützen.";
     const fresh=accounts().length ? defaultApp() : app;
     const next=setup ? {...fresh,admin:{...fresh.admin,username:user,verifier,pin:""}} : target;
     const key=await familyKey(password,verifier);
-    const opened=await openFamily(next,key);
+    const rekey=next.admin.pendingRekey;
+    const opened=await openFamily(next,rekey ? await familyKey(verifier,verifier) : key);
+    if(rekey){
+      opened.children=await Promise.all(opened.children.map(c=>protectChild(key,c)));
+      opened.admin={...opened.admin};
+      delete opened.admin.pendingRekey;
+    }
+    opened.admin={...opened.admin,pin:"",verifier,...(opened.admin.pin?{legacyPin:true}:{})};
+    const parked=target!==app && (app.admin.verifier || app.admin.pin) ? await parkLegacy(app) : null;
     if(!form.isConnected || form.closest("[hidden]")) return "Bitte erneut öffnen.";
-    switchFamily(opened,target,key);
+    switchFamily(opened,target,key,parked);
     accessMode="login";
-    localStorage.removeItem(lock);
+    if(!setup)localStorage.removeItem(lock);
     return "";
   }
 
@@ -1426,14 +1456,15 @@
     }
     const grid = $("#profileGrid");
     if (!grid) return;
+    $("#createParent").hidden=!accounts().length && !app.children.length;
     $("#profileView h1").textContent=app.children.length?"Wer lernt heute?":"Hallo, ich bin Fino!";
     if (!app.children.length) {
       if(!app.admin.verifier && otherAccounts.length){
-        grid.innerHTML='<div class="profile-empty"><p>Melde dich an, um deine Kinderprofile zu sehen.</p><button class="btn btn-primary" type="button" id="resumeAccount">Anmelden oder Konto erstellen</button></div>';
+        grid.innerHTML='<div class="profile-empty"><p>Melde dich an, um deine Kinderprofile zu sehen.</p><button class="btn btn-primary" type="button" id="resumeAccount">Anmelden</button></div>';
         return;
       }
       grid.innerHTML = '<div class="profile-empty"><p>Entdecke 12 Lernwelten und 82 Spiele zum Lesen, Rechnen und Staunen.</p>' +
-        '<button class="btn btn-primary" type="button" id="firstChildBtn">Erstes Profil erstellen</button>' +
+        '<button class="btn btn-primary" type="button" id="firstChildBtn">' + (accounts().length?"Kind hinzufügen":"Elternkonto erstellen") + '</button>' +
         '<div class="profile-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Mit einem Erwachsenen einrichten</div><button type="button" id="familyAccess">Für Erwachsene</button></div>';
       return;
     }
@@ -1712,9 +1743,9 @@
 
   /* ================= ADMINBEREICH ================= */
 
-  function openAdmin(newChild) {
+  function openAdmin(newChild,create=false) {
     pausePip();
-    accessMode=accounts().length ? "login" : "create";
+    accessMode=!create && accounts().length ? "login" : "create";
     pendingNewChild = !!newChild;
     adminAuthed = false;
     adminTab = "kinder";
@@ -1765,11 +1796,10 @@
             (accounts().length ? 'Dein neues Konto hat eine eigene Kinderliste. Bestehende Profile bleiben bei ihrem Konto.' :
              'Hier richtest du deinen persönlichen Elternzugang ein. Vorhandene Kinderprofile bleiben erhalten.') :
             (accounts().length ? 'Melde dich mit deinem Benutzernamen und Passwort an.' : 'Hier gibt es noch kein Konto. Wähle „Konto erstellen“.'))+'</p>' +
-          (accounts().some(f=>f.children.some(c=>!c.locked)) ?
-            '<p class="accountInfo">Für den Schutz älterer Kinderprofile bitte jedes bisherige Elternkonto einmal anmelden und danach abmelden.</p>' : '') +
+          (!needsSetup() && accounts().some(f=>f.admin.pin || f.admin.legacyPin) ?
+            '<p class="accountInfo">Bei älteren Konten gilt die bisherige PIN als Passwort. Bitte ändere sie nach der Anmeldung in den Einstellungen.</p>' : '') +
           '<form id="adminLoginForm" novalidate>' +
             '<label class="field" for="adminUser">Benutzername<input id="adminUser" name="username" type="text" autocomplete="username" maxlength="24" autocapitalize="none" spellcheck="false" required></label>' +
-            (needsSetup() && app.admin.pin ? '<label class="field">Bisherige PIN<input id="oldAccess" type="password" inputmode="numeric" maxlength="8"></label>' : '') +
             '<label class="field" for="adminPin">Passwort<input id="adminPin" name="password" type="password" maxlength="128" autocomplete="'+(needsSetup()?'new':'current')+'-password" required></label>' +
             (needsSetup()?'<label class="field">Passwort wiederholen<input type="password" id="repeatAccess" maxlength="128" autocomplete="new-password" required></label>':'') +
             '<p id="adminError" class="admin-error" role="alert" hidden></p>' +
@@ -4203,6 +4233,7 @@
     if (profileView) profileView.addEventListener("click", e => {
       const card = e.target.closest("[data-child]");
       if (card) { sfx.click(); enterChild(card.dataset.child); return; }
+      if (e.target.closest("#createParent")) { openAdmin(true,true); return; }
       if (e.target.closest("#firstChildBtn") || e.target.closest("#addChildBtn")) { sfx.click(); openAdmin(true); return; }
       if (e.target.closest("#pickAdminBtn, #familyAccess, #resumeAccount")) { sfx.click(); openAdmin(false); }
     });
@@ -4319,6 +4350,10 @@
     bindPuzzleDrag();
     registerServiceWorker();
     showProfileView();
+    if(location.hash==="#elternkonto"){
+      history.replaceState(null,"",location.pathname+location.search);
+      openAdmin(true,true);
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
