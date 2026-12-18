@@ -5510,3 +5510,17 @@ html[data-theme] body #pipRoot .rail-more button { font-size: .84rem !important;
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
 
+
+#pipRoot .pipCoach, #pipRoot .pipShop {
+  margin:12px 0 16px; padding:12px 16px; border:1px solid #bbddd8;
+  border-radius:18px; color:#184c55; background:#effbf7;
+}
+#pipRoot .pipCoach { display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-between; }
+#pipRoot .pipShop summary { cursor:pointer; font-weight:800; padding:5px; }
+#pipRoot .pipShop > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr)); gap:10px; margin-top:12px; }
+#pipRoot .pipShop canvas { display:block; width:min(100%,110px); margin:auto; }
+#pipRoot :is(.pipShop,.pipCoach) button { background:white; padding:10px; color:#164c58; border:1px solid #bbddd8; border-radius:14px; font-weight:700; min-height:44px; white-space:normal; }
+#pipRoot .pipShop button:disabled { background:#dcf0ed; }
+@media (min-width:740px) and (max-width:1100px) {
+  #pipRoot .tiles.worlds-all {grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+}

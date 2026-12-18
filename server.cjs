@@ -172,22 +172,16 @@ async function handleTtsStatus(req, res) {
   sendApi(res, 200, payload, req.method);
 }
 function sameOrigin(req) {
-  const origin = req.headers.origin;
-  if (!origin) return true;
-  try {
-    const url = new URL(origin);
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
-    const forwarded = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
-    const hosts = [req.headers.host, forwarded].filter(Boolean);
-    if (hosts.includes(url.host)) return true;
-    return String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'same-origin';
-  } catch (e) {
-    return false;
-  }
+  const site=req.headers['sec-fetch-site'];
+  const host=req.headers.host;
+  const local=/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+  return (!site || site==='same-origin') &&
+    (req.headers.origin==='https://'+host || (local && req.headers.origin==='http://'+host));
 }
 function clientIp(req) {
-  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return forwarded || (req.socket && req.socket.remoteAddress) || 'unknown';
+  const ip=req.headers['x-real-ip'];
+  return process.env.RAILWAY_ENVIRONMENT_ID && require('node:net').isIP(ip||'')
+    ? ip : req.socket.remoteAddress;
 }
 async function handleTts(req, res) {
   if (!sameOrigin(req)) return sendApi(res, 403, { error: 'bad_origin' }, req.method);
@@ -206,7 +200,7 @@ async function handleTts(req, res) {
   if (!/^(de-CH|gsw|gsw-CH)(-|$)/i.test(lang)) return sendApi(res, 400, { error: 'unsupported_language' }, req.method);
   const key = ttsKey();
   if (!key) return sendApi(res, 503, { error: 'tts_not_configured' }, req.method);
-  if (!allowTtsRequest(ip)) return sendApi(res, 429, { error: 'rate_limited' }, req.method, { 'Retry-After': '30' });
+  if (!allowTtsRequest("all") || !allowTtsRequest(ip)) return sendApi(res, 429, { error: 'rate_limited' }, req.method, { 'Retry-After': '30' });
 
   const dialect = ttsDialect();
   const voice = ttsVoice();
@@ -214,8 +208,7 @@ async function handleTts(req, res) {
   const cached = ttsCacheGet(cacheKey);
   if (cached) return sendAudio(req, res, cached.buffer, cached.type, 'hit');
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 11000);
+  const signal = AbortSignal.timeout(11000);
   let upstream;
   try {
     upstream = await fetch(TTS_ENDPOINT, {
@@ -235,24 +228,21 @@ async function handleTts(req, res) {
         style: TTS_STYLE,
         format: 'mp3'
       }),
-      signal: controller.signal
+      signal, redirect:'error'
     });
   } catch (error) {
-    clearTimeout(timer);
-    return sendApi(res, error && error.name === 'AbortError' ? 504 : 502, { error: error && error.name === 'AbortError' ? 'tts_timeout' : 'tts_unreachable' }, req.method);
+
+    return sendApi(res, signal.aborted ? 504 : 502, { error: signal.aborted ? 'tts_timeout' : 'tts_unreachable' }, req.method);
   }
-  clearTimeout(timer);
+
 
   if (!upstream.ok) {
-    let detail = '';
-    try { detail = (await upstream.text()).slice(0, 600); } catch (e) { /* ignore */ }
-    let code = '';
-    try { code = (JSON.parse(detail).error || {}).code || ''; } catch (e) { /* ignore */ }
+    await upstream.body?.cancel();
     if ((upstream.status === 401 || upstream.status === 403) && !ttsAuthWarned) {
       ttsAuthWarned = true;
       console.warn('[tts] Suisse Speech hat den Schlüssel abgelehnt (' + upstream.status + '). Vorlesen nutzt die Gerätestimme.');
     } else if (upstream.status !== 401 && upstream.status !== 403) {
-      console.warn('[tts] Suisse Speech Fehler ' + upstream.status + (code ? ' ' + code : ''));
+      console.warn('[tts] Suisse Speech Fehler ' + upstream.status);
     }
     if (upstream.status === 429) {
       const retry = Math.max(5, Math.min(60, Number(upstream.headers.get('retry-after')) || 30));
@@ -265,7 +255,14 @@ async function handleTts(req, res) {
   if (!/^audio\//i.test(type)) return sendApi(res, 502, { error: 'tts_bad_audio' }, req.method);
   let buffer;
   try {
-    buffer = Buffer.from(await upstream.arrayBuffer());
+    const chunks=[];
+    let size=0;
+    for await(const chunk of upstream.body){
+      size+=chunk.length;
+      if(size>6*1024*1024) throw Error('audio_limit');
+      chunks.push(chunk);
+    }
+    buffer=Buffer.concat(chunks,size);
   } catch (error) {
     return sendApi(res, 502, { error: 'tts_bad_audio' }, req.method);
   }
@@ -319,6 +316,7 @@ function publicFiles() {
 }
 function createServer() {
   const files=publicFiles();
+  const guard = require('./guard.cjs')(files);
   const server=http.createServer({
     maxHeaderSize:16384, headersTimeout:10000, requestTimeout:15000,
     keepAliveTimeout:5000, connectionsCheckingInterval:3000
@@ -327,6 +325,7 @@ function createServer() {
       res.writeHead(status,{...headers,...extra,'Cache-Control':'no-store','Content-Length':0});
       res.end();
     };
+    if(!guard.accept(req,res,reject,clientIp(req))) return;
     if(req.url.length>2048) return reject(414);
     const pathname=req.url.split('?',1)[0];
     if(pathname==='/api/tts/status'){
@@ -337,7 +336,10 @@ function createServer() {
     }
     if(pathname==='/api/tts'){
       if(req.method!=='POST') return reject(405,{Allow:'POST'});
-      return handleTts(req,res);
+      if(!sameOrigin(req)) return reject(403);
+      if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||'')) return reject(415);
+      if(Number(req.headers['content-length'])>TTS_BODY_LIMIT) return reject(413,{Connection:'close'});
+      return guard.voice(req,res,reject,handleTts);
     }
     if(req.method!=='GET' && req.method!=='HEAD') return reject(405,{Allow:'GET, HEAD'});
     if(req.headers['transfer-encoding'] || Number(req.headers['content-length']||0)!==0)
@@ -346,8 +348,7 @@ function createServer() {
     if(!file) return reject(404);
     const out={...headers,'Content-Type':file.type,'Content-Length':file.data.length};
     if(file.policy) out['Content-Security-Policy']=file.policy;
-    res.writeHead(200,out);
-    res.end(req.method==='HEAD'?undefined:file.data);
+    guard.send(req,res,out,file);
   });
   server.maxRequestsPerSocket=100;
   server.maxConnections=512;

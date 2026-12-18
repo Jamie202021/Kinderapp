@@ -1,5 +1,5 @@
 /* Lernfuchs Service Worker – Offline-Cache mit Versionierung */
-const CACHE_VERSION = "lernfuchs-v4.3.1";
+const CACHE_VERSION = "lernfuchs-v4.4.0";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -54,7 +54,11 @@ self.addEventListener("fetch", event => {
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE_VERSION);
     if(req.mode==="navigate"){
-      try { return await fetch(req); } catch { return (await cache.match("./index.html"))||Response.error(); }
+      try {
+        const response=await fetch(req);
+        if(response.status<500) return response;
+        return (await cache.match("./index.html"))||response;
+      } catch { return (await cache.match("./index.html"))||Response.error(); }
     }
     return (await cache.match(url.href))||fetch(req);
   })());

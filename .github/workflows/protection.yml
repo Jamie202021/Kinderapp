@@ -24,4 +24,4 @@ jobs:
           sudo freshclam
           clamscan --recursive --infected --exclude-dir='^\./\.git$' .
       - name: Auslieferung und Schutzregeln prüfen
-        run: node --test server.test.cjs
+        run: node --test server.test.cjs quality.test.cjs

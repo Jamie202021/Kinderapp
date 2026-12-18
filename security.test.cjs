@@ -148,7 +148,8 @@ async function openApp(t, opts = {}) {
 async function adminLogin(page) {
   await page.waitForSelector('#adminLoginForm');
   await page.fill('#adminUser', 'admin');
-  await page.fill('#adminPin', '1234');
+  await page.fill('#adminPin', 'Test-Login-Dachs-92');
+  if(await page.locator('#repeatAccess').count()) await page.fill('#repeatAccess','Test-Login-Dachs-92');
   await page.click('#adminLoginForm button[type=submit]');
   await page.waitForSelector('#adminPanel:not([hidden])');
 }
@@ -327,23 +328,24 @@ test('Nicht lesbare Spielstände werden beim Start nicht überschrieben', async 
   assert.equal(await page.evaluate(key => localStorage.getItem(key), APP_KEY), saved);
 });
 
-test('Kinder anlegen: Standard-PIN erklärt, falsche PIN abgelehnt, Alter passt Spiele an', async t => {
+test('Kinder anlegen: Passwort einrichten, kurze Eingabe abgelehnt, Alter passt Spiele an', async t => {
   const { page } = await openApp(t);
   await page.click('#firstChildBtn');
   await page.waitForSelector('#adminLoginForm');
   // Hinweis auf Standard-PIN ist sichtbar, bevor man angemeldet ist
   const hint = await page.locator('.admin-hint').innerText();
-  assert.match(hint, /admin/);
-  assert.match(hint, /1234/);
+  assert.match(hint, /12 Zeichen/);
+  assert.doesNotMatch(hint, /1234/);
   // Falsche PIN wird abgelehnt
   await page.fill('#adminUser', 'admin');
   await page.fill('#adminPin', '0000');
   await page.click('#adminLoginForm button[type=submit]');
-  await page.waitForTimeout(120);
+  await page.waitForSelector('#adminError:not([hidden])');
   assert.equal(await page.locator('#adminError').isVisible(), true);
   assert.equal(await page.locator('#adminPanel').isVisible(), false);
   await page.fill('#adminUser', 'admin');
-  await page.fill('#adminPin', '1234');
+  await page.fill('#adminPin', 'Test-Login-Dachs-92');
+  if(await page.locator('#repeatAccess').count()) await page.fill('#repeatAccess','Test-Login-Dachs-92');
   await page.click('#adminLoginForm button[type=submit]');
   await page.waitForSelector('#adminPanel:not([hidden])');
 
@@ -530,7 +532,7 @@ test('Gipfelfahnen: 10 Aufgaben mit 8 richtigen hissen die erste Fahne', async t
   assert.match(await card.textContent(), /Noch 20 Aufgaben bis Fahne 2/);
 });
 
-test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, PIN ändern', async t => {
+test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, Passwort ändern', async t => {
   const { page } = await openApp(t);
   await openAdminFromProfile(page);
   await addChild(page, 'Lina', 5);
@@ -580,27 +582,28 @@ test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, PIN änd
   assert.equal(await page.locator('#setSpeech').isChecked(), false);
 
   await page.fill('#credPinCur', '9999');
-  await page.fill('#credPinNew', '5678');
-  await page.fill('#credPinRep', '5678');
+  await page.fill('#credPinNew', 'Test-Login-Fisch-45');
+  await page.fill('#credPinRep', 'Test-Login-Fisch-45');
   await page.click('#credsForm button[type=submit]');
-  await page.waitForTimeout(100);
-  assert.match(await page.locator('#credsMsg').innerText(), /aktuelle PIN/);
-  await page.fill('#credPinCur', '1234');
-  await page.fill('#credPinNew', '5678');
-  await page.fill('#credPinRep', '5678');
+  await page.waitForSelector('#credsMsg:not([hidden])');
+  assert.match(await page.locator('#credsMsg').innerText(), /aktuelle Passwort/);
+  await page.fill('#credPinCur', 'Test-Login-Dachs-92');
+  await page.fill('#credPinNew', 'Test-Login-Fisch-45');
+  await page.fill('#credPinRep', 'Test-Login-Fisch-45');
   await page.click('#credsForm button[type=submit]');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(()=>document.querySelector('#credPinCur').value==='');
 
   await page.click('#adminLogoutBtn');
   await page.waitForSelector('#adminLoginForm');
   assert.doesNotMatch(await page.locator('.admin-hint').innerText(), /1234/);
   await page.fill('#adminUser', 'admin');
-  await page.fill('#adminPin', '1234');
+  await page.fill('#adminPin', 'Test-Login-Dachs-92');
+  if(await page.locator('#repeatAccess').count()) await page.fill('#repeatAccess','Test-Login-Dachs-92');
   await page.click('#adminLoginForm button[type=submit]');
-  await page.waitForTimeout(120);
+  await page.waitForSelector('#adminError:not([hidden])');
   assert.equal(await page.locator('#adminError').isVisible(), true);
   await page.fill('#adminUser', 'admin');
-  await page.fill('#adminPin', '5678');
+  await page.fill('#adminPin', 'Test-Login-Fisch-45');
   await page.click('#adminLoginForm button[type=submit]');
   await page.waitForSelector('#adminPanel:not([hidden])');
   await page.click('#adminBackBtn');
@@ -758,4 +761,31 @@ test('Vereinte App bleibt auf 768×1024 und 390×844 ohne Querscrollen', async t
     assert.ok(await page.locator('.game-card').count() > 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Lernwelt ohne Querscrollen ' + size.width);
   }
+});
+
+test('Elternzugang, Tagesprämie, Kleidung und lokale Sicherung',async t=>{
+  const {page}=await openApp(t);
+  await addChild(page,'Robin',8);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('lernwelt-v2')));
+  assert.equal(saved.admin.pin,'');
+  assert.equal(saved.admin.verifier.length,69);
+  assert.ok(!JSON.stringify(saved).includes('Test-Login'));
+  await enterChild(page,'Robin');
+  await page.evaluate(()=>{progress.daily=10;showPage('worlds');});
+  await page.locator('.pipCoach button',{hasText:'abholen'}).click();
+  assert.equal(await page.evaluate(()=>progress.coins),5);
+  assert.equal(await page.locator('.pipCoach button',{hasText:'abholen'}).count(),0);
+  await page.evaluate(()=>showPage('arcade'));
+  await page.click('.pipShop summary');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('.pipShop button').nth(1).click();
+  assert.deepEqual(await page.evaluate(()=>[progress.coins,progress.outfit]),[2,1]);
+  await backToProfile(page);
+  await openAdminFromProfile(page);
+  await page.click('[data-admin-tab="fortschritt"]');
+  await page.locator('summary',{hasText:'Lokale Sicherung'}).click();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.click('#restoreChild');
+  await enterChild(page,'Robin');
+  assert.equal(await page.evaluate(()=>progress.coins),4);
 });

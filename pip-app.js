@@ -314,6 +314,9 @@ function cleanProgress(data) {
   };
   for(const key of ['stars','daily','rounds','perfect']) state[key]=validCount(data[key])?data[key]:0;
   state.coins=validCount(data.coins)?data.coins:4;
+  state.owned=[...new Set([0,...list(data.owned).filter(i=>[1,2,3].includes(i))])];
+  state.outfit=state.owned.includes(data.outfit)?data.outfit:0;
+  state.bonus=data.bonus===today()?data.bonus:'';
   state.perfect=Math.min(state.perfect,state.rounds);
   const finished=new Set(list(data.trails));
   // Vor der Einführung des Bergpfads zählten gespielte Spiele zur ersten Etappe.
@@ -456,12 +459,12 @@ const trails=[
   {name:'Üben',size:35},
   {name:'Meistern',size:50}
 ];
-function drawPip(canvas,pose) {
+function drawPip(canvas,pose,outfit=progress.outfit) {
   canvas.width=320;
   canvas.height=340;
   const ctx=canvas.getContext('2d');
   ctx.scale(2,2);
-  const navy='#26394b', orange='#f99b25', teal='#099e90', white='#fffdf6';
+  const navy='#26394b', orange='#f99b25', teal=outfits[outfit][1], white='#fffdf6';
   function oval(x,y,rx,ry,color,angle=0) {
     ctx.fillStyle=color;
     ctx.beginPath();
@@ -503,7 +506,7 @@ function drawPip(canvas,pose) {
   ctx.rotate(-.12);
   oval(0,-24,11,11,'#ffbd42');
   shape('M-42 3 C-42 -36 42 -36 42 3 Z',teal);
-  ctx.fillStyle='#33c2a5';
+  ctx.fillStyle=outfits[outfit][2];
   ctx.beginPath();
   ctx.roundRect(-46,-5,92,15,7);
   ctx.fill();
@@ -574,6 +577,11 @@ function paintMountain(canvas,leg) {
     ['#f9d4a7','#c4aac6','#858eb7','#f2eff9'],
     ['#8b9bda','#777dbc','#53669e','#e5ecff']
   ][leg];
+  const season=Math.floor(((new Date().getMonth()+1)%12)/3);
+  if(theme==='fuchs' && season){
+    colors[3]=['','#e5f4da','#d4f0da','#ffedcd'][season];
+    colors[2]=['','#689f91','#388d85','#ae724d'][season];
+  }
   const sky=ctx.createLinearGradient(0,0,0,215);
   sky.addColorStop(0,colors[0]);
   sky.addColorStop(1,'#fff9dc');
@@ -1069,6 +1077,7 @@ function worldMenu() {
   lead.className='pipLead';
   lead.textContent='Wähle ein Thema und lerne Schritt für Schritt.';
   content.append(lead);
+  coach();
   const path=stations();
   const next=path.find(stop=>!stop.passed);
   if(next && (progress.climbs[next.key]?.attempt || clearedCount(next)>0 || path.some(stop=>stop.passed))) {
@@ -1158,11 +1167,71 @@ function gameArt(id){
   ];
   return '<svg viewBox="0 0 180 100" aria-hidden="true" text-anchor="middle" font-size="22" font-weight="900">'+art[id]+'</svg>';
 }
+const outfits=[
+  ['Gletscher','#099e90','#33c2a5',0],
+  ['Himbeere','#ae2954','#ef5774',3],
+  ['Blaubeere','#4945a4','#8273ea',5],
+  ['Sonnenhut','#c65b13','#ffad22',7]
+];
+function wardrobe(area){
+  const shop=document.createElement('details');
+  shop.className='pipShop';
+  const summary=document.createElement('summary');
+  summary.textContent='Pips Kleiderschrank';
+  shop.append(summary);
+  const row=document.createElement('div');
+  for(const [id,[name,,,price]] of outfits.entries()){
+    const owned=progress.owned.includes(id);
+    const item=button('',()=>{
+      if(!owned){
+        if(progress.coins<price || !confirm(name+' für '+price+' Münzen kaufen?')) return;
+        progress.coins-=price;
+        progress.owned.push(id);
+      }
+      progress.outfit=id;
+      save();
+      showPage('arcade',true);
+      content.querySelector('.pipShop').open=true;
+    });
+    const art=document.createElement('canvas');
+    drawPip(art,'wave',id);
+    item.append(art,name,document.createElement('br'),progress.outfit===id?'Angezogen':owned?'Anziehen':price+' Münzen');
+    item.disabled=progress.outfit===id || (!owned && progress.coins<price);
+    row.append(item);
+  }
+  shop.append(row);
+  area.append(shop);
+}
+function coach(){
+  const card=document.createElement('section');
+  card.className='pipCoach';
+  const label=document.createElement('strong');
+  label.textContent=progress.bonus===today()?'Tagesziel erreicht · +1 Münze':'Heute 10 richtige Antworten · '+Math.min(10,progress.daily)+'/10';
+  card.append(label);
+  if(progress.errors.length){
+    const counts=new Map();
+    for(const task of progress.errors) counts.set(task.id,(counts.get(task.id)||0)+1);
+    const target=[...counts].sort((a,b)=>b[1]-a[1])[0][0];
+    card.append(button('Übe weiter · '+games[target][1],()=>start(-2,null,null,target)));
+  } else if(progress.daily<10) card.append(button('Mischrunde starten',()=>start(-1)));
+  if(progress.daily>=10 && progress.bonus!==today()){
+    card.append(button('1 Münze abholen',()=>{
+      updateDay();
+      if(progress.daily<10 || progress.bonus===today()) return;
+      progress.bonus=today();
+      progress.coins++;
+      save();
+      showPage('worlds',true);
+    }));
+  }
+  content.append(card);
+}
 function hall(){
   const area=document.createElement('section');
   area.className='arcade';
   area.innerHTML='<h2>Spielhalle</h2><p>Ein neuer Lernschritt bringt 2 Münzen. Eine Spielrunde kostet 1 Münze.</p>';
   area.insertBefore(wallet(),area.querySelector('p'));
+  wardrobe(area);
   if(!progress.coins) area.append(button('Münzen verdienen → Zum Lernpfad',()=>earnCoins(),'primary'));
   const grid=document.createElement('div');
   grid.className='shelves';
@@ -1933,7 +2002,7 @@ function showModule(current,kind){
   offer(current);
 }
 
-function start(index,station=null,step=null) {
+function start(index,station=null,step=null,focusId=null) {
   if(station) {
     station=stations().find(item=>item.key===station.key && item.id===index);
     if(!station?.open) return;
@@ -1952,6 +2021,12 @@ function start(index,station=null,step=null) {
   $('#table').hidden=!(index>=8 && index<=11);
   $('#range').hidden=!(index===6 || index===7 || index>=24 && index<=35);
   limit=station?[10,20,50][station.leg]:$('#range').hidden?20:Number($('#limit').value);
+  if(station){
+    const missed=progress.errors.filter(t=>t.id===index).length;
+    if(missed>=2) limit=[8,10,20][station.leg];
+    else if(!missed && step>=3 && (progress.climbs[station.key]?.points||0)>=step*9)
+      limit=[14,30,60][station.leg];
+  }
   const world=index>=0?worldOf(index):null;
   paint($('#panel'),world?.[2]??0);
   $('#name').textContent=index===-2?'Knifflige Aufgaben':index===-1?'Mischrunde':games[index][1];
@@ -1964,7 +2039,7 @@ function start(index,station=null,step=null) {
   round=[];
   let order=[];
   if(attempt) round=attempt.round;
-  else if(index===-2) round=shuffle(progress.errors);
+  else if(index===-2) round=shuffle(progress.errors.filter(t=>focusId===null || t.id===focusId));
   else for(let i=0;i<size;i++) {
     if(!order.length) order=shuffle(pool);
     const review=station && ((lessonMode==='mix'&&i%2===1) || (station.leg===0 && step>0 && i%4===3) || (station.leg===1 && i%3===2) || (station.leg===2 && i%2===1));

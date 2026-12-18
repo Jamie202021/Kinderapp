@@ -18,7 +18,7 @@
   const CAT_COLORS = { sprache: "#ff8a65", schreiben: "#b07cff", zahlen: "#4fa8ff", wissen: "#4fbf7f", welt: "#2fb8b0", denken: "#ffb020", alltag: "#ff6f91" };
   const AVATARS = ["🦊", "🐼", "🦁", "🐯", "🐰", "🐸", "🐨", "🐙", "🦄", "🚀", "🌈", "⭐", "🐶", "🐱", "🐧", "🦕", "🌸", "⚽", "🎨", "🧸"];
   const FLAG_STEPS = [{ answered: 10, correct: 8 }, { answered: 30, correct: 24 }, { answered: 60, correct: 48 }];
-  const DEFAULT_ADMIN = { username: "admin", pin: "1234", speech: true, lockedThemes: [] };
+  const DEFAULT_ADMIN = { username: "admin", pin: "", speech: true, lockedThemes: [] };
   const RESUME_KINDS = ["quiz", "order", "shop", "puzzle"];
   const COINS = [500, 200, 100, 50];
 
@@ -118,7 +118,7 @@
       children: [],
       activeChildId: "",
       lastTheme: "fuchs",
-      admin: { username: DEFAULT_ADMIN.username, pin: DEFAULT_ADMIN.pin, speech: true, lockedThemes: [] }
+      admin: { username: DEFAULT_ADMIN.username, pin: "", verifier: "", speech: true, lockedThemes: [] }
     };
   }
 
@@ -141,7 +141,8 @@
     const a = raw.admin && typeof raw.admin === "object" ? raw.admin : {};
     base.admin = {
       username: typeof a.username === "string" && a.username.trim() ? a.username.trim().slice(0, 24) : DEFAULT_ADMIN.username,
-      pin: typeof a.pin === "string" && /^\d{4,8}$/.test(a.pin) ? a.pin : DEFAULT_ADMIN.pin,
+      verifier: typeof a.verifier==="string" && /^[A-Za-z0-9+/]{22}==\.[A-Za-z0-9+/]{43}=$/.test(a.verifier) ? a.verifier : "",
+      pin: !a.verifier && a.pin!=="1234" && typeof a.pin === "string" && /^\d{4,8}$/.test(a.pin) ? a.pin : DEFAULT_ADMIN.pin,
       speech: a.speech !== false,
       lockedThemes: Array.isArray(a.lockedThemes) ? [...new Set(a.lockedThemes.filter(id => validThemes.has(id) && id !== "fuchs"))] : []
     };
@@ -285,7 +286,50 @@
     return defaultChildState();
   }
 
+  const backupKey=id=>"lernwelt-backup:"+id;
+  function snapshot(id, force=false) {
+    try {
+      const key=backupKey(id);
+      const old=safeParse(localStorage.getItem(key)||"null");
+      if(!force && old?.day===todayKey() && Date.now()-old.time<3600000) return;
+      const child=localStorage.getItem(CHILD_PREFIX+id);
+      const pip=localStorage.getItem(PIP_PREFIX+id);
+      if(!child || !safeParse(child) || (pip && !safeParse(pip))) return;
+      const data=JSON.stringify({day:todayKey(),time:Date.now(),child,pip});
+      if(data.length<160000 && (force || data.length<80000)) localStorage.setItem(key,data);
+    } catch { /* Bei Platzmangel hat der aktuelle Stand Vorrang. */ }
+  }
+  function backupPanel(id) {
+    try {
+      const b=safeParse(localStorage.getItem(backupKey(id))||"null");
+      if(!b || !Number.isFinite(b.time)) return "";
+      return '<details class="admin-block"><summary>Lokale Sicherung vom '+esc(new Date(b.time).toLocaleString("de-CH"))+'</summary>'+
+        '<p>Ersetzt Lernfortschritt und Münzen dieses Kindes. Die Sicherung liegt nur in diesem Browser.</p>'+
+        '<button type="button" class="btn btn-soft" id="restoreChild">Diesen Stand wiederherstellen</button></details>';
+    } catch { return ""; }
+  }
+  function restoreChild(id) {
+    if(!childById(id) || !confirm("Aktuellen Fortschritt durch die Sicherung ersetzen?")) return;
+    try {
+      const b=JSON.parse(localStorage.getItem(backupKey(id)));
+      const child=JSON.stringify(normalizeChildState(JSON.parse(b.child)));
+      if(b.pip!==null && (typeof b.pip!=="string" || !JSON.parse(b.pip))) throw Error();
+      const old=localStorage.getItem(CHILD_PREFIX+id);
+      localStorage.setItem(CHILD_PREFIX+id,child);
+      try {
+        if(b.pip===null) localStorage.removeItem(PIP_PREFIX+id);
+        else localStorage.setItem(PIP_PREFIX+id,b.pip);
+      } catch(error) {
+        if(old===null) localStorage.removeItem(CHILD_PREFIX+id);
+        else localStorage.setItem(CHILD_PREFIX+id,old);
+        throw error;
+      }
+      renderAdminContent();
+      showToast("Sicherung wiederhergestellt");
+    } catch { showToast("Wiederherstellung fehlgeschlagen"); }
+  }
   function saveChildStateTo(id, childState) {
+    snapshot(id);
     try { window.localStorage.setItem(CHILD_PREFIX + id, JSON.stringify(childState)); } catch (e) { /* ignore */ }
   }
 
@@ -484,6 +528,7 @@
 
   function savePipProgress(progress) {
     if (!activeChild || !progress || typeof progress !== "object") return false;
+    snapshot(activeChild.id);
     syncPipCounters(progress.stars, progress.daily);
     const canonical = { ...progress, stars: state.stars, daily: dailyForState(state), day: new Date().toDateString() };
     progress.stars = canonical.stars;
@@ -540,8 +585,54 @@
     return ageProfile(currentAge());
   }
 
-  function isDefaultAdmin() {
-    return app.admin.username === DEFAULT_ADMIN.username && app.admin.pin === DEFAULT_ADMIN.pin;
+  function needsSetup() { return !app.admin.verifier; }
+  async function derivePassword(password, salt) {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bytes = await crypto.subtle.deriveBits({
+      name:"PBKDF2", hash:"SHA-256", iterations:600000, salt:Uint8Array.from(atob(salt), c=>c.charCodeAt(0))
+    }, key, 256);
+    return salt+"."+btoa(String.fromCharCode(...new Uint8Array(bytes)));
+  }
+  function newVerifier(password) {
+    return derivePassword(password,btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))));
+  }
+  let adminTimer;
+  function renewAdmin() {
+    clearTimeout(adminTimer);
+    if(adminAuthed) adminTimer=setTimeout(()=>{ adminAuthed=false; renderAdmin(); }, 300000);
+  }
+  window.addEventListener("storage",e=>{
+    if(e.key===APP_KEY || !e.key){
+      const other=safeParse(e.newValue||"null")?.admin;
+      if(!other || other.username!==app.admin.username || other.verifier!==app.admin.verifier || other.pin!==app.admin.pin) location.reload();
+    }
+  });
+  function storeAccess(user,verifier) {
+    if(storageBroken) throw Error();
+    const admin={...app.admin,username:user,verifier,pin:""};
+    localStorage.setItem(APP_KEY,JSON.stringify({...app,admin}));
+    app.admin=admin;
+  }
+  async function unlock(form,user,password){
+    const lock="lernwelt-access";
+    const status=safeParse(localStorage.getItem(lock)||"{}")||{};
+    if(Date.now()<status.until) return "Bitte warte noch "+Math.ceil((status.until-Date.now())/1000)+" Sekunden.";
+    const setup=needsSetup();
+    if(setup && (user.length<3 || password.trim().length<12 || password.length>128))
+      return "Wähle einen Namen ab 3 Zeichen und ein Passwort ab 12 Zeichen.";
+    if(setup && password!==form.querySelector("#repeatAccess").value) return "Die Passwörter stimmen nicht überein.";
+    const verifier=setup ? await newVerifier(password) : await derivePassword(password,app.admin.verifier.split(".")[0]);
+    if(!form.isConnected || form.closest("[hidden]")) return "Bitte erneut öffnen.";
+    const valid=setup ? (!app.admin.pin || (user===app.admin.username && form.querySelector("#oldAccess").value===app.admin.pin))
+      : user===app.admin.username && verifier===app.admin.verifier;
+    if(!valid){
+      const count=(Number(status.count)||0)+1;
+      localStorage.setItem(lock,JSON.stringify({count,until:count>=5?Date.now()+Math.min(300000,30000*(count-4)):0}));
+      return "Zugangsdaten stimmen nicht.";
+    }
+    if(setup) storeAccess(user,verifier);
+    localStorage.removeItem(lock);
+    return "";
   }
 
   /* ================= SOUND & SPRECHEN ================= */
@@ -1498,6 +1589,9 @@
   }
 
   function adminExit() {
+    clearTimeout(adminTimer);
+    $("#adminPanel").replaceChildren();
+    $("#adminGate").replaceChildren();
     adminAuthed = false;
     adminFormOpen = false;
     adminEditingId = null;
@@ -1509,25 +1603,27 @@
     const panel = $("#adminPanel");
     if (!gate || !panel) return;
     if (!adminAuthed) {
+      panel.replaceChildren();
       panel.hidden = true;
       gate.hidden = false;
       gate.innerHTML =
         '<div class="admin-card">' +
           '<div class="admin-lock" aria-hidden="true">🔐</div>' +
-          "<h2>Anmeldung für Erwachsene</h2>" +
-          '<p class="admin-lead">Dieser Bereich ist für Eltern und Lehrpersonen. Er schützt vor Kindern, nicht vor Angreifern.</p>' +
+          (needsSetup() ? "<h2>Elternzugang einrichten</h2>" : "<h2>Anmeldung für Erwachsene</h2>") +
+          '<p class="admin-lead">Für Eltern und Lehrpersonen auf diesem Gerät</p>' +
           '<form id="adminLoginForm" novalidate>' +
-            '<label class="field" for="adminUser">Benutzername<input id="adminUser" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>' +
-            '<label class="field" for="adminPin">PIN<input id="adminPin" name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required></label>' +
+            '<label class="field" for="adminUser">Benutzername<input id="adminUser" name="username" type="text" autocomplete="username" maxlength="24" autocapitalize="none" required></label>' +
+            (app.admin.pin ? '<label class="field">Bisherige PIN<input id="oldAccess" type="password" inputmode="numeric" maxlength="8"></label>' : '') +
+            '<label class="field" for="adminPin">Passwort<input id="adminPin" name="password" type="password" maxlength="128" autocomplete="'+(needsSetup()?'new':'current')+'-password" required></label>' +
+            (needsSetup()?'<label class="field">Passwort wiederholen<input type="password" id="repeatAccess" maxlength="128" autocomplete="new-password"></label>':'') +
             '<p id="adminError" class="admin-error" role="alert" hidden></p>' +
-            (isDefaultAdmin()
-              ? '<p class="admin-hint">Erster Login: Benutzername <b>admin</b> und PIN <b>1234</b>. Bitte ändere die PIN danach unter Einstellungen.</p>'
-              : '<p class="admin-hint">Die Zugangsdaten wurden geändert.</p>') +
-            '<button class="btn btn-primary admin-submit" type="submit">Anmelden</button>' +
+            '<p class="admin-hint">'+(needsSetup()?'Wähle mindestens 12 Zeichen. Merke dir dein Passwort. Es gibt keine Wiederherstellung per E-Mail.':'Nach 5 Minuten ohne Eingabe wirst du abgemeldet.')+'</p>' +
+            '<button class="btn btn-primary admin-submit" type="submit">'+(needsSetup()?'Zugang speichern':'Anmelden')+'</button>' +
           "</form>" +
         "</div>";
       return;
     }
+    gate.replaceChildren();
     gate.hidden = true;
     panel.hidden = false;
     panel.innerHTML =
@@ -1622,6 +1718,7 @@
       " · Tagesziel " + Math.min(st.daily.count, GOAL) + "/" + GOAL + " · Design: " + esc(themeNameOf(st.theme)) +
       " · 🪙 " + pipCoins + " Münzen · 🏔️ " + pipCleared + (pipCleared === 1 ? " Bergpfad-Schritt" : " Bergpfad-Schritte") + " · " + pipPlayed + "/72 Klassiker</p>" +
       '<div class="admin-stats">' + stats.map(s => '<div class="admin-stat"><b>' + esc(s[0]) + "</b><small>" + esc(s[1]) + "</small></div>").join("") + "</div>" +
+      backupPanel(child.id) +
       "<h4>Bereiche</h4>" +
       '<div class="admin-cats">' + CATEGORIES.map(c => {
         const s = st.catStats[c.id] || { answered: 0, correct: 0 };
@@ -1659,10 +1756,10 @@
       '<section class="admin-block"><h4>Zugang</h4>' +
       '<form id="credsForm" class="admin-form" novalidate>' +
       '<label class="field" for="credUser">Benutzername<input id="credUser" type="text" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" value="' + esc(app.admin.username) + '" required></label>' +
-      '<label class="field" for="credPinCur">Aktuelle PIN<input id="credPinCur" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required></label>' +
-      '<label class="field" for="credPinNew">Neue PIN<input id="credPinNew" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="4 bis 8 Ziffern"></label>' +
-      '<label class="field" for="credPinRep">Neue PIN wiederholen<input id="credPinRep" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>' +
-      '<p class="field-hint">Zum Ändern der PIN zuerst die aktuelle PIN eingeben. Standard: Benutzername <b>admin</b>, PIN <b>1234</b>. Die PIN schützt vor Kindern, nicht vor Angreifern.</p>' +
+      '<label class="field" for="credPinCur">Aktuelles Passwort<input id="credPinCur" type="password" maxlength="128" autocomplete="current-password" required></label>' +
+      '<label class="field" for="credPinNew">Neues Passwort<input id="credPinNew" type="password" maxlength="128" autocomplete="new-password" placeholder="mindestens 12 Zeichen"></label>' +
+      '<label class="field" for="credPinRep">Neues Passwort wiederholen<input id="credPinRep" type="password" maxlength="128" autocomplete="new-password"></label>' +
+      '<p class="field-hint">Das Passwort gilt für diesen Browser. Es schützt die Bedienung des Elternbereichs.</p>' +
       '<p id="credsMsg" class="admin-error" role="alert" hidden></p>' +
       '<div class="admin-form-actions"><button class="btn btn-primary" type="submit">Zugang speichern</button></div></form></section>';
   }
@@ -3571,6 +3668,7 @@
     const i = app.children.findIndex(c => c.id === id);
     if (i < 0) return;
     app.children.splice(i, 1);
+    try { localStorage.removeItem(backupKey(id)); } catch {}
     try { window.localStorage.removeItem(CHILD_PREFIX + id); } catch (e) { /* ignore */ }
     try { window.localStorage.removeItem(PIP_PREFIX + id); } catch (e) { /* ignore */ }
     if (app.activeChildId === id) {
@@ -3586,6 +3684,7 @@
     const old = loadChildState(id);
     const fresh = defaultChildState();
     fresh.theme = themeAllowed(old.theme) ? old.theme : "fuchs";
+    snapshot(id,true);
     saveChildStateTo(id, fresh);
     try { window.localStorage.removeItem(PIP_PREFIX + id); } catch (e) { /* ignore */ }
     if (activeChild && activeChild.id === id) state = fresh;
@@ -3635,24 +3734,25 @@
     renderAdminContent();
   }
 
-  function saveCreds(form) {
+  async function saveCreds(form) {
     const user = form.querySelector("#credUser").value.trim();
     const cur = form.querySelector("#credPinCur").value;
     const pinNew = form.querySelector("#credPinNew").value;
     const pinRep = form.querySelector("#credPinRep").value;
     const msg = form.querySelector("#credsMsg");
     const fail = m => { if (msg) { msg.textContent = m; msg.hidden = false; } };
-    if (cur !== app.admin.pin) return fail("Die aktuelle PIN stimmt nicht.");
+    if (await derivePassword(cur,app.admin.verifier.split(".")[0]) !== app.admin.verifier) return fail("Das aktuelle Passwort stimmt nicht.");
     if (user.length < 3 || user.length > 24) return fail("Der Benutzername braucht 3 bis 24 Zeichen.");
     if (pinNew || pinRep) {
-      if (!/^\d{4,8}$/.test(pinNew)) return fail("Die neue PIN braucht 4 bis 8 Ziffern.");
-      if (pinNew !== pinRep) return fail("Die beiden neuen PINs stimmen nicht überein.");
-      app.admin.pin = pinNew;
+      if (pinNew.trim().length<12 || pinNew.length>128) return fail("Das neue Passwort braucht mindestens 12 Zeichen.");
+      if (pinNew !== pinRep) return fail("Die beiden neuen Passwörter stimmen nicht überein.");
+
     } else if (user === app.admin.username) {
-      return fail("Nichts geändert. Gib eine neue PIN ein oder ändere den Benutzernamen.");
+      return fail("Nichts geändert. Gib ein neues Passwort ein oder ändere den Benutzernamen.");
     }
-    app.admin.username = user;
-    saveApp();
+    const next=pinNew ? await newVerifier(pinNew) : app.admin.verifier;
+    if(!adminAuthed || !form.isConnected) return;
+    storeAccess(user,next);
     if (msg) { msg.hidden = true; msg.textContent = ""; }
     sfx.correct();
     showToast("✓ Zugang gespeichert");
@@ -3672,6 +3772,7 @@
       return;
     }
     if (!adminAuthed) return;
+    if (e.target.closest("#restoreChild")) return restoreChild(adminProgressId);
     if (e.target.closest("#newChildBtn")) {
       adminFormOpen = true;
       adminEditingId = null;
@@ -3752,14 +3853,23 @@
     }
   }
 
-  function onAdminSubmit(e) {
+  async function onAdminSubmit(e) {
     if (e.target && e.target.id === "adminLoginForm") {
       e.preventDefault();
       const user = ($("#adminUser") && $("#adminUser").value || "").trim();
       const pin = ($("#adminPin") && $("#adminPin").value) || "";
       const err = $("#adminError");
-      if (user === app.admin.username && pin === app.admin.pin) {
+      const form=e.target;
+      if(form.dataset.busy) return;
+      form.dataset.busy="1";
+      let reason;
+      try { reason=await unlock(form,user,pin); }
+      catch { reason="Zugang nicht verfügbar. Prüfe HTTPS und den Gerätespeicher."; }
+      delete form.dataset.busy;
+      if(!form.isConnected || form.closest("[hidden]")) return;
+      if (!reason) {
         adminAuthed = true;
+        renewAdmin();
         adminTab = "kinder";
         adminResetConfirm = false;
         if (pendingNewChild) {
@@ -3772,7 +3882,7 @@
         renderAdmin();
       } else {
         if (err) {
-          err.textContent = "Benutzername oder PIN stimmt nicht. Bitte versuche es nochmal.";
+          err.textContent = reason;
           err.hidden = false;
         }
         const card = $(".admin-card", adminView);
@@ -3787,6 +3897,7 @@
       }
       return;
     }
+    if(!adminAuthed) return;
     if (e.target && e.target.id === "childForm") {
       e.preventDefault();
       saveChildForm(e.target);
@@ -3794,11 +3905,12 @@
     }
     if (e.target && e.target.id === "credsForm") {
       e.preventDefault();
-      saveCreds(e.target);
+      saveCreds(e.target).catch(()=>showToast("Zugang konnte nicht gespeichert werden."));
     }
   }
 
   function onAdminChange(e) {
+    if(!adminAuthed) return;
     if (e.target && e.target.id === "setSpeech") {
       app.admin.speech = e.target.checked;
       if (!app.admin.speech) cancelSpeech();
@@ -3835,6 +3947,8 @@
     });
 
     if (adminView) {
+      adminView.addEventListener("click", renewAdmin);
+      adminView.addEventListener("input", renewAdmin);
       adminView.addEventListener("click", onAdminClick);
       adminView.addEventListener("submit", onAdminSubmit);
       adminView.addEventListener("change", onAdminChange);
