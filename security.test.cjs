@@ -910,6 +910,7 @@ test('Ein bestehender Einzelzugang behält beim ersten Kontowechsel seine Kinder
   await page.reload();
   await page.click('#pickAdminBtn');
   await page.click('[data-access=create]');
+  assert.equal(await page.locator('#adminGate a[href="/admin"]').count(),0);
   await page.fill('#adminUser','testkonto');
   await page.fill('#adminPin','Reh-am-Waldrand-47');
   await page.fill('#repeatAccess','Reh-am-Waldrand-47');
@@ -920,6 +921,7 @@ test('Ein bestehender Einzelzugang behält beim ersten Kontowechsel seine Kinder
   await adminLogin(page);
   assert.match(await page.innerText('#adminContent'),/Alex/);
   await page.click('[data-admin-tab="einstellungen"]');
+  assert.equal(await page.locator('#adminContent a[href="/admin"]').innerText(),'Verwaltung');
   await page.fill('#credUser','TESTKONTO');
   await page.fill('#credPinCur','Test-Login-Dachs-92');
   await page.click('#credsForm button[type=submit]');

@@ -5,42 +5,86 @@ module.exports = (nonce,ready,authenticated,expires,storage,setup)=>`<!doctype h
 <title>Lernfuchs · Profilverwaltung</title>
 <style nonce="${nonce}">
 *{box-sizing:border-box}
-body{margin:0;background:#f5f4fb;color:#292244;font:16px/1.5 system-ui,sans-serif}
-header,main{max-width:980px;width:92%;margin:auto}
-header,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-header{padding:24px 0;font-weight:800;font-size:21px}
-a{color:#5133a2;font-size:15px}
-section{background:white;border:1px solid #e5e0f4;box-shadow:0 16px 42px #3325660a;padding:clamp(18px,4vw,36px);border-radius:24px;margin:24px auto}
-#entry{max-width:450px;margin:6vh auto}
-h1{font-size:clamp(24px,4vw,32px);letter-spacing:-.03em;line-height:1.18;margin:8px 0 16px}
-p{color:#58516f;margin:12px 0}
-strong{color:#6740c5;font-size:13px;letter-spacing:.08em}
-label{display:block;font-weight:650;margin:16px 0}
-input,button{width:100%;border-radius:12px;padding:12px;font:inherit}
-input{border:1px solid #cfc8e0;margin-top:5px;color:#292244}
-button{background:#6039b7;color:#fff;border:none;font-weight:bold;cursor:pointer}
+:root{--ink:#163435;--muted:#536869;--green:#116457;--line:#dce5e2}
+body{margin:0;background:#f4f6f2;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header,main{width:min(1080px,92%);margin:auto}
+header,.row,.brand,.tools,h2{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:22px;font-weight:800;letter-spacing:-.7px;gap:7px}
+a{font-size:14px;color:var(--muted);text-underline-offset:4px}
+#entry,.card{background:white;border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 12px 32px #193b3408}
+#entry{max-width:880px;display:grid;grid-template-columns:44% 1fr;margin:7vh auto 32px}
+aside{position:relative;background:#205951;color:#fff;padding:38px 34px 236px}
+.art{position:absolute;bottom:0;left:0;width:100%;height:236px}
+aside span{font-size:32px;font-weight:700;letter-spacing:-1px;line-height:1.15}
+aside p{color:#d0e8dc}
+.form{padding:clamp(24px,4vw,48px);align-self:center}
+h1{margin:5px 0 14px;letter-spacing:-1.2px;line-height:1.14;font-size:clamp(28px,4vw,38px)}
+strong{color:var(--green);font-size:12px;letter-spacing:1.8px}
+p,small{color:var(--muted);font-size:14px;margin:10px 0}
+label{display:block;font-size:14px;font-weight:600;margin:16px 0}
+input,button{width:100%;border-radius:12px;padding:12px 14px;font:inherit;min-height:44px}
+input{border:1px solid #b8cbc5;color:var(--ink);background:#fcfdfc;font-size:16px;font-weight:400}
+label input{margin-top:6px}
+button{color:white;background:var(--green);border:1px solid transparent;cursor:pointer;font-weight:650}
+button:hover{filter:brightness(.92)}
+:focus-visible{outline:3px solid #c1762a;outline-offset:3px}
 button:disabled{opacity:.6}
-.row button{width:auto;font-size:15px;padding:10px 16px}
-.record{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 0;border-top:1px solid #eeeaf6;flex-wrap:wrap;overflow-wrap:anywhere}
-.record button{width:auto;background:#fff0ef;color:#a42833;font-size:14px}
-small{display:block;color:#58516f;margin-top:4px}
-h2{font-size:21px;margin:28px 0 6px}
+.form p:last-of-type:not(:empty){margin:16px 0 0}
 [role=alert]{color:#a42833;font-weight:600}
+[hidden],p:empty{display:none!important}
+#panel{padding:36px 0}
+.row button,.tools button,.record button{width:auto;background:white;color:var(--green);border-color:var(--line);font-size:14px}
+.tools{margin:14px 0 22px}
+.tools input{max-width:500px;margin-right:auto}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.card{min-width:0;padding:24px}
+h2{margin:0;font-size:20px;letter-spacing:-.4px;justify-content:space-between}
+.badge{background:#e3f2e9;color:#135748;padding:4px 10px;border-radius:20px;font-size:13px;white-space:nowrap}
+.card+.card .badge{background:#fff0d9;color:#87420f}
+.record{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line);padding:17px 0;overflow-wrap:anywhere}
+.record>div{flex:1 1 180px;min-width:0}
+.record:last-child{padding-bottom:0}
+.record button{color:#9b3d32;background:#fff;border-color:#eededb;padding:8px 10px;font-size:13px}
+.record button:hover{background:#fff1ec}
+small{white-space:pre-line;display:block;margin:4px 0 0;line-height:1.5}
+#local,#rows{margin-top:18px}
+@media(max-width:850px){.cards{grid-template-columns:1fr}.card{padding:20px}}
+@media(max-width:680px){
+header{padding:14px 0}.brand{font-size:19px}
+#entry{display:block;margin:20px auto;max-width:460px}
+aside{height:clamp(138px,42vw,188px);padding:0}aside span,aside p{display:none}.art{height:100%;object-fit:cover}
+#panel{padding:22px 0}.row{gap:4px}.tools{gap:6px}.tools input{min-width:0}
+.card{padding:18px}h2{font-size:18px}.record{gap:6px}.record>div{flex-basis:155px}
+.row button,.tools button{padding:10px}.cards{gap:14px}
+}
 </style></head>
-<body><header><span>🦊 Lernfuchs</span><a href="/">Zur Lernwelt</a></header>
-<main>${!authenticated?`<section id="entry"><strong>PROFILVERWALTUNG</strong>
-<h1>Admin-Anmeldung</h1>
-${ready?`<form id="login"><label>Benutzername<input id="user" autocomplete="username" required></label>
+<body><header><span class="brand"><svg width="40" height="40" viewBox="0 0 60 60" aria-hidden="true"><path fill="#e96328" d="M5 5Q12 5 23 14Q30 12 37 14Q48 5 55 5L53 29Q65 39 44 47L30 56 16 47Q-5 39 7 29Z"/><path fill="#8b3417" d="M10 12L20 18 11 25ZM50 12L40 18 49 25Z"/><path fill="#fff1d9" d="M5 34Q24 28 30 47Q36 28 55 34Q53 43 30 55Q7 43 5 34"/><path stroke="#1e3535" stroke-width="4" stroke-linecap="round" d="M21 29v2m18-2v2M28 46h4l-2 2z"/></svg>Lernfuchs</span><a href="/">← Zur Lernwelt</a></header>
+<main>${!authenticated?`<section id="entry"><aside><span>Die Lernwelt<br>im Blick.</span><p>Elternkonten, Kinderprofile und Freigaben an einem Ort.</p><svg aria-hidden="true" class="art" viewBox="0 0 440 270" preserveAspectRatio="xMidYMid slice">
+<defs><g id="fir"><path d="M0 0L-12 25H-7L-19 45H-11L-24 67H-3V78H3V67H24L11 45H19L7 25H12Z"/></g></defs>
+<circle cx="300" cy="83" r="50" fill="#ffbc67"/>
+<path stroke="#e8f3dc" stroke-linecap="round" fill="none" stroke-width="3" d="M121 53q9-1 12 7q4-8 13-7m26-19q6 0 9 5q4-5 10-5"/>
+<path fill="#609e91" d="M0 145L85 79 154 145 233 64 322 151 407 87 440 117V270H0"/>
+<path fill="#e0efdc" d="M191 107L233 64 274 104 247 93 237 101 223 89ZM54 103L85 79 112 105 84 93 78 100Z"/>
+<path fill="#38786d" d="M0 107Q75 113 213 178Q306 111 440 138V270H0"/>
+<g fill="#24564f"><use href="#fir" transform="translate(355 98) scale(1.3)"/><use href="#fir" x="310" y="133"/><use href="#fir" x="80" y="103"/><use href="#fir" x="123" y="132"/></g>
+<path fill="#17433f" d="M0 139Q130 153 227 204Q325 168 440 167V270H0"/>
+<g fill="#102f31"><use href="#fir" transform="translate(24 74) scale(2.3)"/><use href="#fir" transform="translate(403 102) scale(1.9)"/><use href="#fir" x="370" y="176"/><path d="M0 202Q170 252 440 183V270H0"/></g>
+<path fill="#ffe4a8" d="M205 200Q326 203 248 220T324 270H169Q136 242 210 229T205 200"/>
+</svg></aside><div class="form"><strong>VERWALTUNG</strong><h1>${setup?"Zugang einrichten":"Anmelden"}</h1>
+${ready?`<form id="login"><label>Benutzername<input id="user" autocapitalize="none" spellcheck="false" autocomplete="username" required></label>
 <label>Passwort<input id="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-<button>Anmelden</button></form><p>Für die lokalen Kinderprofile öffne «Für Erwachsene» in der Lernwelt.</p>`:
+<button>Anmelden</button></form><p>Du möchtest ein Kind hinzufügen? Öffne in der <a href="/">Lernwelt</a> den Bereich «Für Erwachsene».</p>`:
 (setup ? '<form id="setup"><p>Richte das Konto <b>Admin</b> mit deinem einmaligen Einrichtungscode ein.</p><label>Einrichtungscode<input type="password" id="code" required autocomplete="off"></label><label>Neues Passwort · mindestens 16 Zeichen<input id="password" type="password" autocomplete="new-password" required minlength="16" maxlength="256"></label><label>Passwort wiederholen<input id="repeat" type="password" autocomplete="new-password" required></label><button>Admin einrichten</button></form>' : storage ? '<p>Die zentrale Anmeldung ist noch nicht eingerichtet. Die Lernwelt bleibt verfügbar.</p>' : '<p>Der Profilspeicher ist derzeit nicht verfügbar.</p>')}
-<p id="error" role="alert"></p></section>`:
-`<section id="panel"><div class="row"><strong>LERNFUCHS / ADMIN</strong><button id="logout">Abmelden</button></div>
-<div class="row"><h1>Profilverwaltung</h1><button id="refresh">Aktualisieren</button></div>
+<p id="error" role="alert"></p></div></section>`:
+`<section id="panel"><div class="row"><div><strong>VERWALTUNG</strong><h1>Profile</h1></div><button id="logout">Abmelden</button></div>
+<div class="tools"><input type="search" id="search" autocomplete="off" aria-label="Profile durchsuchen" placeholder="Name oder Profilcode"><button id="refresh">Aktualisieren</button></div>
 <p id="error" role="alert"></p>
-<h2>In diesem Browser</h2><p>Elternkonten und Kinder auf diesem Gerät. Beim Löschen eines Kindes bleibt das Elternkonto erhalten.</p><div id="local"></div>
-<h2>Freigegebene Profile auf Railway</h2><p>Stand bei der Freigabe · 30 Tage gültig · Zeit in Zürich. Ohne gesonderte Zustimmung siehst du nur die Altersgruppe und keine Namen.</p>
-<p id="count" role="status">Laden …</p><div id="rows"></div></section>`}</main>
+<div class="cards"><section class="card"><h2>In diesem Browser <span class="badge" id="localCount"></span></h2>
+<p>Hier siehst du lokale Elternkonten und die Kinder des angemeldeten Kontos.</p><div id="local"></div><p id="localEmpty" role="status"></p></section>
+<section class="card"><h2>Freigegebene Profile <span class="badge" id="count" role="status">…</span></h2>
+<p>Freigaben auf Railway laufen nach 30 Tagen ab. Zeiten gelten für Zürich.</p><div id="rows"></div><p id="rowsEmpty" role="status"></p></section></div></section>`}</main>
 <script nonce="${nonce}">
 'use strict';
 const $=id=>document.getElementById(id);
@@ -133,6 +177,20 @@ if($('panel')){
     }
     if(!$('local').childElementCount) $('local').textContent='Hier sind keine Profile gespeichert.';
   }
+  function filterProfiles(){
+    const needle=$('search').value.trim().toLocaleLowerCase('de-CH');
+    for(const id of ['local','rows']){
+      const list=$(id);
+      let visible=0;
+      for(const row of list.children){
+        row.hidden=!row.firstChild.textContent.toLocaleLowerCase('de-CH').includes(needle);
+        if(!row.hidden)visible++;
+      }
+      $(id==='local'?'localCount':'count').textContent=needle?visible+' / '+list.childElementCount:String(visible);
+      $(id+'Empty').textContent=(visible || (list.textContent && !list.childElementCount))?'':needle?'Keine Treffer für diese Suche.':id==='rows'?'Noch keine Freigaben.':'Keine lokalen Profile.';
+    }
+  }
+  $('search').addEventListener('input',filterProfiles);
   async function load(){
     if(closed || document.hidden)return;
     const request=++generation;
@@ -144,10 +202,10 @@ if($('panel')){
       const {records}=await r.json();
       if(request!==generation || closed || document.hidden)return;
       try{localList()}catch{$('local').textContent='Lokale Profile konnten nicht gelesen werden.'}
-      $('count').textContent=records.length===1?'1 Freigabe':records.length+' Freigaben';
+
       for(const p of records){
         line('rows',p.avatar+' '+(p.child||'Ohne Namen')+' · '+(p.age??p.band)+' Jahre',
-          (p.parent?'Elternkonto · '+p.parent+' · ':'')+p.code+' · '+format.format(p.created)+' bis '+format.format(p.created+2592000000),
+          (p.parent?'Elternkonto · '+p.parent+'\\n':'')+'Code · '+p.code+'\\nSeit '+format.format(p.created)+'\\nBis '+format.format(p.created+2592000000),
           'Freigabe löschen',async()=>{
             if(!confirm('Freigabe '+p.code+' auf Railway löschen? Das Kinderprofil auf dem Gerät bleibt erhalten.')) return;
             const response=await post('delete',{code:p.code,created:p.created});
@@ -156,6 +214,7 @@ if($('panel')){
             return true;
           });
       }
+      filterProfiles();
     }catch{if(request!==generation)return;$('count').textContent='';$('error').textContent='Profile konnten nicht geladen werden.';}
     finally{if(request===generation){$('panel').hidden=false;$('refresh').disabled=false}}
   }
@@ -164,6 +223,8 @@ if($('panel')){
   function hide(){
     generation++;
     $('panel').hidden=true;
+    $('search').value='';
+    $('localCount').textContent='';
     $('local').replaceChildren();
     $('rows').replaceChildren();
     $('count').textContent='';

@@ -1767,7 +1767,6 @@
             (accounts().length ? 'Melde dich mit deinem Benutzernamen und Passwort an.' : 'Hier gibt es noch kein Konto. Wähle „Konto erstellen“.'))+'</p>' +
           (accounts().some(f=>f.children.some(c=>!c.locked)) ?
             '<p class="accountInfo">Für den Schutz älterer Kinderprofile bitte jedes bisherige Elternkonto einmal anmelden und danach abmelden.</p>' : '') +
-          '<p class="accountInfo"><a href="/admin">Zur Admin-Verwaltung</a></p>' +
           '<form id="adminLoginForm" novalidate>' +
             '<label class="field" for="adminUser">Benutzername<input id="adminUser" name="username" type="text" autocomplete="username" maxlength="24" autocapitalize="none" spellcheck="false" required></label>' +
             (needsSetup() && app.admin.pin ? '<label class="field">Bisherige PIN<input id="oldAccess" type="password" inputmode="numeric" maxlength="8"></label>' : '') +
@@ -1988,7 +1987,8 @@
       '<label class="field" for="credPinRep">Neues Passwort wiederholen<input id="credPinRep" type="password" maxlength="128" autocomplete="new-password"></label>' +
       '<p class="field-hint">Das Passwort gilt für diesen Browser. Es schützt die Bedienung des Elternbereichs.</p>' +
       '<p id="credsMsg" class="admin-error" role="alert" hidden></p>' +
-      '<div class="admin-form-actions"><button class="btn btn-primary" type="submit">Zugang speichern</button></div></form></section>';
+      '<div class="admin-form-actions"><button class="btn btn-primary" type="submit">Zugang speichern</button></div></form></section>' +
+      '<p class="admin-hint"><a class="footer-link" href="/admin">Verwaltung</a></p>';
   }
 
   /* ================= SESSION HELFER ================= */
