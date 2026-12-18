@@ -45,7 +45,7 @@
   let foxCompanion, foxBubble;
   let audioCtx = null;
   let toastTimer = null;
-  let foxTimer = null;
+
   let voice = null;
   let lastFocus = null;
   let storageBroken = false;
@@ -560,6 +560,7 @@
 
   /* Die App-Hälften sprechen nur über diese Brücke miteinander. */
   window.LernBridge = {
+    guide(text) { pipTip=text; if(document.body.dataset.view==="pip") refreshGuide(); },
     hasChild() { return !!activeChild; },
     loadPip(childId) {
       const blob = readPipBlob(childId) || {};
@@ -791,52 +792,50 @@
     return game.title + ": " + game.desc + " " + kindHelp(game.kind);
   }
 
+  let pipTip="";
+  let quiet=false;
   function foxContextTip() {
-    const view = document.body.dataset.view;
-    if (view === "admin") return "";
-    if (view === "profile") {
-      if (!app.children.length) return "Hallo! Hier ist noch kein Kinderprofil. Eine erwachsene Person kann über „Für Erwachsene“ ein Kind anlegen.";
-      return "Hallo! Tippe auf dein Bild, dann geht es los. Wenn du Hilfe brauchst, tippe jederzeit auf mich!";
+    const view=document.body.dataset.view;
+    if(view==="profile") return app.children.length
+      ? "Tippe auf dein Bild. Dann zeige ich dir deine Lernwelten."
+      : "Ich bin Fino! Erstellt zusammen mit einem Erwachsenen dein erstes Profil.";
+    if(view==="admin") {
+      if(!adminAuthed) return needsSetup()?"Ein Erwachsener legt den Zugang für dieses Gerät an.":"Melde dich mit deinem Elternzugang an.";
+      if(adminTab==="fortschritt") return "Wähle ein Kind aus, um Fortschritte und Sicherungen zu sehen.";
+      if(adminTab==="einstellungen") return "Hier kannst du das Vorlesen und die Designs einstellen.";
+      return adminFormOpen?"Wähle ein Bild und einen Spitznamen für dein Kind.":"Über „Neues Kind“ legst du ein weiteres Profil an.";
     }
-    if (view === "pip") {
-      const play = $("#play");
-      const catcher = $("#catcher");
-      if (play && !play.hidden) return "Lies die Aufgabe. Tippe auf die richtige Antwort oder auf „Vorlesen“. Bei einem Fehler hilft dir Pip wieder.";
-      if (catcher && !catcher.hidden) return "Fange mit dem Korb die richtige Antwort. Mit den Knöpfen oder den Pfeiltasten bewegst du Pip.";
-      if ($("#content .route")) return "Das ist dein Bergpfad. Tippe auf den leuchtenden Schritt und löse die Aufgaben. Jede geschaffte Runde bringt Sterne und Münzen.";
-      return "Wähle eine Lernwelt für deinen Bergpfad. Oder tippe auf „Lernwelt“, um die 82 Lernfuchs-Spiele zu öffnen.";
+    if(view==="pip") return pipTip;
+    if(view==="home") return "Such dir ein Spiel aus. Mit den Filtern findest du dein Lieblingsthema.";
+    if(view==="play" && session){
+      if(session.done) return "Runde geschafft! Schau dir deine Sterne an oder übe noch einmal.";
+      if(session.answered) return session.index+1>=session.total?"Gut gemacht! Schau dir dein Ergebnis an.":"Gut gemacht! Jetzt geht es zur nächsten Aufgabe.";
+      if(session.game.kind==="quiz" && session.firstTry===false) return "Noch ein Versuch. Vergleiche die übrigen Antworten.";
+      return kindHelp(session.game.kind)||session.game.desc;
     }
-    if (view === "home") return homeGreeting() + " Hier sind deine 82 Lernfuchs-Spiele. Wähle ein Spiel oder tippe auf „Zufallsspiel starten“.";
-    if (view === "play" && session) return foxTipForGame(session.game);
     return "";
   }
 
-  function foxSay(text, opts) {
-    opts = opts || {};
-    if (!foxBubble || !foxCompanion) return;
-    if (!text || document.body.dataset.view === "admin" || adminAuthed) { foxHide(); return; }
-    const textEl = $("#foxBubbleText");
-    if (textEl) textEl.textContent = text;
-    foxBubble.hidden = false;
-    foxCompanion.classList.add("talking");
-    clearTimeout(foxTimer);
-    foxTimer = setTimeout(foxHide, opts.ms || 9000);
-    if (opts.speak) speakText(text);
+  function refreshGuide() {
+    if(!foxCompanion) return;
+    const view=document.body.dataset.view;
+    const tip=foxContextTip();
+    foxCompanion.classList.toggle("won",/^(Gut gemacht|Geschafft|Richtig|Jetzt hast|Runde geschafft|Gut geübt)/.test(tip));
+    const el=$("#foxBubbleText");
+    if(el.textContent!==tip) el.textContent=tip;
+    const collapsed=quiet || !tip || (view==="profile" && !foxCompanion.classList.contains("talking"));
+    foxBubble.hidden=collapsed;
+    foxCompanion.hidden=false;
+    $("#foxBtn").setAttribute("aria-expanded",String(!collapsed));
+    $("#foxSpeakBtn").hidden=!activeChild || !speechAllowed() || view==="admin";
+    foxCompanion.classList.toggle("folded",collapsed);
   }
-
   function foxHide() {
-    if (foxBubble) foxBubble.hidden = true;
-    if (foxCompanion) foxCompanion.classList.remove("talking");
-    clearTimeout(foxTimer);
-    foxTimer = null;
+    foxCompanion?.classList.remove("talking");
+    if(foxBubble) foxBubble.hidden=true;
   }
-
   function updateFoxVisibility() {
-    if (!foxCompanion) return;
-    const view = document.body.dataset.view || "profile";
-    const hide = view === "admin";
-    foxCompanion.hidden = hide;
-    if (hide) foxHide();
+    refreshGuide();
   }
 
   function speakBubble() {
@@ -1177,6 +1176,7 @@
   }
 
   function completeTask(earned, gameOverride, taskOverride) {
+    refreshGuide();
     const game = gameOverride || (session && session.game);
     if (!game || !activeChild) return;
     const task = taskOverride || (session && session.tasks ? session.tasks[session.index] : null);
@@ -1284,10 +1284,11 @@
     }
     const grid = $("#profileGrid");
     if (!grid) return;
+    $("#profileView h1").textContent=app.children.length?"Wer lernt heute?":"Hallo, Lernfuchs!";
     if (!app.children.length) {
-      grid.innerHTML = '<div class="profile-empty"><div class="pe-emoji" aria-hidden="true">🦊</div><h2>Noch kein Kinderprofil</h2>' +
-        "<p>Eine erwachsene Person legt hier das erste Kind an: Name, Geburtsdatum und Avatar. Danach geht es für dein Kind sofort los.</p>" +
-        '<button class="btn btn-primary" type="button" id="firstChildBtn">Erstes Kind anlegen</button></div>';
+      grid.innerHTML = '<div class="profile-empty"><p>Entdecke 12 Lernwelten und 82 Spiele zum Lesen, Rechnen und Staunen.</p>' +
+        '<button class="btn btn-primary" type="button" id="firstChildBtn">Erstes Profil erstellen</button>' +
+        '<div class="profile-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Mit einem Erwachsenen einrichten</div></div>';
       return;
     }
     grid.innerHTML = app.children.map(c => {
@@ -1599,6 +1600,7 @@
   }
 
   function renderAdmin() {
+    refreshGuide();
     const gate = $("#adminGate");
     const panel = $("#adminPanel");
     if (!gate || !panel) return;
@@ -1640,6 +1642,7 @@
   }
 
   function renderAdminContent() {
+    refreshGuide();
     const box = $("#adminContent");
     if (!box) return;
     if (adminTab === "kinder") box.innerHTML = adminKinderHTML();
@@ -1967,6 +1970,7 @@
     }
     session.index += 1;
     session.answered = false;
+    session.firstTry = true;
     saveResume();
     renderCurrent();
     updateHeader();
@@ -1974,6 +1978,7 @@
   }
 
   function renderCurrent() {
+    refreshGuide();
     if (!session) return;
     const kind = session.game.kind;
     if (kind === "trace") renderTrace();
@@ -1988,6 +1993,7 @@
   function finishRound() {
     if (!session || session.done) return;
     session.done = true;
+    refreshGuide();
     session.answered = true;
     cancelSpeech();
     if (session.catch) {
@@ -2155,6 +2161,7 @@
       updateProgress();
     } else {
       session.firstTry = false;
+      refreshGuide();
       addMistake(game.id, t);
       btn.classList.add("wrong");
       btn.disabled = true;
@@ -3958,13 +3965,15 @@
       const foxBtn = $("#foxBtn");
       if (foxBtn) foxBtn.addEventListener("click", () => {
         sfx.click();
-        const tip = foxContextTip();
-        if (tip) foxSay(tip, { speak: true, ms: 11000 });
+        quiet=!foxBubble.hidden;
+        foxCompanion.classList.toggle("talking",!quiet);
+        refreshGuide();
+        if(quiet) cancelSpeech();
       });
       const fsb = $("#foxSpeakBtn");
       if (fsb) fsb.addEventListener("click", e => { e.stopPropagation(); speakBubble(); });
       const fbc = $("#foxBubbleClose");
-      if (fbc) fbc.addEventListener("click", e => { e.stopPropagation(); foxHide(); });
+      if (fbc) fbc.addEventListener("click", e => { e.stopPropagation(); quiet=true; foxHide(); refreshGuide(); cancelSpeech(); });
     }
 
     if (homeView) homeView.addEventListener("click", onHomeClick);

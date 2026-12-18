@@ -617,6 +617,8 @@ test('Admin: Fortschritt pro Kind, Design sperren, Vorlesen global aus, Passwort
   assert.equal(await page.locator('[data-theme-pick]').count(), 8);
   await page.click('#themeModal [data-close]');
   await page.waitForTimeout(150);
+  await page.click('#foxBubbleClose');
+  assert.equal(await page.locator('#foxBubble').isHidden(),true);
   await page.click('#foxBtn');
   await page.waitForTimeout(200);
   assert.equal(await page.locator('#foxBubble').isVisible(), true);
@@ -788,4 +790,29 @@ test('Elternzugang, Tagesprämie, Kleidung und lokale Sicherung',async t=>{
   await page.click('#restoreChild');
   await enterChild(page,'Robin');
   assert.equal(await page.evaluate(()=>progress.coins),4);
+});
+
+test('Fino begleitet den Pfad und lässt sich auf schmalen Handys einklappen',async t=>{
+  const {page}=await openApp(t);
+  await page.setViewportSize({width:320,height:700});
+  await page.click('#foxBtn');
+  assert.match(await page.innerText('#foxBubbleText'),/Erwachsenen/);
+  await addChild(page,'Mia',7);
+  await enterChild(page,'Mia');
+  assert.match(await page.innerText('#foxBubbleText'),/Lernwelt/);
+  await page.locator('#pipRoot .world').first().click();
+  assert.match(await page.innerText('#foxBubbleText'),/8 von 10/);
+  await page.click('.launch button.primary');
+  assert.match(await page.innerText('#foxBubbleText'),/Antworten/);
+  const i=await page.evaluate(()=>round[position].options.findIndex(x=>x!==round[position].answer));
+  await page.locator('#pipRoot #choices button').nth(i).click();
+  assert.match(await page.innerText('#foxBubbleText'),/Lösung/);
+  await page.click('#foxBubbleClose');
+  await page.click('#pipRoot #actions button.primary');
+  assert.equal(await page.locator('#foxBubble').isVisible(),false);
+  await page.click('#foxBtn');
+  assert.equal(await page.locator('#foxBubble').isVisible(),true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.click('#pipRoot [data-page="arcade"]');
+  assert.match(await page.innerText('#foxBubbleText'),/Münze/);
 });

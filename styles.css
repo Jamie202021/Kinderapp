@@ -5524,3 +5524,124 @@ html[data-theme] body #pipRoot .rail-more button { font-size: .84rem !important;
 @media (min-width:740px) and (max-width:1100px) {
   #pipRoot .tiles.worlds-all {grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
 }
+
+/* Waldlichtung */
+html[data-theme=fuchs] { --font-display:"Fredoka",sans-serif; --bg:#f7faf6; --ink:#193f43; --primary:#08796a; --muted:#50686b; }
+body[data-view=profile] { background:#86c974 !important; padding:0; color:#173f43; }
+body[data-view=profile] main.wrap { max-width:none; padding:0; }
+body[data-view=profile] .site-header { position:absolute; inset:0 0 auto; background:transparent !important; border:none !important; backdrop-filter:none !important; }
+body[data-view=profile] .header-inner { max-width:1240px; min-height:90px; }
+html[data-theme] .brand .brand-emoji { border:none!important; background:none!important; width:38px; height:38px; }
+html[data-theme] .brand .brand-text { font:700 23px Fredoka,sans-serif; }
+html[data-theme] body[data-view=profile] .brand .brand-text { font-size:28px; color:#173f43!important; }
+body[data-view=profile] .header-actions .pill-btn { min-width:46px; min-height:46px; background:#ffffffdc!important; border:0!important; color:#17484a!important; box-shadow:0 3px 0 #21728023!important; }
+body[data-view=profile] .header-actions svg { width:23px; height:23px; }
+#profileView:not([hidden]) { isolation:isolate; display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:100svh; padding:96px 18px 112px; position:relative; max-width:none; overflow:hidden; }
+.meadow { position:absolute; inset:0; z-index:-1; width:100%; height:100%; min-width:1060px; left:50%; transform:translateX(-50%); }
+.clearing { position:relative; width:min(100%,510px); margin-top:162px; padding:46px 35px 37px; text-align:center; background:#fffef8; color:#1c4241; border:4px solid white; border-radius:38px; box-shadow:0 8px 0 #e7e5cc,0 23px 34px #19493629; }
+.woodFox { width:294px; max-width:94%; position:absolute; bottom:calc(100% - 19px); left:50%; transform:translateX(-50%); z-index:1; }
+#profileView .profile-head { margin:0; }
+#profileView .profile-head h1 { font:700 clamp(30px,4vw,40px)/1.08 Fredoka,sans-serif; color:#183f43 !important; margin:0; letter-spacing:-.025em; }
+#profileView .profile-head p { display:none; }
+#profileView .profile-grid { margin:21px 0 18px; max-width:none; }
+#profileView .profile-grid:has(.profile-empty){margin:12px 0 0;}
+#profileView .profile-empty { margin:0; padding:0; border:0!important; box-shadow:none!important; background:none!important; }
+#profileView .profile-empty p { margin:0 auto 26px; font:500 19px/1.42 Fredoka,sans-serif; color:#516967; max-width:320px; }
+#profileView .btn { font:700 18px Fredoka,sans-serif; letter-spacing:0; border-radius:18px!important; padding:14px 20px; min-height:54px; }
+#profileView .btn-primary { color:white!important; background:#ed5a21!important; box-shadow:0 5px 0 #bd4318!important; border:0!important; }
+#profileView #firstChildBtn { display:flex; width:100%; max-width:324px; margin:auto; justify-content:center; gap:14px; font-size:21px; min-height:58px; }
+#profileView #firstChildBtn::after { content:'➜'; font:22px sans-serif; display:block!important; position:static; background:none; }
+#profileView .btn-primary:hover { background:#d94b13!important; transform:translateY(-2px)!important; }
+#profileView .btn-primary:active { box-shadow:none!important; transform:translateY(4px)!important; }
+#profileView .profile-actions { margin:0; gap:13px; }
+#profileView .profile-card { background:#f0f6ed!important; box-shadow:0 3px 0 #dae7d6!important; border:1px solid #d8e6d5!important; color:#193f43!important; }
+#profileView .profile-card span { color:#264d4b!important; }
+#profileView .profile-card:hover { background:#e1f5df!important; }
+#profileView .profile-card .pc-name {font:700 21px Fredoka,sans-serif;}
+#profileView .btn-soft { color:#17665f!important; background:#e4f4ed!important; }
+#profileView .profile-note { margin:22px auto -6px; font:500 14px Fredoka,sans-serif; color:#526c69; display:flex; align-items:center; justify-content:center; gap:6px; }
+body[data-view=profile] .fox-btn { width:54px; height:54px; border:3px solid white!important; box-shadow:0 4px 0 #25554344!important; }
+@media(max-width:700px){
+  body[data-view=profile] .header-inner {padding:12px 18px;min-height:66px;}
+  html[data-theme] body[data-view=profile] .brand .brand-text {font-size:23px;}
+  .meadow { min-width:0; width:145%; }
+  #profileView:not([hidden]) {padding:84px 20px 103px;}
+  .clearing { margin-top:124px; padding:36px 20px 31px; border-radius:29px; }
+  .woodFox {width:224px;bottom:calc(100% - 16px);}
+  #profileView .profile-empty p {font-size:17px;max-width:262px;}
+  #profileView #firstChildBtn {font-size:19px;min-height:54px;}
+  #profileView .profile-card {padding:12px;}
+  html[data-theme] .brand .brand-text {font-size:18px;}
+}
+@media(max-width:365px){.clearing{padding-inline:12px;}#profileView:not([hidden]){padding-inline:12px;}}
+
+#profileView { background:linear-gradient(#ade5fa,#fffce2 64%); }
+.morningSun { position:absolute; width:min(11vw,16vh); aspect-ratio:1; border-radius:50%; background:#ffdb69; box-shadow:0 0 0 1.5vw #fff7a552; left:79%; top:21%; transform:translate(-50%,-50%); z-index:-2; }
+#foxCompanion.fox { position:relative; inset:auto!important; width:min(100%,1080px); margin:auto; padding:0 24px 10px; flex-direction:row-reverse; align-items:center; justify-content:flex-end; gap:10px; }
+#foxCompanion #foxBtn { background:#ffebc3!important; border:2px solid #fff!important; box-shadow:0 2px 0 #cba57977!important; width:53px; height:53px; padding:0; overflow:hidden; flex:none; display:grid; place-items:center; }
+.finoFace { width:49px; height:46px; margin-top:5px; transition:transform .18s ease; }
+#foxBtn:hover .finoFace { transform:rotate(7deg); }
+#foxCompanion #foxBubble { background:#fff6de!important; border:1px solid #f1dfb8!important; box-shadow:none!important; color:#3b4b42!important; font:500 16px/1.3 Fredoka,sans-serif; padding:8px 10px 8px 16px; display:flex; gap:10px; align-items:center; max-width:min(100%,720px); text-align:left; }
+#foxCompanion #foxBubble[hidden] {display:none!important;}
+#foxBubbleText:before { content:"Fino  "; color:#a74013; font-weight:700; margin-right:5px; }
+#foxCompanion .fox-bubble-actions button { width:36px; height:36px; color:#494f39!important; background:#fffdf5!important; display:grid; place-items:center; padding:0; border-radius:50%!important; }
+#foxCompanion .fox-bubble-actions button[hidden] {display:none!important;}
+body[data-view=profile] #foxCompanion.fox {position:absolute; top:18px!important; right:max(18px,calc(50% - 590px))!important; width:auto; max-width:calc(100% - 24px); padding:0; }
+body[data-view=profile] #foxCompanion:not(.folded) {top:76px!important;}
+#foxCompanion.folded:not(body[data-view=profile] *) {padding-block:0; height:0; justify-content:flex-start;}
+body:not([data-view=profile]) #foxCompanion.folded #foxBtn {position:absolute; right:24px; bottom:6px; width:44px; height:44px;}
+body:not([data-view=profile]) .site-header:has(.folded) .header-inner {padding-right:78px;}
+body:not([data-view=profile]) #foxCompanion.folded .finoFace { width:40px; height:40px; }
+html[data-theme=fuchs] body #pipRoot .worlds-all {gap:16px;}
+html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) {
+  background:linear-gradient(120deg,var(--paper),white 125%)!important; border:2px solid var(--edge)!important;
+  border-radius:22px!important; box-shadow:0 4px 0 var(--edge)!important;
+  display:grid; grid-template-columns:62px minmax(0,1fr); grid-template-rows:auto auto auto; gap:4px 12px;
+  align-items:center; min-height:126px; padding:16px!important;
+}
+html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n):hover { transform:translateY(-3px)!important; }
+html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) .toy {--size:60px; grid-row:1/3; margin:0;}
+html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) .world-name {font-size:1.15rem; align-self:end; overflow-wrap:anywhere; }
+html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) small {align-self:start; font-size:.86rem;}
+html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) progress {grid-column:1/-1; height:8px; --surface-3:var(--edge); }
+html[data-theme=fuchs] body #pipRoot .lernweltBanner {background:#fff4dd!important; border-color:#f5d496!important; box-shadow:0 3px 0 #f5dfb8!important;}
+html[data-theme=fuchs] body #pipRoot .lernweltBanner .lwIco {background:#ffdb9c; color:#994713;}
+html[data-theme=fuchs] body #pipRoot .pipCoach {border-radius:19px; background:#dff5e9; border-color:#b5e4cd; font:500 17px Fredoka,sans-serif;}
+html[data-theme=fuchs] body #pipRoot .pipCoach button {background:#08796a; color:white; font:500 16px Fredoka,sans-serif; border:0; padding:10px 16px; box-shadow:0 3px 0 #075247;}
+html[data-theme=fuchs] body #pipRoot .stone.ready {background:#0a8876!important; color:white!important; box-shadow:0 5px 0 #056354!important;}
+html[data-theme=fuchs] body #pipRoot .trailRow .scenery {display:block!important; pointer-events:none;}
+html[data-theme=fuchs] body #pipRoot .trailRow .launch button {background:#08796a!important; box-shadow:0 4px 0 #055a4e!important;}
+@media(max-width:760px){
+ .morningSun {left:87%;width:16vw;top:16%;}
+ body[data-view=profile] #foxCompanion.fox {top:10px!important;right:14px!important;}
+ body[data-view=profile] #foxCompanion:not(.folded) {top:64px!important;}
+ #foxCompanion.fox {padding:1px 12px 9px; gap:6px;}
+ #foxCompanion #foxBubble { font-size:14px; padding:7px 6px 7px 10px; gap:4px; }
+ #foxCompanion #foxBtn {width:44px;height:44px;}
+ .finoFace {width:40px;height:38px;}
+ #foxCompanion .fox-bubble-actions {flex-direction:column; gap:2px;}
+ #foxCompanion .fox-bubble-actions button {width:31px;height:31px;}
+ body:not([data-view=profile]) #foxCompanion.folded #foxBtn {right:10px;}
+ body:not([data-view=profile]) .site-header:has(.folded) .header-inner {padding-right:63px;}
+ body:not([data-view=profile]) .site-header:has(.folded) .brand-text {display:none;}
+ html[data-theme=fuchs] body #pipRoot .worlds-all {gap:13px 10px;}
+ html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) {display:flex;align-items:flex-start;padding:13px!important;gap:3px;}
+ html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) .world-name {align-self:auto;font-size:1.04rem;}
+ html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) .toy {--size:50px;}
+ html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) progress {height:7px;}
+}
+@media(max-height:560px){body:not([data-view=profile]) .site-header {position:relative;}}
+@media(max-width:370px){body:not([data-view=profile]) .brand-text {display:none;}}
+
+html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;stroke-dasharray:none!important;}
+#pipRoot .worlds-all .badgeArt {width:var(--size,46px);height:var(--size,46px);background:none!important;filter:drop-shadow(0 3px 2px #4734271f);}
+#foxCompanion.won #foxBtn {background:#cff2cc!important;}
+#foxCompanion.won .finoFace {transform:rotate(9deg);}
+#foxCompanion.won #foxBubble {background:#e5f7df!important;border-color:#b8e2be!important;}
+@media (min-width:761px) and (max-width:940px){
+ html[data-theme=fuchs] body #pipRoot .worlds-all {grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@media (max-width:700px){
+ #profileView .meadow {width:139%;}
+
+}

@@ -412,12 +412,38 @@ function updateDay() {
   }
 }
 let page='start',search='',expanded=-1,scrollPosition=0;
+function guide(text){ window.LernBridge?.guide?.(text); }
+function pageTip(){
+  const tips={
+    worlds:progress.errors.length?"Die kniffligen Aufgaben habe ich für dich gesammelt. Tippe auf „Übe weiter“.":"Wähle eine Lernwelt. Ich zeige dir den Weg.",
+    start:"Starte den nächsten Schritt. Mit 8 von 10 richtigen Antworten kommst du weiter.",
+    arcade:"Eine Spielrunde kostet 1 Münze. Auf dem Lernpfad bekommst du 2 pro neuem Schritt.",
+    all:"Hier kannst du frei üben. Wähle ein Spiel aus.",
+    likes:"Hier findest du die Spiele, die du mit einem Herz markiert hast.",
+    awards:"Hier siehst du, was du schon geschafft hast. Schau dir deine Fahnen an!"
+  };
+  guide(tips[page]||tips.all);
+}
+function lessonTip(kind,current){
+  const tips={
+    book:"Schau dir alle Antworten an und tippe auf die passende.",
+    pencil:"Gib deine Antwort ein und prüfe sie.",
+    listen:"Hör genau hin. Du kannst dir die Aufgabe noch einmal vorlesen lassen.",
+    mic:"Sprich laut nach. Du kannst deine Stimme aufnehmen und selbst anhören.",
+    tiles:"Tippe auf das passende Wort oder Bild.",
+    star:"Merk dir, was du siehst. Wähle danach die passende Antwort.",
+    judge:"Prüfe Pips Antwort. Stimmt sie?"
+  };
+  if(attempt?.results[position]===false) return "Noch ein Versuch. "+hintFor(current);
+  return tips[kind]||tips.book;
+}
 function showPage(target,restore=false) {
   stopAudio();
   closeCatch?.();
   mapObserver?.disconnect();
   stepObserver?.disconnect();
   page=target;
+  pageTip();
   updateDay();
   save();
   $('#home').hidden=false;
@@ -1071,12 +1097,14 @@ function dashboard() {
   shortcut('🎲','Mischrunde',()=>start(-1),quick);
   if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2),quick);
 }
+function worldArt(icon){
+  if(icon==='📚') return '<svg class="toy badgeArt" viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-9 32 32)"><rect x="5" y="6" width="40" height="47" rx="8" fill="#be5323"/><rect x="5" y="3" width="40" height="46" rx="8" fill="#ff9539"/><path d="M14 36 23 15Q25 11 27 15L35 36M18 30H32" stroke="#fff9e6" stroke-width="6" fill="none" stroke-linecap="round"/></g><g transform="rotate(8 44 44)"><rect x="29" y="26" width="32" height="36" rx="7" fill="#116761"/><rect x="29" y="23" width="32" height="35" rx="7" fill="#19b5a6"/><path d="M39 50V31h7c9 0 8 9 0 9h-7 8c8 0 8 10 0 10z" stroke="white" stroke-width="4" stroke-linejoin="round" fill="none"/></g></svg>';
+  if(icon==='💬') return '<svg class="toy badgeArt" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="12" width="56" height="40" rx="14" fill="#3267b7"/><path d="M13 46v15l18-12" fill="#3267b7"/><rect x="4" y="8" width="56" height="40" rx="14" fill="#4b9fea"/><text x="32" y="37" text-anchor="middle" font-family="Fredoka" font-size="24" font-weight="700" fill="white">Hi!</text></svg>';
+  return toy(artIndex[icon]);
+}
 function worldMenu() {
   heading('Deine Lernwelten');
-  const lead=document.createElement('p');
-  lead.className='pipLead';
-  lead.textContent='Wähle ein Thema und lerne Schritt für Schritt.';
-  content.append(lead);
+
   coach();
   const path=stations();
   const next=path.find(stop=>!stop.passed);
@@ -1096,12 +1124,15 @@ function worldMenu() {
     const [icon,name,theme]=worlds[i];
     const tile=button('',()=>selectChapter(i),'world');
     paint(tile,theme);
+    const [paper,edge]=[['#fff0df','#f6d6ae'],['#dff5f6','#b6e1e7'],['#ece8ff','#d7cdf9'],['#e6f6e5','#c9e8c6'],['#fbe8ef','#f4ccdb'],['#fff6d5','#f1e0a9']][theme];
+    tile.style.setProperty('--paper',paper);
+    tile.style.setProperty('--edge',edge);
     tile.setAttribute('aria-label',name);
     const list=stations(i);
     const count=list.filter(stop=>stop.passed).length;
     const current=list.find(item=>!item.passed);
     const fraction=current?clearedCount(current)/trails[current.leg].size:0;
-    tile.innerHTML=toy(artIndex[icon])+'<span class="world-name">'+name+'</span><small>'+count+' / '+list.length+'</small><progress aria-label="'+name+'" value="'+(count+fraction)+'" max="'+list.length+'"></progress>';
+    tile.innerHTML=worldArt(icon)+'<span class="world-name">'+name+'</span><small>'+count+' / '+list.length+'</small><progress aria-label="'+name+'" value="'+(count+fraction)+'" max="'+list.length+'"></progress>';
     tiles.append(tile);
   }
   content.append(lernwelt,tiles);
@@ -1256,6 +1287,7 @@ function miniGame(id){
   const status=document.createElement('p');
   status.setAttribute('role','status');
   status.textContent=id===1?'Finde sechs Paare aus Bildern und Wörtern.':id===2?'Schau zuerst zu und tippe dann die leuchtenden Formen in derselben Reihenfolge an.':'Tippe auf eine Zahl neben dem freien Feld. Sortiere von 1 bis 8.';
+  guide(status.textContent);
   const board=document.createElement('div');
   board.className='board game'+id;
   const play=button('Start · 1 Münze',()=>{
@@ -1384,6 +1416,7 @@ function openCatch() {
   scrollPosition=window.scrollY;
   $('#home').hidden=true;
   $('#catcher').hidden=false;
+  guide('Tippe auf die Spur mit der richtigen Antwort. Dort fängt Pip sie auf.');
   $('#catchBalance').replaceChildren(wallet());
   window.scrollTo(0,0);
   const field=$('#field'), basket=$('#basket'), score=$('#catchScore');
@@ -2093,6 +2126,7 @@ function completeStep() {
   return true;
 }
 function stepResult(advanced,lastCorrection) {
+  guide(advanced?'Geschafft! Du hast 2 Münzen verdient. Dein nächster Schritt wartet.':'Runde geschafft! Zurück zum Bergpfad?');
   const actions=$('#actions');
   const feedback=$('#pipFeedback');
   const finished=advanced && activeStop.passed;
@@ -2172,6 +2206,7 @@ function checkPathAnswer(current,choice,option) {
     stepResult(advanced,right?'':'Bei der letzten Aufgabe war „'+current.answer+'“ richtig.');
   } else {
     save();
+    guide(right?(retry?'Jetzt hast du es geschafft!':'Richtig! Weiter geht’s.'):'Das üben wir zusammen. Schau dir die Lösung an.');
     let message=right?(retry?'Jetzt stimmt es!':'Richtig!'):'Richtig ist „'+current.answer+'“.';
     if(allAnswered) {
       const missing=passMark-points;
@@ -2189,6 +2224,7 @@ function checkPathAnswer(current,choice,option) {
   action.scrollIntoView({block:'nearest'});
 }
 function finish() {
+  guide('Gut geübt! Möchtest du noch eine Runde spielen?');
   markRound(game,points,round.length);
   save();
   $('#question').textContent='Geschafft! Alle '+round.length+' Aufgaben gelöst.';
@@ -2219,6 +2255,7 @@ function show() {
   $('#prompt').className='';
   $('#name').focus({preventScroll:true});
   if(!current) return finish();
+  guide(lessonTip(kind,current));
   firstTry=true;
   const prefix=attempt?.results[position]===false?'Wiederholung':(position+1)+' / '+round.length;
   $('#question').textContent=prefix+' · '+current.question;
@@ -2255,7 +2292,8 @@ function offer(current) {
   }
 }
 function hintFor(current) {
-  const numbers=String(current.prompt).match(/\d+/g)?.map(Number);
+  const numbers=String(current.prompt).match(/\d+/g)?.map(Number) || [];
+  if([6,7,8,9,10].includes(current.id) && numbers.length<2) return 'Schau noch einmal genau hin.';
   switch(current.id) {
     case 4: return 'Zähle von links nach rechts. Eine volle Reihe hat fünf Beeren.';
     case 6: return 'Starte bei '+numbers[0]+' und zähle '+numbers[1]+' weiter.';
@@ -2290,6 +2328,7 @@ function check(current,choice,option) {
     firstTry=false;
     if(!progress.errors.some(same)) progress.errors=[current,...progress.errors].slice(0,20);
     save();
+    guide('Versuche es noch einmal. '+hintFor(current));
     $('#pipFeedback').textContent=hintFor(current);
     return;
   }
@@ -2303,6 +2342,7 @@ function check(current,choice,option) {
   updateDay();
   progress.daily++;
   save();
+  guide('Gut gemacht! Tippe unten auf die nächste Taste.');
   $('#pipFeedback').innerHTML=firstTry?toy(5)+'Richtig! Ein Stern für dich.':'Richtig! Gut weitergemacht.';
   const next=button(position===round.length-1?'Ergebnis ansehen':'Weiter →',()=>{
     position++;

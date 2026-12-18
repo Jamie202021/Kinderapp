@@ -16,7 +16,7 @@
   <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=4.4.0">
+  <link rel="stylesheet" href="styles.css?v=4.5.0">
   <script>
     // Design früh setzen, damit beim Laden nichts kurz aufblitzt.
     try {
@@ -38,7 +38,7 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <button class="brand" id="brandBtn" type="button" aria-label="Lernfuchs – zur Startseite">
-        <span class="brand-emoji" aria-hidden="true">🦊</span>
+        <span class="brand-emoji" aria-hidden="true"><svg viewBox="0 0 48 44" width="42" height="40" aria-hidden="true"><path fill="#ff782d" d="M4 18Q-3-8 10 3l8 6q5-2 12 0l8-6q13-11 6 15l4 9Q25 57 0 27Z"/><path fill="#fff4d7" d="M3 26q8-12 21 3 13-15 21-3L24 40z"/><g fill="#46332b"><circle cx="15" cy="21" r="2.8"/><circle cx="33" cy="21" r="2.8"/><path d="M19 29q5-3 10 0-5 10-10 0"/></g></svg></span>
         <span class="brand-text">Lernfuchs<span class="brand-sub">Lernen &amp; Spielen</span></span>
       </button>
       <div class="header-actions">
@@ -56,10 +56,93 @@
         </button>
       </div>
     </div>
+  <div id="foxCompanion" class="fox" hidden>
+    <div id="foxBubble" class="fox-bubble" role="status" aria-live="polite" hidden>
+      <span id="foxBubbleText"></span>
+      <span class="fox-bubble-actions">
+        <button id="foxSpeakBtn" type="button" aria-label="Erklärung vorlesen" title="Erklärung vorlesen"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5m4 4q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+        <button id="foxBubbleClose" type="button" aria-label="Sprechblase schliessen" title="Schliessen">✕</button>
+      </span>
+    </div>
+    <button id="foxBtn" aria-controls="foxBubble" class="fox-btn" type="button" aria-label="Finos Tipps ein- oder ausblenden"><svg class="finoFace" viewBox="54 6 230 206" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<g fill="#ffbc2d"><path d="M38 98q2 16 17 19-15 2-17 18-3-16-17-18 14-3 17-19M284 30q2 15 15 17-13 2-15 17-2-15-15-17 13-2 15-17M63 32q1 9 9 10-8 2-9 11-2-9-10-11 8-1 10-10"/></g>
+<g transform="rotate(-4 165 128)">
+<path fill="#e96127" d="M83 122Q56 20 79 14q16-5 72 46h39q54-48 72-41 17 7-5 105z"/>
+<path fill="#703632" d="M91 101Q69 20 89 36l50 39m66-5q58-61 44-13l-10 49"/>
+<path fill="#ff9b67" d="M98 98 90 54l39 28m89 0 24-29-6 38"/>
+<path fill="#ff842e" d="M67 119q-7-1-12-7 2 15 13 22l-17 2q8 17 29 24c30 48 149 49 180-1q24-8 30-25l-17 1q10-11 11-23l-13 6q-8-72-92-73l6-8-21 6-10-9-3 12q-73 6-84 73"/>
+<path fill="#fff7df" d="M63 139q25-50 80-9l25 14 25-14q58-43 86 9-25 60-110 59T63 139"/>
+<g fill="#412f30"><ellipse cx="119" cy="119" rx="9.5" ry="13"/><ellipse cx="216" cy="119" rx="9.5" ry="13"/>
+<path d="M156 139c0-8 26-8 26 0 0 5-9 11-13 11s-13-7-13-11M151 154q18 11 36 0-3 21-19 21-13 0-17-21"/></g>
+<path fill="#f6857d" d="M157 169q12-12 24 0-12 13-24 0"/>
+<g fill="white"><circle cx="116" cy="114" r="3.4"/><circle cx="213" cy="114" r="3.4"/></g>
+<g fill="#ffb18d"><ellipse cx="99" cy="141" rx="14" ry="8"/><ellipse cx="239" cy="141" rx="14" ry="8"/></g>
+<path d="M109 94q7-8 14-4m90 0q8-4 15 4" fill="none" stroke="#994323" stroke-width="5" stroke-linecap="round"/>
+<path fill="#139b88" d="M105 182q70 30 126-1l12 31H97z"/></g>
+<g fill="#914227"><rect x="70" y="184" width="55" height="34" rx="17"/><rect x="217" y="184" width="55" height="34" rx="17"/></g>
+<path d="M87 204v7m18-7v7m130-7v7m18-7v7" stroke="#603129" stroke-width="4" stroke-linecap="round"/></svg></button>
+  </div>
   </header>
 
   <main class="wrap">
     <section id="profileView" class="view profile-view" hidden aria-label="Kinderprofile">
+<div class="morningSun" aria-hidden="true"></div><svg class="meadow" viewBox="0 0 1440 820" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="day" x2="0" y2="1"><stop stop-color="#ade5fa"/><stop offset=".64" stop-color="#fffce2"/></linearGradient>
+<linearGradient id="field" x2="0" y2="1"><stop stop-color="#bedf79"/><stop offset="1" stop-color="#68bd75"/></linearGradient>
+<g id="pine"><path stroke="#714a33" stroke-width="10" d="M0 0v-58"/><path fill="currentColor" d="M0-200Q-12-159-44-121l17-3q-11 25-35 47l25-4q-13 28-41 51 77 32 156 0Q49-55 39-81l23 4q-23-24-34-47l16 3Q15-158 0-200"/><path fill="#0b625a" opacity=".23" d="M0-200Q15-158 44-121l-16-3q11 23 34 47l-23-4q10 26 39 51Q36-12 0-14Z"/></g>
+<g id="puff" fill="#fff"><path d="M0 0q-4-22 35-23c3-47 69-61 89-15q41-14 49 18 33-2 32 20z"/></g>
+<g id="bud"><path d="M0 0q-2-13 2-27" stroke="#307956" stroke-width="3" fill="none"/><path fill="#288659" d="M0-3Q-13-3-13-15 0-14 0-3M1-9q1-11 14-12Q12-9 1-9"/><path transform="translate(2 -28)" fill="currentColor" d="M0-5C-8-17-17-4-7 0Q-20 9-4 8q4 13 9 0Q18 9 8 0 18-13 4-8Q0-17-4-6"/><circle cx="2" cy="-28" r="4" fill="#ffc223"/></g>
+<g id="bush" fill="currentColor"><path d="M0 0q-8-47 40-45-4-54 54-40 26-68 79-19 36-6 41 36 40-1 43 38 30-2 33 30z"/></g>
+</defs>
+
+<g opacity=".85"><use href="#puff" transform="translate(162 196) scale(1.1)"/><use href="#puff" transform="translate(1050 236) scale(.82)"/><use href="#puff" transform="translate(873 109) scale(.48)"/><use href="#puff" transform="translate(398 101) scale(.56)"/></g>
+<path d="M337 256q10-6 17 5 4-13 16-12m20-20q8-4 13 3 4-10 12-9M956 243q10-6 17 5 4-13 16-12" fill="none" stroke="#538a97" stroke-width="4" stroke-linecap="round"/>
+<path fill="#96cddb" d="M0 530 230 281q9-10 19 0l123 125 94-91 251 132 185-138 75 52 60-76q12-14 24 0l126 117 153-154 100 70v280H0"/>
+<path fill="#f9fffa" d="M171 345l59-64q9-10 19 0l60 61-42-15-16 19-27-21-14 14-11-8zm817 2 49-62q12-14 24 0l59 55-52-15-21 17-18-17-17 18-6-6z"/>
+<path fill="#75bbad" d="M0 356Q159 318 392 461T940 443Q1140 315 1440 366V687H0"/>
+<g color="#56a899"><use href="#pine" transform="translate(0 442) scale(0.28)"/><use href="#pine" transform="translate(36 450) scale(0.332)"/><use href="#pine" transform="translate(72 458) scale(0.384)"/><use href="#pine" transform="translate(108 466) scale(0.43600000000000005)"/><use href="#pine" transform="translate(144 472) scale(0.488)"/><use href="#pine" transform="translate(180 477) scale(0.28)"/><use href="#pine" transform="translate(216 481) scale(0.332)"/><use href="#pine" transform="translate(252 483) scale(0.384)"/><use href="#pine" transform="translate(288 484) scale(0.43600000000000005)"/><use href="#pine" transform="translate(324 483) scale(0.488)"/><use href="#pine" transform="translate(360 480) scale(0.28)"/><use href="#pine" transform="translate(396 476) scale(0.332)"/><use href="#pine" transform="translate(432 470) scale(0.384)"/><use href="#pine" transform="translate(468 464) scale(0.43600000000000005)"/><use href="#pine" transform="translate(504 456) scale(0.488)"/><use href="#pine" transform="translate(540 448) scale(0.28)"/><use href="#pine" transform="translate(576 440) scale(0.332)"/><use href="#pine" transform="translate(612 431) scale(0.384)"/><use href="#pine" transform="translate(648 423) scale(0.43600000000000005)"/><use href="#pine" transform="translate(684 416) scale(0.488)"/><use href="#pine" transform="translate(720 410) scale(0.28)"/><use href="#pine" transform="translate(756 405) scale(0.332)"/><use href="#pine" transform="translate(792 402) scale(0.384)"/><use href="#pine" transform="translate(828 400) scale(0.43600000000000005)"/><use href="#pine" transform="translate(864 400) scale(0.488)"/><use href="#pine" transform="translate(900 402) scale(0.28)"/><use href="#pine" transform="translate(936 405) scale(0.332)"/><use href="#pine" transform="translate(972 410) scale(0.384)"/><use href="#pine" transform="translate(1008 415) scale(0.43600000000000005)"/><use href="#pine" transform="translate(1044 422) scale(0.488)"/><use href="#pine" transform="translate(1080 430) scale(0.28)"/><use href="#pine" transform="translate(1116 439) scale(0.332)"/><use href="#pine" transform="translate(1152 447) scale(0.384)"/><use href="#pine" transform="translate(1188 455) scale(0.43600000000000005)"/><use href="#pine" transform="translate(1224 463) scale(0.488)"/><use href="#pine" transform="translate(1260 470) scale(0.28)"/><use href="#pine" transform="translate(1296 475) scale(0.332)"/><use href="#pine" transform="translate(1332 480) scale(0.384)"/><use href="#pine" transform="translate(1368 483) scale(0.43600000000000005)"/><use href="#pine" transform="translate(1404 484) scale(0.488)"/><use href="#pine" transform="translate(1440 484) scale(0.28)"/></g>
+<path fill="#99d296" d="M0 421Q216 357 547 498T973 468Q1245 360 1440 401V690H0"/>
+<path fill="url(#field)" d="M0 468Q393 446 740 515 1045 433 1440 473V820H0"/>
+<path fill="#f8dd9c" d="M780 500C1290 562 345 621 932 820H499C200 591 1240 566 780 500"/>
+<g >
+<use href="#pine" color="#4ba97e" transform="translate(295 504) scale(.72)"/>
+<use href="#pine" color="#348e73" transform="translate(206 543) scale(1.19)"/>
+<use href="#pine" color="#147860" transform="translate(69 596) scale(2.14)"/>
+<use href="#bush" color="#58ae68" transform="translate(-10 618) scale(1.25)"/>
+<use href="#bush" color="#399964" transform="translate(-85 660) scale(1.3)"/>
+<path fill="#469e61" d="M0 575Q333 641 499 820H0"/>
+<use href="#bush" color="#25895c" transform="translate(-38 855) scale(1.8)"/>
+<use href="#bush" color="#116f56" transform="translate(-95 900) scale(2)"/>
+</g><g transform="translate(1440) scale(-1 1)">
+<use href="#pine" color="#4ba97e" transform="translate(295 504) scale(.72)"/>
+<use href="#pine" color="#348e73" transform="translate(206 543) scale(1.19)"/>
+<use href="#pine" color="#147860" transform="translate(69 596) scale(2.14)"/>
+<use href="#bush" color="#58ae68" transform="translate(-10 618) scale(1.25)"/>
+<use href="#bush" color="#399964" transform="translate(-85 660) scale(1.3)"/>
+<path fill="#469e61" d="M0 575Q333 641 499 820H0"/>
+<use href="#bush" color="#25895c" transform="translate(-38 855) scale(1.8)"/>
+<use href="#bush" color="#116f56" transform="translate(-95 900) scale(2)"/>
+</g>
+<g transform="translate(0 -17)"><use href="#bud" color="#fffef3" transform="translate(0 525) scale(0.38580246913580246)"/></g><g transform="translate(0 2)"><path fill="#fffbd1" opacity=".58" d="M131 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 1)"><path fill="#fffbd1" opacity=".58" d="M262 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 0)"><use href="#bud" color="#fffef3" transform="translate(393 525) scale(0.38580246913580246)"/></g><g transform="translate(0 21)"><path fill="#fffbd1" opacity=".58" d="M1048 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 21)"><use href="#bud" color="#ff9774" transform="translate(1179 525) scale(0.38580246913580246)"/></g><g transform="translate(0 -28)"><path fill="#fffbd1" opacity=".58" d="M1310 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -28)"><path fill="#fffbd1" opacity=".58" d="M21 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -30)"><use href="#bud" color="#ffe15c" transform="translate(152 525) scale(0.38580246913580246)"/></g><g transform="translate(0 -9)"><path fill="#fffbd1" opacity=".58" d="M283 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -10)"><path fill="#fffbd1" opacity=".58" d="M414 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -11)"><path fill="#fffbd1" opacity=".58" d="M1069 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -11)"><path fill="#fffbd1" opacity=".58" d="M1200 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -11)"><use href="#bud" color="#ff9774" transform="translate(1331 525) scale(0.38580246913580246)"/></g><g transform="translate(0 11)"><path fill="#fffbd1" opacity=".58" d="M42 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 9)"><path fill="#fffbd1" opacity=".58" d="M173 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 8)"><use href="#bud" color="#ff9774" transform="translate(304 525) scale(0.38580246913580246)"/></g><g transform="translate(0 29)"><path fill="#fffbd1" opacity=".58" d="M435 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 28)"><use href="#bud" color="#fffef3" transform="translate(1090 525) scale(0.38580246913580246)"/></g><g transform="translate(0 -21)"><path fill="#fffbd1" opacity=".58" d="M1221 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -21)"><path fill="#fffbd1" opacity=".58" d="M1352 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -21)"><use href="#bud" color="#fffef3" transform="translate(63 525) scale(0.38580246913580246)"/></g><g transform="translate(0 -1)"><path fill="#fffbd1" opacity=".58" d="M194 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -2)"><path fill="#fffbd1" opacity=".58" d="M325 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -3)"><use href="#bud" color="#ff9774" transform="translate(456 525) scale(0.38580246913580246)"/></g><g transform="translate(0 18)"><path fill="#fffbd1" opacity=".58" d="M980 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 17)"><path fill="#fffbd1" opacity=".58" d="M1111 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 17)"><use href="#bud" color="#ffe15c" transform="translate(1242 525) scale(0.38580246913580246)"/></g><g transform="translate(0 -32)"><path fill="#fffbd1" opacity=".58" d="M1373 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -32)"><path fill="#fffbd1" opacity=".58" d="M84 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -34)"><use href="#bud" color="#fffef3" transform="translate(215 525) scale(0.38580246913580246)"/></g><g transform="translate(0 -13)"><path fill="#fffbd1" opacity=".58" d="M346 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -14)"><use href="#bud" color="#ff9774" transform="translate(1001 525) scale(0.38580246913580246)"/></g><g transform="translate(0 8)"><path fill="#fffbd1" opacity=".58" d="M1132 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 8)"><path fill="#fffbd1" opacity=".58" d="M1263 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 8)"><use href="#bud" color="#ff9774" transform="translate(1394 525) scale(0.38580246913580246)"/></g><g transform="translate(0 30)"><path fill="#fffbd1" opacity=".58" d="M105 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 29)"><path fill="#fffbd1" opacity=".58" d="M236 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 28)"><use href="#bud" color="#ffe15c" transform="translate(367 525) scale(0.38580246913580246)"/></g><g transform="translate(0 -22)"><path fill="#fffbd1" opacity=".58" d="M1022 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -22)"><use href="#bud" color="#fffef3" transform="translate(1153 525) scale(0.38580246913580246)"/></g><g transform="translate(0 0)"><path fill="#fffbd1" opacity=".58" d="M1284 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 0)"><path fill="#fffbd1" opacity=".58" d="M1415 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 0)"><use href="#bud" color="#ff9774" transform="translate(126 525) scale(0.38580246913580246)"/></g><g transform="translate(0 21)"><path fill="#fffbd1" opacity=".58" d="M257 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 20)"><path fill="#fffbd1" opacity=".58" d="M388 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 19)"><path fill="#fffbd1" opacity=".58" d="M1043 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 19)"><path fill="#fffbd1" opacity=".58" d="M1174 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 19)"><use href="#bud" color="#fffef3" transform="translate(1305 525) scale(0.38580246913580246)"/></g><g transform="translate(0 -30)"><path fill="#fffbd1" opacity=".58" d="M16 622q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -32)"><path fill="#fffbd1" opacity=".58" d="M147 719q-9-16 4-4 10-16 4 4z"/></g><g transform="translate(0 -33)"><use href="#bud" color="#fffef3" transform="translate(278 525) scale(0.38580246913580246)"/></g><g transform="translate(0 -12)"><path fill="#fffbd1" opacity=".58" d="M409 622q-9-16 4-4 10-16 4 4z"/></g>
+</svg>
+      <div class="clearing"><svg class="woodFox" viewBox="0 0 340 220" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<g fill="#ffbc2d"><path d="M38 98q2 16 17 19-15 2-17 18-3-16-17-18 14-3 17-19M284 30q2 15 15 17-13 2-15 17-2-15-15-17 13-2 15-17M63 32q1 9 9 10-8 2-9 11-2-9-10-11 8-1 10-10"/></g>
+<g transform="rotate(-4 165 128)">
+<path fill="#e96127" d="M83 122Q56 20 79 14q16-5 72 46h39q54-48 72-41 17 7-5 105z"/>
+<path fill="#703632" d="M91 101Q69 20 89 36l50 39m66-5q58-61 44-13l-10 49"/>
+<path fill="#ff9b67" d="M98 98 90 54l39 28m89 0 24-29-6 38"/>
+<path fill="#ff842e" d="M67 119q-7-1-12-7 2 15 13 22l-17 2q8 17 29 24c30 48 149 49 180-1q24-8 30-25l-17 1q10-11 11-23l-13 6q-8-72-92-73l6-8-21 6-10-9-3 12q-73 6-84 73"/>
+<path fill="#fff7df" d="M63 139q25-50 80-9l25 14 25-14q58-43 86 9-25 60-110 59T63 139"/>
+<g fill="#412f30"><ellipse cx="119" cy="119" rx="9.5" ry="13"/><ellipse cx="216" cy="119" rx="9.5" ry="13"/>
+<path d="M156 139c0-8 26-8 26 0 0 5-9 11-13 11s-13-7-13-11M151 154q18 11 36 0-3 21-19 21-13 0-17-21"/></g>
+<path fill="#f6857d" d="M157 169q12-12 24 0-12 13-24 0"/>
+<g fill="white"><circle cx="116" cy="114" r="3.4"/><circle cx="213" cy="114" r="3.4"/></g>
+<g fill="#ffb18d"><ellipse cx="99" cy="141" rx="14" ry="8"/><ellipse cx="239" cy="141" rx="14" ry="8"/></g>
+<path d="M109 94q7-8 14-4m90 0q8-4 15 4" fill="none" stroke="#994323" stroke-width="5" stroke-linecap="round"/>
+<path fill="#139b88" d="M105 182q70 30 126-1l12 31H97z"/></g>
+<g fill="#914227"><rect x="70" y="184" width="55" height="34" rx="17"/><rect x="217" y="184" width="55" height="34" rx="17"/></g>
+<path d="M87 204v7m18-7v7m130-7v7m18-7v7" stroke="#603129" stroke-width="4" stroke-linecap="round"/></svg>
       <div class="profile-head">
         <span class="hero-eyebrow">Lernfuchs</span>
         <h1>Wer lernt heute?</h1>
@@ -72,6 +155,7 @@
         <button class="btn btn-soft" id="pickAdminBtn" type="button">Für Erwachsene</button>
       </div>
       <p class="profile-foot">Für Erwachsene: Kinderverwaltung, Fortschritt und Einstellungen hinter „Für Erwachsene“.</p>
+      </div>
     </section>
 
     <section id="adminView" class="view admin-view" hidden aria-label="Erwachsenenbereich">
@@ -242,16 +326,7 @@
     <p>Lernfuchs · Dein Fortschritt bleibt auf diesem Gerät. <a class="footer-link" href="./pip.html">Pip einzeln öffnen</a></p>
   </footer>
 
-  <div id="foxCompanion" class="fox" hidden>
-    <div id="foxBubble" class="fox-bubble" role="status" aria-live="polite" hidden>
-      <span id="foxBubbleText"></span>
-      <span class="fox-bubble-actions">
-        <button id="foxSpeakBtn" type="button" aria-label="Erklärung vorlesen" title="Erklärung vorlesen">🔊</button>
-        <button id="foxBubbleClose" type="button" aria-label="Sprechblase schliessen" title="Schliessen">✕</button>
-      </span>
-    </div>
-    <button id="foxBtn" class="fox-btn" type="button" aria-label="Lernfuchs fragen – er erklärt dir diese Seite"><span aria-hidden="true">🦊</span></button>
-  </div>
+
 
   <dialog id="treasureModal" class="modal" aria-labelledby="treasureTitle">
     <div class="modal-card">
@@ -285,9 +360,9 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="confetti" aria-hidden="true"></div>
 
-  <script src="data.js?v=4.4.0"></script>
-  <script src="games.js?v=4.4.0"></script>
-  <script src="pip-app.js?v=4.4.0"></script>
-  <script src="app.js?v=4.4.0"></script>
+  <script src="data.js?v=4.5.0"></script>
+  <script src="games.js?v=4.5.0"></script>
+  <script src="pip-app.js?v=4.5.0"></script>
+  <script src="app.js?v=4.5.0"></script>
 </body>
 </html>
