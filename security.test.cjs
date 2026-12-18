@@ -926,3 +926,64 @@ test('Ein bestehender Einzelzugang behält beim ersten Kontowechsel seine Kinder
   await page.waitForSelector('#credsMsg:not([hidden])');
   assert.match(await page.innerText('#credsMsg'),/vergeben/);
 });
+
+test('Abmeldung schützt Namen und Geburtstag auch nach Neuladen und bei beschädigten Daten',async t=>{
+  const {page}=await openApp(t);
+  await addChild(page,'TestBirke',7);
+  await backToProfile(page);
+  await page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('lernwelt-v2'));
+    delete data.children[0].locked;
+    localStorage.setItem('lernwelt-v2',JSON.stringify(data));
+  });
+  await page.reload();
+  await openAdminFromProfile(page);
+  await page.click('#adminLogoutBtn');
+  await page.waitForSelector('#adminLoginForm');
+  const snapshot=await page.evaluate(()=>localStorage.getItem('lernwelt-v2'));
+  assert.ok(!snapshot.includes('TestBirke') && !snapshot.includes(birthForAge(7)));
+  const parsed=JSON.parse(snapshot);
+  const c=parsed.otherAccounts[0].children[0];
+  assert.ok(c.locked.body && c.locked.iv);
+  c.locked.body='AAAA';
+  await page.evaluate(value=>localStorage.setItem('lernwelt-v2',value),JSON.stringify(parsed));
+  await page.reload();
+  await page.click('#resumeAccount');
+  await page.fill('#adminUser','admin');
+  await page.fill('#adminPin','Test-Login-Dachs-92');
+  await page.click('#adminLoginForm button[type=submit]');
+  await page.waitForSelector('#adminError:not([hidden])');
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('lernwelt-v2'))),parsed);
+  await page.evaluate(value=>localStorage.setItem('lernwelt-v2',value),snapshot);
+  await page.reload();
+  await page.click('#resumeAccount');
+  await adminLogin(page);
+  assert.match(await page.innerText('#adminContent'),/TestBirke/);
+});
+
+test('Zentrale Abmeldung sperrt beide offenen Admin-Tabs',async t=>{
+  const fs=require('node:fs');
+  const dir=fs.mkdtempSync(join(require('node:os').tmpdir(),'lf-tabs-'));
+  const password=require('node:crypto').randomBytes(24).toString('hex');
+  const srv=require('./server.cjs').createServer({directory:dir,password});
+  await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));
+  const ctx=await browser.newContext();
+  t.after(async()=>{
+    await ctx.close();
+    await new Promise(resolve=>srv.close(resolve));
+    fs.unlinkSync(join(dir,'lernfuchs.sqlite'));
+    fs.rmdirSync(dir);
+  });
+  const url='http://127.0.0.1:'+srv.address().port+'/admin';
+  const first=await ctx.newPage(),second=await ctx.newPage();
+  await first.goto(url);
+  await first.fill('#user','Admin');
+  await first.fill('#password',password);
+  await first.click('#login button');
+  await first.waitForSelector('#logout');
+  await second.goto(url);
+  await second.waitForSelector('#logout');
+  await first.click('#logout');
+  await Promise.all([first,second].map(p=>p.waitForSelector('#login',{timeout:5000})));
+  assert.equal(await second.locator('#panel').count(),0);
+});

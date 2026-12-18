@@ -128,6 +128,7 @@
     if (Array.isArray(raw.children)) {
       base.children = raw.children.filter(c => c && typeof c === "object" && typeof c.id === "string").map(c => ({
         id: String(c.id).slice(0, 40),
+        ...(c.locked ? {locked:c.locked} : {}),
         name: String(c.name == null ? "Kind" : c.name).trim().slice(0, 24) || "Kind",
         birthdate: parseBirthdate(c.birthdate) ? c.birthdate : "",
         avatar: AVATARS.includes(c.avatar) ? c.avatar : "🦊",
@@ -405,7 +406,13 @@
     const parsed = safeParse(raw);
     if (parsed === undefined) { storageBroken = true; return defaultApp(); }
     if(Array.isArray(parsed?.otherAccounts)){
-      otherAccounts=parsed.otherAccounts.map(normalizeApp);
+      otherAccounts=parsed.otherAccounts.map(raw=>{
+        const family=normalizeApp(raw);
+        if(family.children.every(c=>c.locked)){
+          family.children=family.children.map(({id,locked})=>({id,locked}));
+        }
+        return family;
+      });
       if(otherAccounts.some(family=>!family.admin.verifier)) storageBroken=true;
     }
     return normalizeApp(parsed);
@@ -615,9 +622,44 @@
     localStorage.setItem(APP_KEY,next);
     familySnapshot=next;
   }
-  function switchFamily(next){
-    const others=accounts().filter(item=>item!==next);
+  // A different PBKDF2 salt domain separates this key from the stored login verifier.
+  let profileKey=null;
+  async function familyKey(password,verifier){
+    const bytes=new TextEncoder();
+    const base=await crypto.subtle.importKey("raw",bytes.encode(password),"PBKDF2",false,["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,
+      salt:bytes.encode("lernwelt/private/v1/"+verifier.split(".")[0])},base,
+      {name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  }
+  const pack=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+  const unpack=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  function cipherParams(id,iv){
+    return {name:"AES-GCM",iv,additionalData:new TextEncoder().encode("child/v1/"+id)};
+  }
+  async function protectChild(key,child){
+    const {locked,...data}=child;
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const body=await crypto.subtle.encrypt(cipherParams(data.id,iv),key,new TextEncoder().encode(JSON.stringify(data)));
+    return {...data,locked:{iv:pack(iv),body:pack(body)}};
+  }
+  async function openFamily(family,key){
+    const children=await Promise.all(family.children.map(async c=>{
+      if(!c.locked) return protectChild(key,c);
+      const data=await crypto.subtle.decrypt(cipherParams(c.id,unpack(c.locked.iv)),key,unpack(c.locked.body));
+      const original=JSON.parse(new TextDecoder().decode(data));
+      if(original.id!==c.id) throw Error("Ungültiges Profil");
+      return {...original,locked:c.locked};
+    }));
+    return {...family,children};
+  }
+  function inactive(family){
+    if(family.children.some(c=>!c.locked)) throw Error("Zuerst anmelden");
+    return {...family,activeChildId:"",children:family.children.map(({id,locked})=>({id,locked}))};
+  }
+  function switchFamily(next,previous,key){
+    const others=accounts().filter(item=>item!==previous).map(item=>item===app?inactive(item):item);
     writeFamily(next,others);
+    profileKey=key;
     otherAccounts=others;
     app=next;
     activeChild=null;
@@ -634,7 +676,7 @@
     adminAuthed=false;
     pendingNewChild=false;
     accessMode="login";
-    try { switchFamily(defaultApp()); }
+    try { switchFamily(defaultApp(),null,null); }
     catch { showToast("Abmelden nicht gespeichert. Bitte lade die Seite neu."); }
     renderAdmin();
   }
@@ -668,9 +710,11 @@
     }
     familySnapshot=next;
   });
-  function storeAccess(user,verifier) {
+  function storeAccess(user,verifier,key,children) {
     const admin={...app.admin,username:user,verifier,pin:""};
-    writeFamily({...app,admin},otherAccounts);
+    writeFamily({...app,admin,children},otherAccounts);
+    profileKey=key;
+    app.children=children;
     app.admin=admin;
   }
   async function unlock(form,user,password){
@@ -694,10 +738,14 @@
       localStorage.setItem(lock,JSON.stringify({count,until:count>=5?Date.now()+Math.min(300000,30000*(count-4)):0}));
       return "Zugangsdaten stimmen nicht.";
     }
-    if(setup){
-      const fresh=accounts().length ? defaultApp() : app;
-      switchFamily({...fresh,admin:{...fresh.admin,username:user,verifier,pin:""}});
-    } else if(target!==app) switchFamily(target);
+    if(target!==app && app.admin.verifier && app.children.some(c=>!c.locked))
+      return "Bitte melde dich zuerst bei "+app.admin.username+" an, um die bisherigen Profile zu schützen.";
+    const fresh=accounts().length ? defaultApp() : app;
+    const next=setup ? {...fresh,admin:{...fresh.admin,username:user,verifier,pin:""}} : target;
+    const key=await familyKey(password,verifier);
+    const opened=await openFamily(next,key);
+    if(!form.isConnected || form.closest("[hidden]")) return "Bitte erneut öffnen.";
+    switchFamily(opened,target,key);
     accessMode="login";
     localStorage.removeItem(lock);
     return "";
@@ -1717,6 +1765,8 @@
             (accounts().length ? 'Dein neues Konto hat eine eigene Kinderliste. Bestehende Profile bleiben bei ihrem Konto.' :
              'Hier richtest du deinen persönlichen Elternzugang ein. Vorhandene Kinderprofile bleiben erhalten.') :
             (accounts().length ? 'Melde dich mit deinem Benutzernamen und Passwort an.' : 'Hier gibt es noch kein Konto. Wähle „Konto erstellen“.'))+'</p>' +
+          (accounts().some(f=>f.children.some(c=>!c.locked)) ?
+            '<p class="accountInfo">Für den Schutz älterer Kinderprofile bitte jedes bisherige Elternkonto einmal anmelden und danach abmelden.</p>' : '') +
           '<p class="accountInfo"><a href="/admin">Zur Admin-Verwaltung</a></p>' +
           '<form id="adminLoginForm" novalidate>' +
             '<label class="field" for="adminUser">Benutzername<input id="adminUser" name="username" type="text" autocomplete="username" maxlength="24" autocapitalize="none" spellcheck="false" required></label>' +
@@ -3883,7 +3933,7 @@
     showToast((app.admin.lockedThemes.includes(id) ? "🔒 " : "✓ ") + (t ? t.name : "Design") + (app.admin.lockedThemes.includes(id) ? " gesperrt" : " freigegeben"));
   }
 
-  function saveChildForm(form) {
+  async function saveChildForm(form) {
     const name = form.querySelector("#childName").value.trim().replace(/\s+/g, " ");
     const birth = form.querySelector("#childBirth").value;
     const err = form.querySelector("#childFormError");
@@ -3893,6 +3943,10 @@
     if (!bd) { fail("Bitte wähle ein gültiges Geburtsdatum."); return; }
     const age = calcAge(birth);
     if (age < 2 || age > 14) { fail("Bitte gib ein Geburtsdatum für ein Kind zwischen 2 und 14 Jahren ein."); return; }
+    const id=adminEditingId || newChildId();
+    const existing=childById(id);
+    const updated=await protectChild(profileKey,{id,name,birthdate:birth,avatar:adminAvatarSel,createdAt:existing?.createdAt??Date.now()});
+    if(!adminAuthed || !form.isConnected || (adminEditingId && adminEditingId!==id)) return;
     const named=!!form.querySelector("#shareDetails")?.checked;
     const share=named || form.querySelector("#shareProfile")?.checked;
     let shareId = null;
@@ -3900,16 +3954,13 @@
       const c = childById(adminEditingId);
       if (c) {
         if(share && !currentShare(c.id)) shareId=c.id;
-        c.name = name;
-        c.birthdate = birth;
-        c.avatar = adminAvatarSel;
+        Object.assign(c,updated);
       }
       showToast("✓ Kind gespeichert");
     } else {
       if (app.children.length >= 12) return fail("Pro Konto sind höchstens 12 Profile möglich.");
-      const id = newChildId();
       if (share) shareId = id;
-      app.children.push({ id, name, birthdate: birth, avatar: adminAvatarSel, createdAt: Date.now() });
+      app.children.push(updated);
       saveChildStateTo(id, defaultChildState());
       claimLegacyPip();
       showToast("✓ " + name + " wurde angelegt");
@@ -3941,7 +3992,10 @@
     }
     const next=pinNew ? await newVerifier(pinNew) : app.admin.verifier;
     if(!adminAuthed || !form.isConnected) return;
-    storeAccess(user,next);
+    const key=await familyKey(pinNew||cur,next);
+    const children=await Promise.all(app.children.map(c=>protectChild(key,c)));
+    if(!adminAuthed || !form.isConnected) return;
+    storeAccess(user,next,key,children);
     if (msg) { msg.hidden = true; msg.textContent = ""; }
     sfx.correct();
     showToast("✓ Zugang gespeichert");
@@ -4107,7 +4161,7 @@
     if(!adminAuthed) return;
     if (e.target && e.target.id === "childForm") {
       e.preventDefault();
-      saveChildForm(e.target);
+      saveChildForm(e.target).catch(()=>showToast("Profil konnte nicht geschützt werden."));
       return;
     }
     if (e.target && e.target.id === "credsForm") {

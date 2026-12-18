@@ -99,6 +99,10 @@ if($('panel')){
     if(root){
       const families=[root,...(root.otherAccounts||[])];
       for(const family of families){
+        if(family!==root){
+          line('local',family.admin.username,'Abgemeldet · Für Details im Elternkonto anmelden');
+          continue;
+        }
         const parent=family.admin?.username || 'Ohne Konto';
         if(!family.children.length && family.admin?.verifier) line('local',parent,'Keine Kinder');
         for(const c of family.children){
@@ -130,12 +134,15 @@ if($('panel')){
     if(!$('local').childElementCount) $('local').textContent='Hier sind keine Profile gespeichert.';
   }
   async function load(){
+    if(closed || document.hidden)return;
+    const request=++generation;
     $('rows').replaceChildren();$('local').replaceChildren();$('error').textContent='';$('refresh').disabled=true;
     try{
       const r=await fetch('/api/admin/profiles',{cache:'no-store'});
       if(r.status===401) return location.replace('/admin');
       if(!r.ok)throw Error();
       const {records}=await r.json();
+      if(request!==generation || closed || document.hidden)return;
       try{localList()}catch{$('local').textContent='Lokale Profile konnten nicht gelesen werden.'}
       $('count').textContent=records.length===1?'1 Freigabe':records.length+' Freigaben';
       for(const p of records){
@@ -149,19 +156,50 @@ if($('panel')){
             return true;
           });
       }
-    }catch{$('count').textContent='';$('error').textContent='Profile konnten nicht geladen werden.';}
-    finally{$('refresh').disabled=false}
+    }catch{if(request!==generation)return;$('count').textContent='';$('error').textContent='Profile konnten nicht geladen werden.';}
+    finally{if(request===generation){$('panel').hidden=false;$('refresh').disabled=false}}
   }
+  const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('lf-admin'):null;
+  let generation=0,closed=false;
+  function hide(){
+    generation++;
+    $('panel').hidden=true;
+    $('local').replaceChildren();
+    $('rows').replaceChildren();
+    $('count').textContent='';
+  }
+  function leave(){
+    if(closed)return;
+    closed=true;
+    hide();
+    location.replace('/admin');
+  }
+  if(channel) channel.onmessage=e=>{if(e.data==='logout') leave()};
+  window.addEventListener('storage',e=>{if(e.key==='lf-admin-logout') leave()});
   $('refresh').onclick=load;
   $('logout').onclick=async()=>{
-    $('local').replaceChildren(); $('rows').replaceChildren(); $('count').textContent='';
-    try{if(!(await post('logout',{})).ok) throw Error(); location.replace('/admin')}
-    catch{$('error').textContent='Abmelden fehlgeschlagen. Bitte erneut versuchen.'}
+    closed=true;
+    hide();
+    try{
+      if(!(await post('logout',{})).ok) throw Error();
+      channel?.postMessage('logout');
+      try { localStorage.setItem('lf-admin-logout',String(Date.now())) } catch {}
+      location.replace('/admin');
+    }catch{
+      closed=false;
+      $('panel').hidden=false;
+      $('error').textContent='Abmelden fehlgeschlagen. Bitte erneut versuchen.';
+    }
   };
   const remaining=${Math.max(0,expires-Date.now())};
-  setTimeout(()=>{ $('panel').hidden=true;location.replace('/admin') },remaining);
-  window.addEventListener('pagehide',()=>{$('local').replaceChildren();$('rows').replaceChildren();$('panel').hidden=true});
+  setTimeout(leave,remaining);
+  window.addEventListener('pagehide',hide);
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
-  load();
+  document.addEventListener('visibilitychange',()=>{
+    if(closed)return;
+    if(document.hidden)hide();
+    else load();
+  });
+  if(!document.hidden)load();
 }
 </script></body></html>`;
