@@ -7,7 +7,8 @@ const { createHash } = require('node:crypto');
 const types = {
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8', '.webmanifest':'application/manifest+json',
-  '.png':'image/png', '.woff2':'font/woff2'
+  '.png':'image/png', '.woff2':'font/woff2', '.jpg':'image/jpeg', '.jpeg':'image/jpeg',
+  '.webp':'image/webp', '.svg':'image/svg+xml', '.webm':'video/webm', '.mp4':'video/mp4'
 };
 const digest = data => 'sha384-' + createHash('sha384').update(data).digest('base64');
 const headers = {
@@ -271,6 +272,26 @@ async function handleTts(req, res) {
   return sendAudio(req, res, buffer, type, 'miss');
 }
 
+// Landingpage-Dateien liegen in einem eigenen Ordner und werden beim Start eingelesen.
+function landingFiles() {
+  const { readdirSync, statSync } = require('node:fs');
+  const allowed = new Set(['.html', '.css', '.js', '.webm', '.mp4', '.jpg', '.jpeg', '.png', '.svg', '.webp']);
+  const dir = join(__dirname, 'landing');
+  const out = [];
+  if (!existsSync(dir)) return out;
+  const walk = rel => {
+    for (const name of readdirSync(join(dir, rel))) {
+      const sub = rel ? rel + '/' + name : name;
+      const info = statSync(join(dir, sub));
+      if (info.isDirectory()) { walk(sub); continue; }
+      if (!allowed.has(extname(name).toLowerCase())) continue;
+      const data = readFileSync(join(dir, sub));
+      out.push(['/landing/' + sub, { data, hash: digest(data), type: types[extname(name).toLowerCase()] }]);
+    }
+  };
+  walk('');
+  return out;
+}
 // Nur öffentliche Dateien laden. Ein Request löst keinen Dateisystemzugriff aus.
 function publicFiles() {
   const names = ['index.html','koa-3d.png'];
@@ -290,7 +311,7 @@ function publicFiles() {
       file.policy="default-src 'none'; script-src 'self'; connect-src 'self'";
       continue;
     }
-    if (!path.endsWith('.html')) continue;
+    if (!path.endsWith('.html') || path==='/landing/index.html') continue;
     const scripts=[],styles=[];
     let html=file.data.toString('utf8').replace(/\r\n?/g,'\n');
     for (const [,tag,body] of html.matchAll(/<(script|style)>([\s\S]*?)<\/\1>/g)) {
@@ -311,7 +332,32 @@ function publicFiles() {
       "connect-src 'self'", "manifest-src 'self'", "worker-src 'self'"
     ].join('; ');
   }
-  files.set('/',files.get('/index.html'));
+  for (const [path, file] of landingFiles()) files.set(path, file);
+  const landingIndex = files.get('/landing/index.html');
+  if (landingIndex) {
+    // Die Landingpage darf eigene Inline-Skripte und -Stile mit Hash erlauben.
+    let html = landingIndex.data.toString('utf8').replace(/\r\n?/g, '\n');
+    const scripts = [], styles = [];
+    for (const [, tag, body] of html.matchAll(/<(script|style)>([\s\S]*?)<\/\1>/g)) {
+      (tag === 'script' ? scripts : styles).push("'" + digest(body) + "'");
+    }
+    html = html.replace(/<(script src|link rel="stylesheet" href)="([^"?]+)([^"]*)">/g, (tag, kind, name) => {
+      const asset = files.get('/' + name);
+      if (!asset) throw new Error('Fehlende Ressource: ' + name);
+      if (kind === 'script src') scripts.push("'" + asset.hash + "'");
+      return tag.slice(0, -1) + ' integrity="' + asset.hash + '">';
+    });
+    landingIndex.data = Buffer.from(html);
+    landingIndex.policy = [
+      headers['Content-Security-Policy'], "frame-src 'none'", "script-src-attr 'none'",
+      "script-src " + (scripts.join(' ') || "'none'"),
+      "style-src 'self' " + styles.join(' '), "style-src-attr 'unsafe-inline'",
+      "img-src 'self' data:", "font-src 'self'", "media-src 'self' blob:",
+      "connect-src 'self'", "manifest-src 'self'", "worker-src 'self'"
+    ].join('; ');
+    files.set('/', landingIndex);
+  }
+  files.set('/app', files.get('/index.html'));
   return files;
 }
 function createServer(options={}) {
@@ -360,6 +406,11 @@ function createServer(options={}) {
     if(req.method!=='GET' && req.method!=='HEAD') return reject(405,{Allow:'GET, HEAD'});
     if(req.headers['transfer-encoding'] || Number(req.headers['content-length']||0)!==0)
       return reject(400,{Connection:'close'});
+    if(pathname==='/app/' || pathname==='/app/index.html' || pathname==='/landing' || pathname==='/landing/'){
+      const target = pathname.startsWith('/landing') ? '/' : '/app';
+      res.writeHead(302,{...headers,Location:target,'Cache-Control':'no-store','Content-Length':0});
+      return res.end();
+    }
     const file=files.get(pathname);
     if(!file) return reject(404);
     const out={...headers,'Content-Type':file.type,'Content-Length':file.data.length};
