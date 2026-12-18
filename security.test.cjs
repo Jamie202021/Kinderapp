@@ -816,3 +816,29 @@ test('Fino begleitet den Pfad und lässt sich auf schmalen Handys einklappen',as
   await page.click('#pipRoot [data-page="arcade"]');
   assert.match(await page.innerText('#foxBubbleText'),/Münze/);
 });
+
+test('Fino schwebt, merkt sich die Pause und respektiert reduzierte Bewegung',async t=>{
+  const {page}=await openApp(t);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const bird=page.locator('#foxBtn .finch');
+  const motion=()=>bird.evaluate(el=>getComputedStyle(el).animationName);
+  assert.equal(await motion(),'glide');
+  const travel=await bird.evaluate(el=>{
+    const glide=el.getAnimations().find(a=>a.animationName==='glide');
+    glide.pause();
+    glide.currentTime=0;
+    const x=el.getBoundingClientRect().x;
+    glide.currentTime=4500;
+    return el.getBoundingClientRect().x-x;
+  });
+  assert.ok(travel>25);
+  await page.click('#birdMotion');
+  assert.equal(await motion(),'none');
+  await page.reload();
+  await bird.waitFor();
+  assert.equal(await motion(),'none');
+  await page.click('#birdMotion');
+  assert.equal(await motion(),'glide');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await motion(),'none');
+});

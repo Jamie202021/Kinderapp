@@ -798,7 +798,7 @@
     const view=document.body.dataset.view;
     if(view==="profile") return app.children.length
       ? "Tippe auf dein Bild. Dann zeige ich dir deine Lernwelten."
-      : "Ich bin Fino! Erstellt zusammen mit einem Erwachsenen dein erstes Profil.";
+      : "Erstelle zusammen mit einem Erwachsenen dein erstes Profil.";
     if(view==="admin") {
       if(!adminAuthed) return needsSetup()?"Ein Erwachsener legt den Zugang für dieses Gerät an.":"Melde dich mit deinem Elternzugang an.";
       if(adminTab==="fortschritt") return "Wähle ein Kind aus, um Fortschritte und Sicherungen zu sehen.";
@@ -816,14 +816,50 @@
     return "";
   }
 
+  // Freie Plätze im normalen Seitenfluss. Vor der ersten Aufgabe steht die
+  // Hilfe beim Lernziel, beim Spielen in der Nähe der jeweiligen Aufgabe.
+  function perch(view) {
+    const pip=view==="pip";
+    const lesson=pip && !$("#play").hidden;
+    const catchGame=pip && !$("#catcher").hidden;
+    let anchor;
+    let side=false;
+    if(view==="profile") anchor=$("#profileView .profile-head");
+    else if(view==="admin") anchor=$("#adminGate");
+    else if(view==="home") anchor=$("#homeView .hero");
+    else if(view==="play") { anchor=$("#gameStage"); side=true; }
+    else if(catchGame) anchor=$("#catchInfo");
+    else if(lesson) { anchor=$("#panel"); side=true; }
+    else if(pip) {
+      anchor=$("#content .pathFlow, #content .worlds-all, #content .shelves, #content .board");
+      side=!!$("#content .pathFlow, #content .board");
+      if(!anchor) anchor=$("#content");
+    }
+    if(!anchor) return;
+    const moved=anchor.previousElementSibling!==foxCompanion;
+    if(moved) anchor.before(foxCompanion);
+    foxCompanion.classList.toggle("east",side);
+    foxCompanion.classList.toggle("resting",view==="admin" || view==="play" || lesson || catchGame || (pip && !!$("#content .board")));
+  }
+  let still=false;
+  try {still=localStorage.getItem("fino-still")==="yes";} catch {}
+  function updateMotion(){
+    document.body.classList.toggle("birdStill",still);
+    const control=$("#birdMotion");
+    control.setAttribute("aria-pressed",String(still));
+    control.title=still?"Fino wieder fliegen lassen":"Finos Bewegung pausieren";
+    control.setAttribute("aria-label",control.title);
+  }
   function refreshGuide() {
     if(!foxCompanion) return;
     const view=document.body.dataset.view;
+    perch(view);
     const tip=foxContextTip();
     foxCompanion.classList.toggle("won",/^(Gut gemacht|Geschafft|Richtig|Jetzt hast|Runde geschafft|Gut geübt)/.test(tip));
     const el=$("#foxBubbleText");
     if(el.textContent!==tip) el.textContent=tip;
     const collapsed=quiet || !tip || (view==="profile" && !foxCompanion.classList.contains("talking"));
+    foxCompanion.classList.toggle("quiet",quiet);
     foxBubble.hidden=collapsed;
     foxCompanion.hidden=false;
     $("#foxBtn").setAttribute("aria-expanded",String(!collapsed));
@@ -1284,7 +1320,7 @@
     }
     const grid = $("#profileGrid");
     if (!grid) return;
-    $("#profileView h1").textContent=app.children.length?"Wer lernt heute?":"Hallo, Lernfuchs!";
+    $("#profileView h1").textContent=app.children.length?"Wer lernt heute?":"Hallo, ich bin Fino!";
     if (!app.children.length) {
       grid.innerHTML = '<div class="profile-empty"><p>Entdecke 12 Lernwelten und 82 Spiele zum Lesen, Rechnen und Staunen.</p>' +
         '<button class="btn btn-primary" type="button" id="firstChildBtn">Erstes Profil erstellen</button>' +
@@ -4131,6 +4167,11 @@
     themeBody = $("#themeBody");
     foxCompanion = $("#foxCompanion");
     foxBubble = $("#foxBubble");
+    updateMotion();
+    $("#birdMotion").addEventListener("click",()=>{
+      still=!still; updateMotion();
+      try {localStorage.setItem("fino-still",still?"yes":"no");} catch {}
+    });
     if (!hasSpeechEngine()) {
       const rb = $("#readBtn");
       if (rb) rb.hidden = true;

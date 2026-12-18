@@ -443,7 +443,6 @@ function showPage(target,restore=false) {
   mapObserver?.disconnect();
   stepObserver?.disconnect();
   page=target;
-  pageTip();
   updateDay();
   save();
   $('#home').hidden=false;
@@ -459,6 +458,7 @@ function showPage(target,restore=false) {
   else if(page==='awards') awards();
   else if(page==='arcade') hall();
   else catalog();
+  pageTip();
   window.scrollTo(0,restore?scrollPosition:0);
   if(page==='start'){
     const here=content.querySelector('.ready,.summit.reached');
@@ -1286,8 +1286,8 @@ function miniGame(id){
   title.textContent=name;
   const status=document.createElement('p');
   status.setAttribute('role','status');
-  status.textContent=id===1?'Finde sechs Paare aus Bildern und Wörtern.':id===2?'Schau zuerst zu und tippe dann die leuchtenden Formen in derselben Reihenfolge an.':'Tippe auf eine Zahl neben dem freien Feld. Sortiere von 1 bis 8.';
-  guide(status.textContent);
+  const instructions=id===1?'Finde sechs Paare aus Bildern und Wörtern.':id===2?'Schau zuerst zu und tippe dann die leuchtenden Formen in derselben Reihenfolge an.':'Tippe auf eine Zahl neben dem freien Feld. Sortiere von 1 bis 8.';
+
   const board=document.createElement('div');
   board.className='board game'+id;
   const play=button('Start · 1 Münze',()=>{
@@ -1313,6 +1313,7 @@ function miniGame(id){
   }
   area.append(title,wallet(),status,board,play);
   content.append(area);
+  guide(instructions);
   window.scrollTo(0,0);
   price();
   function pairsGame(){

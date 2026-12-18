@@ -5539,7 +5539,6 @@ body[data-view=profile] .header-actions svg { width:23px; height:23px; }
 #profileView:not([hidden]) { isolation:isolate; display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:100svh; padding:96px 18px 112px; position:relative; max-width:none; overflow:hidden; }
 .meadow { position:absolute; inset:0; z-index:-1; width:100%; height:100%; min-width:1060px; left:50%; transform:translateX(-50%); }
 .clearing { position:relative; width:min(100%,510px); margin-top:162px; padding:46px 35px 37px; text-align:center; background:#fffef8; color:#1c4241; border:4px solid white; border-radius:38px; box-shadow:0 8px 0 #e7e5cc,0 23px 34px #19493629; }
-.woodFox { width:294px; max-width:94%; position:absolute; bottom:calc(100% - 19px); left:50%; transform:translateX(-50%); z-index:1; }
 #profileView .profile-head { margin:0; }
 #profileView .profile-head h1 { font:700 clamp(30px,4vw,40px)/1.08 Fredoka,sans-serif; color:#183f43 !important; margin:0; letter-spacing:-.025em; }
 #profileView .profile-head p { display:none; }
@@ -5567,7 +5566,6 @@ body[data-view=profile] .fox-btn { width:54px; height:54px; border:3px solid whi
   .meadow { min-width:0; width:145%; }
   #profileView:not([hidden]) {padding:84px 20px 103px;}
   .clearing { margin-top:124px; padding:36px 20px 31px; border-radius:29px; }
-  .woodFox {width:224px;bottom:calc(100% - 16px);}
   #profileView .profile-empty p {font-size:17px;max-width:262px;}
   #profileView #firstChildBtn {font-size:19px;min-height:54px;}
   #profileView .profile-card {padding:12px;}
@@ -5577,21 +5575,6 @@ body[data-view=profile] .fox-btn { width:54px; height:54px; border:3px solid whi
 
 #profileView { background:linear-gradient(#ade5fa,#fffce2 64%); }
 .morningSun { position:absolute; width:min(11vw,16vh); aspect-ratio:1; border-radius:50%; background:#ffdb69; box-shadow:0 0 0 1.5vw #fff7a552; left:79%; top:21%; transform:translate(-50%,-50%); z-index:-2; }
-#foxCompanion.fox { position:relative; inset:auto!important; width:min(100%,1080px); margin:auto; padding:0 24px 10px; flex-direction:row-reverse; align-items:center; justify-content:flex-end; gap:10px; }
-#foxCompanion #foxBtn { background:#ffebc3!important; border:2px solid #fff!important; box-shadow:0 2px 0 #cba57977!important; width:53px; height:53px; padding:0; overflow:hidden; flex:none; display:grid; place-items:center; }
-.finoFace { width:49px; height:46px; margin-top:5px; transition:transform .18s ease; }
-#foxBtn:hover .finoFace { transform:rotate(7deg); }
-#foxCompanion #foxBubble { background:#fff6de!important; border:1px solid #f1dfb8!important; box-shadow:none!important; color:#3b4b42!important; font:500 16px/1.3 Fredoka,sans-serif; padding:8px 10px 8px 16px; display:flex; gap:10px; align-items:center; max-width:min(100%,720px); text-align:left; }
-#foxCompanion #foxBubble[hidden] {display:none!important;}
-#foxBubbleText:before { content:"Fino  "; color:#a74013; font-weight:700; margin-right:5px; }
-#foxCompanion .fox-bubble-actions button { width:36px; height:36px; color:#494f39!important; background:#fffdf5!important; display:grid; place-items:center; padding:0; border-radius:50%!important; }
-#foxCompanion .fox-bubble-actions button[hidden] {display:none!important;}
-body[data-view=profile] #foxCompanion.fox {position:absolute; top:18px!important; right:max(18px,calc(50% - 590px))!important; width:auto; max-width:calc(100% - 24px); padding:0; }
-body[data-view=profile] #foxCompanion:not(.folded) {top:76px!important;}
-#foxCompanion.folded:not(body[data-view=profile] *) {padding-block:0; height:0; justify-content:flex-start;}
-body:not([data-view=profile]) #foxCompanion.folded #foxBtn {position:absolute; right:24px; bottom:6px; width:44px; height:44px;}
-body:not([data-view=profile]) .site-header:has(.folded) .header-inner {padding-right:78px;}
-body:not([data-view=profile]) #foxCompanion.folded .finoFace { width:40px; height:40px; }
 html[data-theme=fuchs] body #pipRoot .worlds-all {gap:16px;}
 html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) {
   background:linear-gradient(120deg,var(--paper),white 125%)!important; border:2px solid var(--edge)!important;
@@ -5613,17 +5596,6 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {display:block!important
 html[data-theme=fuchs] body #pipRoot .trailRow .launch button {background:#08796a!important; box-shadow:0 4px 0 #055a4e!important;}
 @media(max-width:760px){
  .morningSun {left:87%;width:16vw;top:16%;}
- body[data-view=profile] #foxCompanion.fox {top:10px!important;right:14px!important;}
- body[data-view=profile] #foxCompanion:not(.folded) {top:64px!important;}
- #foxCompanion.fox {padding:1px 12px 9px; gap:6px;}
- #foxCompanion #foxBubble { font-size:14px; padding:7px 6px 7px 10px; gap:4px; }
- #foxCompanion #foxBtn {width:44px;height:44px;}
- .finoFace {width:40px;height:38px;}
- #foxCompanion .fox-bubble-actions {flex-direction:column; gap:2px;}
- #foxCompanion .fox-bubble-actions button {width:31px;height:31px;}
- body:not([data-view=profile]) #foxCompanion.folded #foxBtn {right:10px;}
- body:not([data-view=profile]) .site-header:has(.folded) .header-inner {padding-right:63px;}
- body:not([data-view=profile]) .site-header:has(.folded) .brand-text {display:none;}
  html[data-theme=fuchs] body #pipRoot .worlds-all {gap:13px 10px;}
  html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) {display:flex;align-items:flex-start;padding:13px!important;gap:3px;}
  html[data-theme=fuchs] body #pipRoot .worlds-all .world:nth-child(n) .world-name {align-self:auto;font-size:1.04rem;}
@@ -5635,9 +5607,6 @@ html[data-theme=fuchs] body #pipRoot .trailRow .launch button {background:#08796
 
 html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;stroke-dasharray:none!important;}
 #pipRoot .worlds-all .badgeArt {width:var(--size,46px);height:var(--size,46px);background:none!important;filter:drop-shadow(0 3px 2px #4734271f);}
-#foxCompanion.won #foxBtn {background:#cff2cc!important;}
-#foxCompanion.won .finoFace {transform:rotate(9deg);}
-#foxCompanion.won #foxBubble {background:#e5f7df!important;border-color:#b8e2be!important;}
 @media (min-width:761px) and (max-width:940px){
  html[data-theme=fuchs] body #pipRoot .worlds-all {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
@@ -5645,3 +5614,85 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
  #profileView .meadow {width:139%;}
 
 }
+
+/* Fino hat einen eigenen Platz zwischen den Bedienelementen. */
+#birdMotion[aria-pressed=false] path+path,
+#birdMotion[aria-pressed=true] path:first-child {display:none}
+#birdMotion {opacity:1;padding:0;min-width:36px;justify-content:center;}
+#foxCompanion.fox {
+  --drift:12px; position:relative; inset:auto!important; z-index:2;
+  display:flex; flex-direction:row-reverse; align-items:center; justify-content:center;
+  gap:10px; margin:14px auto 18px; width:min(100%,680px); padding:0;
+}
+#foxCompanion.fox.east {flex-direction:row}
+#foxCompanion.fox.folded {justify-content:flex-start; margin-block:6px;}
+#foxCompanion #foxBtn {
+  flex:none; display:grid; place-items:center; width:104px; height:84px; margin:0; padding:0;
+  cursor:pointer; border:0!important; box-shadow:none!important; background:none!important;
+  transform:none!important; animation:none!important; overflow:visible; border-radius:48%;
+}
+#foxCompanion.folded #foxBtn {width:62px; height:51px;}
+#foxCompanion .finch {width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 2px #1c507220);}
+#foxCompanion #foxBubble {
+  display:flex; align-items:center; gap:10px; text-align:left; max-width:510px;
+  background:#f1fcff!important; border:2px solid #c1e4ee!important;
+  border-radius:20px!important; box-shadow:0 3px 0 #daebee!important;
+  color:#254663!important; font:500 16px/1.32 Fredoka,sans-serif; padding:10px 12px 10px 16px;
+}
+#foxCompanion #foxBubble[hidden], #foxCompanion .fox-bubble-actions button[hidden] {display:none!important;}
+#foxCompanion .fox-bubble-actions button {width:36px;height:36px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%!important;color:#235576!important;background:#dceff6!important;}
+#foxCompanion #foxBubbleText::before {content:'Fino  ';font-weight:700;color:#016f9b;margin-right:5px;}
+#foxCompanion.won #foxBubble {background:#ebfbe3!important;border-color:#b2dcab!important;box-shadow:0 3px #d4edc9!important;}
+.finch .glints,.finch .smile,.won .finch .eyes {display:none}
+.won .finch .glints,.won .finch .smile, #profileView .finch .glints {display:block}
+#profileView #foxCompanion {min-height:1px;--drift:clamp(28px,6vw,92px);margin:0 auto;justify-content:center;}
+#profileView #foxCompanion #foxBtn {position:absolute;bottom:calc(100% + 30px);width:min(100%,266px);height:auto;aspect-ratio:1.2;}
+#profileView #foxCompanion #foxBubble {margin:0 auto 16px;}
+#profileView .clearing {margin-top:206px;}
+#profileView .profile-head h1 {font-size:clamp(27px,3.5vw,38px);}
+#adminView #foxCompanion, #catcher #foxCompanion {margin-block:6px;}
+#adminView #foxBtn, #catcher #foxBtn {width:65px;height:55px;}
+#pipRoot #foxCompanion button {touch-action:manipulation;}
+#pipRoot .journey #foxCompanion {margin-bottom:16px;padding-inline:12px;}
+#pipRoot .arcade #foxCompanion {grid-column:1/-1;}
+#pipRoot #play #foxCompanion {margin:2px auto 12px;}
+#pipRoot #play #foxCompanion:not(.folded) {min-height:92px;}
+#pipRoot .mini #foxCompanion {grid-column:1/-1;}
+@keyframes glide {
+  0%,100% {transform:translateX(calc(-1 * var(--drift))) translateY(-4px) rotate(-4deg)}
+  24% {transform:translateY(-13px) rotate(3deg)}
+  50% {transform:translateX(var(--drift)) translateY(0) rotate(4deg)}
+  78% {transform:translateY(-9px) rotate(-3deg)}
+}
+@keyframes beat {0%,100% {transform:rotate(7deg)} 50% {transform:rotate(-19deg)}}
+@keyframes blink {0%,46%,49%,97%,100% {transform:scaleY(1)} 48%,98% {transform:scaleY(.05)}}
+@keyframes hop {0%,100% {transform:none} 47% {transform:translateY(-10px) rotate(8deg)}}
+@keyframes arrive {0% {opacity:0;transform:translateX(var(--arrival,30px)) translateY(-9px) rotate(8deg)} 100% {opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.birdStill) #foxCompanion:not(.quiet,.resting) .finch {animation:glide 9s ease-in-out infinite;}
+  body:not(.birdStill) #foxCompanion:not(.quiet,.resting) .wingL {transform-origin:70px 123px;animation:beat 1.5s ease-in-out infinite;}
+  body:not(.birdStill) #foxCompanion:not(.quiet) .eyes {transform-origin:120px 87px;animation:blink 8s infinite;}
+  body:not(.birdStill) #foxCompanion.won:not(.quiet) .finch {animation:hop .56s ease-out;}
+  body:not(.birdStill) #foxCompanion.won:not(.quiet) .wingL {transform-origin:70px 123px;animation:beat .34s ease-in-out 2;}
+  body:not(.birdStill) #foxCompanion:not(.quiet,.resting,.folded) #foxBtn {animation:arrive .48s ease-out!important;}
+  #foxCompanion.east {--arrival:-30px;}
+  #foxCompanion #foxBtn:is(:hover,:focus-visible) .finch {animation-play-state:paused!important;}
+}
+@media(max-width:700px){
+  #profileView #foxCompanion {--drift:23px;}
+  #profileView #foxCompanion #foxBtn {width:min(88%,201px);bottom:calc(100% + 25px);}
+  #profileView .clearing {margin-top:150px;}
+  #foxCompanion.fox {--drift:6px;gap:7px; margin-block:12px 16px;}
+  #foxCompanion #foxBtn {width:76px;height:66px;}
+  #foxCompanion #foxBubble {font-size:14px;gap:4px;padding:7px 6px 7px 11px;}
+  #foxCompanion .fox-bubble-actions {flex-direction:column;gap:3px;}
+  #foxCompanion .fox-bubble-actions button {width:32px;height:32px;}
+  body:not([data-view=profile]):not([data-view=admin]) .brand-text {display:none;}
+  .header-actions {gap:4px;}
+}
+@media(max-width:360px){
+  #foxCompanion #foxBtn {width:62px;height:54px;}
+  #profileView .profile-head h1 {font-size:25px;}
+}
+
+@media(prefers-reduced-motion:reduce){ #birdMotion {display:none;} }
