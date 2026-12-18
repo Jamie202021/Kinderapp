@@ -1618,6 +1618,12 @@ function catalog() {
 }
 function awards() {
   heading('Meine Sammlung');
+  const unlocked=window.LernBridge?.collectionUnlocked?.()===true;
+  if(unlocked){
+    const note=document.createElement('p');
+    note.textContent='Sammlung manuell freigeschaltet';
+    content.append(note);
+  }
   const record=document.createElement('details');
   record.className='passport';
   const total=worlds.reduce((sum,world,i)=>sum+summits(stations(i)),0);
@@ -1641,7 +1647,8 @@ function awards() {
   ];
   const grid=document.createElement('div');
   grid.className='tiles badges';
-  for(const [icon,title,value,goal,unit] of badges) {
+  for(const [icon,title,actual,goal,unit] of badges) {
+    const value=unlocked?goal:actual;
     const card=document.createElement('div');
     const earned=value>=goal;
     card.className='box '+(earned?'earned':'locked');

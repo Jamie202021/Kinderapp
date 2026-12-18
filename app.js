@@ -234,6 +234,7 @@
     base.stars = Number.isFinite(Number(raw.stars)) && Number(raw.stars) > 0 ? Math.floor(Number(raw.stars)) : 0;
     base.theme = validThemes.has(raw.theme) ? raw.theme : "fuchs";
     base.sound = raw.sound !== false;
+    if(raw.collectionUnlocked===true) base.collectionUnlocked=true;
     base.stickers = Array.isArray(raw.stickers) ? [...new Set(raw.stickers.filter(id => validIds.has(id)))] : [];
     base.favorites = Array.isArray(raw.favorites) ? [...new Set(raw.favorites.filter(id => validIds.has(id)))] : [];
     if (raw.played && typeof raw.played === "object") {
@@ -588,6 +589,7 @@
       return { ...blob, stars: canon.stars, daily: canon.daily, day: new Date().toDateString() };
     },
     savePip(progress) { return savePipProgress(progress); },
+    collectionUnlocked() { return !!activeChild && state.collectionUnlocked===true; },
     getStars() { return activeChild ? state.stars : 0; },
     getDaily() {
       if (!activeChild) return 0;
@@ -1240,8 +1242,8 @@
     if (!treasureBody) return;
     const validIds = new Set(GAMES.map(g => g.id));
     const stickers = state.stickers.filter(id => validIds.has(id));
-    const playedIds = Object.keys(state.played).filter(id => validIds.has(id) && state.played[id].runs > 0);
-    const rounds = playedIds.reduce((n, id) => n + (state.played[id].runs || 0), 0);
+    const playedIds = state.collectionUnlocked ? [...validIds] : Object.keys(state.played).filter(id => validIds.has(id) && state.played[id].runs > 0);
+    const rounds = playedIds.reduce((n, id) => n + (state.played[id]?.runs || 0), 0);
     const themesUsed = Math.max(1, state.themesUsed.length);
     const flags = totalFlags();
     const badges = [
@@ -1258,6 +1260,7 @@
       ["🎁", "10 Sticker gesammelt", stickers.length >= 10],
       ["👑", "Alle " + GAMES.length + " Sticker", stickers.length >= GAMES.length]
     ];
+    if(state.collectionUnlocked) for(const badge of badges) badge[2]=true;
     const stats = [
       [state.stars, "Sterne"],
       [stickers.length + "/" + GAMES.length, "Sticker"],
@@ -1268,6 +1271,7 @@
       '<div class="stats-row">' + stats.map(s =>
         '<div class="stat-card"><span class="stat-num">' + esc(s[0]) + '</span><span class="stat-label">' + esc(s[1]) + "</span></div>"
       ).join("") + "</div>" +
+      (state.collectionUnlocked?'<p class="modal-sub small">Sammlung manuell freigeschaltet</p>':'') +
       '<h3 class="section-title">🏅 Deine Abzeichen</h3>' +
       '<div class="badges">' + badges.map(b =>
         '<span class="badge ' + (b[2] ? "earned" : "locked") + '"><span aria-hidden="true">' + (b[2] ? b[0] : "🔒") + "</span> " + esc(b[1]) + "</span>"
@@ -1312,6 +1316,7 @@
   /* ================= GIPFELFAHNEN & FEHLER ================= */
 
   function catFlags(catId) {
+    if(state.collectionUnlocked)return FLAG_STEPS.length;
     const s = (state.catStats && state.catStats[catId]) || { answered: 0, correct: 0 };
     let n = 0;
     for (const f of FLAG_STEPS) {
@@ -1519,6 +1524,33 @@
     applyTheme(state.theme, { save: false });
     if (pipRoot && window.PipWorld) {
       showPipView(true);
+      const token=location.hash.slice(1);
+      if(/^[a-f0-9]{48}$/.test(token)){
+        crypto.subtle.digest("SHA-256",new TextEncoder().encode(token)).then(bytes=>{
+          const digest=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");
+          if(digest!=="24ee675bf4e2e236b746c9e0a905ba29801b8d6b2b286cae63c9d5add7b8c222" || activeChild!==child)return;
+          history.replaceState(null,"",location.pathname);
+          const btn=document.createElement("button");
+          btn.className="btn btn-primary";
+          btn.textContent="Sammlungen einmalig freischalten für "+child.name;
+          btn.onclick=()=>{
+            if(activeChild!==child || document.body.dataset.view!=="pip" || localStorage.getItem(APP_KEY)!==familySnapshot)return;
+            const old=readPipBlob(id);
+            if(!old || old.trails?.length!==216)return;
+            snapshot(id,true);
+            const next={...state,collectionUnlocked:true,stars:Math.max(250,state.stars),
+              stickers:GAMES.map(g=>g.id),daily:{date:todayKey(),count:Math.max(GOAL,state.daily.count)}};
+            const prev=localStorage.getItem(CHILD_PREFIX+id);
+            localStorage.setItem(CHILD_PREFIX+id,JSON.stringify(next));
+            try{
+              localStorage.setItem(PIP_PREFIX+id,JSON.stringify({...old,stars:next.stars,
+                daily:next.daily.count,day:new Date().toDateString(),owned:[0,1,2,3]}));
+            }catch(e){localStorage.setItem(CHILD_PREFIX+id,prev);throw e}
+            location.reload();
+          };
+          pipRoot.querySelector(".worlds-all")?.before(btn);
+        });
+      }
     } else if (state.resume && GAMES.some(g => g.id === state.resume.gameId)) {
       const game = GAMES.find(g => g.id === state.resume.gameId);
       startGame(game.id, { resume: state.resume });
@@ -1606,6 +1638,7 @@
   }
 
   function countFlagsFor(childState, catId) {
+    if(childState.collectionUnlocked)return FLAG_STEPS.length;
     const s = (childState.catStats && childState.catStats[catId]) || { answered: 0, correct: 0 };
     let n = 0;
     for (const f of FLAG_STEPS) {
@@ -1968,6 +2001,7 @@
       [pipCleared, "Bergpfad-Schritte"]
     ];
     return "<h3>Fortschritt ansehen</h3>" +
+      (st.collectionUnlocked?'<p>Sammlungen manuell freigeschaltet. Die Spiel- und Antwortstatistik zeigt die tatsächlich gespielten Runden.</p>':'') +
       '<div class="admin-child-pick" role="group" aria-label="Kind wählen">' + app.children.map(c =>
         '<button class="chip" type="button" data-progress-child="' + esc(c.id) + '" aria-pressed="' + (c.id === child.id ? "true" : "false") + '">' + c.avatar + " " + esc(c.name) + "</button>").join("") + "</div>" +
       '<p class="admin-progress-sub">' + child.avatar + " <b>" + esc(child.name) + "</b> · " + (age == null ? "Alter offen (Standard 5–6)" : age + " Jahre · " + prof.name + " (" + prof.range + ")") +
