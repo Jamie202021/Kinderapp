@@ -1,0 +1,69 @@
+name: Lernfuchs 4.3.2
+on:
+  push:
+    paths:
+      - "deploy/v12.ok"
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Paket laden und pruefen
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -A "Mozilla/5.0" "https://tmpfiles.org/wkAuGZ8kDqzF/dep432.b64" -o page.html
+          DL=$(grep -o 'https://tmpfiles.org/dl/[^"]*dep432.b64' page.html | head -1)
+          test -n "$DL"
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -A "Mozilla/5.0" "$DL" -o payload.b64
+          check(){ test "$(sha256sum "$1" | cut -d' ' -f1)" = "$2" || { echo "HASH FALSCH: $1"; exit 1; }; }
+          check payload.b64 "5da50a2a0f1ad8d8b0e3121e0b539ffd32c9dac1aaf326e1fea110c50667a63e"
+          base64 -d payload.b64 > payload.tar.br
+          node -e 'const fs=require("fs"),z=require("zlib"); fs.writeFileSync("payload.tar", z.brotliDecompressSync(fs.readFileSync("payload.tar.br")));'
+          check payload.tar "c8abb51b6db407eee9b18b617218bbf12671a142c8b638eb5eb12bd37798f5ac"
+          rm -rf payload && mkdir payload && tar -xf payload.tar -C payload
+          (cd payload && sha256sum -c SHA256SUMS.txt)
+          cp payload/index.html index.html
+          cp payload/app.js app.js
+          cp payload/styles.css styles.css
+          cp payload/sw.js sw.js
+          check index.html "6128412746a35f15e81fd06088ab8c0e4a78e0937e46b6267f22c0fafec4a76b"
+          check app.js "7ce37921eba54b5d0313392a89669f48869e16c072666f0775413196d411e222"
+          check styles.css "447d6141dfc12c9ce877aae45e3dcb8349cc85b2787e68bebb9d1e1062671578"
+          check sw.js "ce9d23c478cb61526d2ea1d9903a6e2e0c714479dd346e42653ff7337b801545"
+          check pip-app.js "30bb29b08dec8a95097158cdd962f68cb663bcb3a24b4329d3316884359ee0b0"
+          check server.cjs "1f9d59b1f4724babb352cd4056362358e67ef5a3aa51b365a6e0860e63d45414"
+          check games.js "f3bd1cecbbf3b54a418b05e471dbefdf7e75edd3495fc604e06986405352e063"
+          check security.test.cjs "6e9a4bcf9bed4469ae04ceda433e2f4ef9ad5a328ab3316a3f18d0bd7ae507a6"
+          check pip.security.test.cjs "5e31be77e142912dc86de9983f059d2b2717d12ee64d435e2e071f1f055d1ba2"
+          check server.test.cjs "fcccc063f3fce666e075196a7d133491b0c7ab7128a6cd852ffa3d99396cbc1f"
+          check pip.html "7d0fbe290df6f7aec184ea8375ad619af1fc4b3e57dd20db1507ae63f95937a2"
+          check pip-modern.html "adc03f40e877ec8ba1b17f78d412f050cd9f28cf8851f24aad213e0a8f3338b5"
+          check koa-3d.png "795d0b4a8f1563087b652511697f009f5840634156a708192f6ac9e37e718ec4"
+          check README.md "efc403782825eb4e42132656beb2437f9ed7a832e90d0198297b48815298a8a7"
+          check .gitignore "d33773fdfad42a028e53d81fd98c7dc24fa425d96d8ad2deaa70c5c9bd8e8cf4"
+          check wanderwege.png "232f0ec3ba0eab459bf3c2f36e2356ebf09b7a0f34980d46650b153cc8b94dd3"
+          check package.json "c7269530eeca781a942005cc97e8e0579a8bfd399dd0b84819df9ed28f526923"
+          check package-lock.json "b1e444224f063b46ba2540ae3dbf8fbf364d9972bf7f7e2302f5da6700abf468"
+          check manifest.webmanifest "c21dd845506c1063bdd62a8817aa310ed1003f362355c08b2e1b25c8971cc202"
+          check .github/workflows/uptime.yml "9e392907332f74d81b856452935cb1572c559b22830d80108e2fe0bf6a1a3ba2"
+          check .github/workflows/protection.yml "75dd7e2d94fe86f5cc0734199252e68a7a39b8f5f9e8a60450c4e4b34d87ae33"
+          echo "Alle Hashes OK"
+          rm -rf payload payload.tar payload.tar.br payload.b64 page.html
+          git config user.name "Lernfuchs"
+          git config user.email "lernfuchs@users.noreply.github.com"
+          git rm -r -q deploy .github/workflows/deploy-v12.yml
+          git add index.html app.js styles.css sw.js
+          git status --short
+          git commit -q -m "Lernfuchs: Farbiger, klarer Kinderbereich, ruhiger Erwachsenenbereich und Stimmentest (4.3.2)"
+          for i in 1 2 3 4; do
+            if git push origin HEAD:main; then echo "Push erfolgreich"; exit 0; fi
+            echo "Erneuter Versuch $i ..."
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; }
+            sleep 3
+          done
+          echo "Push fehlgeschlagen"; exit 1
