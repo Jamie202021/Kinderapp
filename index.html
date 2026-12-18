@@ -5,9 +5,9 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; script-src-attr 'none'; object-src 'none'; script-src 'self' 'sha256-JS79qIyU/J2yoeqxJUwdROYxF+piX2mLut0LxhHX/fs='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Lernfuchs – Pip, Bergpfad &amp; 82 Lernspiele</title>
-  <meta name="description" content="Lernfuchs: Pips Bergpfad mit Lernwelten, Spielhalle und 72 Klassikern – vereint mit 82 Lernspielen, Kinderprofilen, Lernfuchs-Begleiter, 9 Designs und Offline-Start.">
-  <meta name="theme-color" content="#ffb86b">
+  <title>Lernfuchs – Lernen und Spielen</title>
+  <meta name="description" content="Lernfuchs: Pips Bergpfad, 82 Lernspiele, Kinderprofile, Vorlesen auf Schweizerdeutsch und Offline-Start.">
+  <meta name="theme-color" content="#f5f5f7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,7 +16,7 @@
   <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=4.2.7">
+  <link rel="stylesheet" href="styles.css?v=4.3.0">
   <script>
     // Design früh setzen, damit beim Laden nichts kurz aufblitzt.
     try {
@@ -39,7 +39,7 @@
     <div class="wrap header-inner">
       <button class="brand" id="brandBtn" type="button" aria-label="Lernfuchs – zur Startseite">
         <span class="brand-emoji" aria-hidden="true">🦊</span>
-        <span class="brand-text">Lernfuchs<span class="brand-sub">Lernwelt</span></span>
+        <span class="brand-text">Lernfuchs<span class="brand-sub">Lernen &amp; Spielen</span></span>
       </button>
       <div class="header-actions">
         <button class="pill-btn profile-pill" id="profileBtn" type="button" hidden aria-label="Profil wechseln">
@@ -48,8 +48,8 @@
         <button class="pill-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Ton an oder aus" title="Ton an oder aus">
           <span id="soundIcon" aria-hidden="true">🔊</span><span class="hide-sm" id="soundLabel">Ton an</span>
         </button>
-        <button class="pill-btn" id="themeBtn" type="button" aria-label="Design wählen">
-          <span id="themeBtnIcon" aria-hidden="true">🦊</span><span class="hide-sm" id="themeBtnLabel">Design</span>
+        <button class="pill-btn" id="themeBtn" type="button" aria-label="Design wählen" title="Design wählen">
+          <span id="themeBtnIcon" aria-hidden="true">🎨</span><span class="hide-sm" id="themeBtnLabel">Design</span>
         </button>
         <button class="pill-btn star-pill" id="treasureBtn" type="button" aria-label="Sterne und Sticker ansehen" title="Sterne &amp; Sticker">
           <span aria-hidden="true">⭐</span><b id="starCount">0</b>
@@ -61,23 +61,23 @@
   <main class="wrap">
     <section id="profileView" class="view profile-view" hidden aria-label="Kinderprofile">
       <div class="profile-head">
-        <span class="hero-eyebrow">✨ Lernfuchs Lernwelt</span>
+        <span class="hero-eyebrow">Lernfuchs</span>
         <h1>Wer lernt heute?</h1>
-        <p>Tippe auf dein Bild – dann geht es genau dort weiter, wo du aufgehört hast.</p>
+        <p>Wähle dein Profil.</p>
       </div>
       <div id="storageNotice" class="storage-notice" role="alert" hidden></div>
       <div id="profileGrid" class="profile-grid"></div>
       <div class="profile-actions">
-        <button class="btn btn-primary" id="addChildBtn" type="button">➕ Neues Kind</button>
-        <button class="btn btn-soft" id="pickAdminBtn" type="button">🔒 Für Erwachsene</button>
+        <button class="btn btn-primary" id="addChildBtn" type="button">Neues Kind</button>
+        <button class="btn btn-soft" id="pickAdminBtn" type="button">Für Erwachsene</button>
       </div>
-      <p class="profile-foot">Kinder tippen einfach auf ihr Bild. Für Erwachsene: Kinderverwaltung, Fortschritt und Einstellungen hinter „Für Erwachsene“.</p>
+      <p class="profile-foot">Für Erwachsene: Kinderverwaltung, Fortschritt und Einstellungen hinter „Für Erwachsene“.</p>
     </section>
 
     <section id="adminView" class="view admin-view" hidden aria-label="Erwachsenenbereich">
       <div class="admin-top">
         <button class="pill-btn" id="adminBackBtn" type="button">← Zurück</button>
-        <h1 class="admin-title">🔒 Erwachsenenbereich</h1>
+        <h1 class="admin-title">Erwachsenenbereich</h1>
       </div>
       <div id="adminGate"></div>
       <div id="adminPanel" hidden></div>
@@ -86,17 +86,17 @@
     <section id="homeView" class="view" hidden aria-label="Startseite">
       <section class="hero" aria-labelledby="heroGreeting">
         <div class="hero-copy">
-          <span class="hero-eyebrow">🦊 Lernfuchs-Spiele</span>
-          <h1 id="heroGreeting">Hallo, kleiner Lernfuchs!</h1>
-          <p class="hero-text" id="heroText">Schau dich um: 82 Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!</p>
-          <p class="age-badge" id="heroAge">🎯 Für Kinder ab 4 Jahren</p>
+          <span class="hero-eyebrow">Lernfuchs-Spiele</span>
+          <h1 id="heroGreeting">Hallo!</h1>
+          <p class="hero-text" id="heroText">82 Spiele zum Lernen und Entdecken.</p>
+          <p class="age-badge" id="heroAge">Für Kinder ab 4 Jahren</p>
           <div class="hero-cta">
-            <button class="btn btn-primary" id="mixBtn" type="button">🎲 Überraschungsspiel</button>
-            <button class="btn btn-soft pip-back" id="toPipBtn" type="button">🏔️ Zum Bergpfad</button>
-            <button class="hidden-legacy" id="heroThemeBtn" type="button" hidden>🎨 Design wählen</button>
+            <button class="btn btn-primary" id="mixBtn" type="button">Überraschungsspiel</button>
+            <button class="btn btn-soft pip-back" id="toPipBtn" type="button">Zum Bergpfad</button>
+            <button class="hidden-legacy" id="heroThemeBtn" type="button" hidden>Design wählen</button>
           </div>
           <div class="hero-goal" id="dailyGoal">
-            <div class="goal-top"><span>🎯 Dein Tagesziel</span><span id="dailyText">0 von 10 Aufgaben</span></div>
+            <div class="goal-top"><span>Tagesziel</span><span id="dailyText">0 von 10 Aufgaben</span></div>
             <div class="goal-bar"><div id="dailyFill"></div></div>
           </div>
         </div>
@@ -107,13 +107,13 @@
       </section>
 
       <section class="continue" id="continueSection" aria-label="Weiterspielen" hidden>
-        <h2 class="continue-title">▶️ Weiterspielen</h2>
+        <h2 class="continue-title">Weiterspielen</h2>
         <div class="continue-list" id="continueList"></div>
       </section>
 
       <section class="review-card" id="reviewSection" aria-labelledby="reviewTitle" hidden>
         <div class="review-copy">
-          <h2 id="reviewTitle">🔁 Nochmal üben</h2>
+          <h2 id="reviewTitle">Nochmal üben</h2>
           <p id="reviewText">Noch keine Fehler – super gemacht!</p>
         </div>
         <button class="btn btn-primary" id="reviewBtn" type="button" hidden>Jetzt üben</button>
@@ -123,7 +123,7 @@
         <div class="library-head">
           <div>
             <h2 id="libraryTitle">Was möchtest du spielen?</h2>
-            <p class="library-sub">Tippe auf ein Thema und dann auf ein Spiel.</p>
+            <p class="library-sub">Wähle ein Thema.</p>
           </div>
           <details class="search-details">
             <summary aria-label="Spiel suchen" title="Spiel suchen">🔍</summary>
@@ -138,11 +138,11 @@
       </section>
 
       <details class="more-panel" id="morePanel">
-        <summary><span aria-hidden="true">🏔️</span> Gipfelfahnen &amp; Fortschritt <span class="summit-count" id="summitCount">0 von 21 Gipfelfahnen</span></summary>
+        <summary><span>Gipfelfahnen &amp; Fortschritt</span><span class="summit-count" id="summitCount">0 von 21 Gipfelfahnen</span></summary>
         <section class="summit" id="summitSection" aria-labelledby="summitTitle">
           <div class="summit-head">
             <div>
-              <h2 id="summitTitle">🚩 Gipfelpfad</h2>
+              <h2 id="summitTitle">Gipfelpfad</h2>
               <p class="summit-sub">Übe in jedem Bereich und hisse deine Gipfelfahnen: bei 10 Aufgaben mit 8 richtigen, bei 30 mit 24 und bei 60 mit 48.</p>
             </div>
           </div>
@@ -156,7 +156,7 @@
         <button class="pill-btn back-btn" id="backBtn" type="button">← Spiele</button>
         <div class="play-title"><span id="playIcon" aria-hidden="true"></span><span id="playTitle"></span></div>
         <div class="play-tools">
-          <button class="pill-btn" id="readBtn" type="button" aria-label="Aufgabe vorlesen" title="Aufgabe vorlesen">🔊 <span class="hide-sm">Vorlesen</span></button>
+          <button class="pill-btn" id="readBtn" type="button" aria-label="Aufgabe vorlesen" title="Aufgabe vorlesen"><span aria-hidden="true">🔊</span><span class="hide-sm">Vorlesen</span></button>
           <span class="pill-btn stars-pill" id="sessionStars">⭐ 0</span>
         </div>
       </div>
@@ -165,16 +165,25 @@
     </section>
   </main>
 
-
   <div id="pipRoot" hidden>
     <header class="pipBar">
       <div class="logo" hidden>Pip</div>
       <nav aria-label="Hauptmenü">
-        <button type="button" data-page="worlds"><i class="toy" data-art="1" aria-hidden="true"></i>Lernwelten</button>
-        <button type="button" data-page="arcade"><i class="toy" data-art="2" aria-hidden="true"></i>Spiele</button>
-        <button type="button" data-page="likes"><i class="toy" data-art="3" aria-hidden="true"></i>Lieblinge</button>
-        <button type="button" data-page="awards"><i class="toy" data-art="4" aria-hidden="true"></i>Erfolge</button>
-        <button type="button" data-lernwelt="1" class="navLernwelt"><span class="navFox" aria-hidden="true">🦊</span>Lernfuchs</button>
+        <button type="button" data-page="worlds">
+          <span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span class="tab-label">Welten</span>
+        </button>
+        <button type="button" data-page="arcade">
+          <span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="10.5" r="1"/><circle cx="18.5" cy="13.5" r="1"/></svg></span><span class="tab-label">Spielhalle</span>
+        </button>
+        <button type="button" data-page="likes">
+          <span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></span><span class="tab-label">Lieblinge</span>
+        </button>
+        <button type="button" data-page="awards">
+          <span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="m9 14-2 7 5-3 5 3-2-7"/></svg></span><span class="tab-label">Erfolge</span>
+        </button>
+        <button type="button" data-lernwelt="1" class="navLernwelt">
+          <span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5l4 3h8l4-3v7a8 8 0 0 1-16 0V5Z"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/></svg></span><span class="tab-label">Lernfuchs</span>
+        </button>
       </nav>
       <div class="goal" hidden aria-label="Tagesziel"><progress max="10" value="0"></progress><small></small></div>
       <div class="stars" hidden><strong id="stars">0</strong></div>
@@ -182,55 +191,55 @@
     <main class="pipMain">
       <p id="pipStorageNotice" role="status" hidden></p>
       <section id="home">
-    <div id="content"></div>
-  </section>
+        <div id="content"></div>
+      </section>
       <section id="play" hidden>
-    <div class="top">
-      <button id="back">‹ Zurück</button>
-      <button id="read">🔊 Vorlesen</button>
-    </div>
-    <div id="panel" class="group">
-      <div id="options">
-        <label>Aufgaben<select id="length"><option>5</option><option>10</option><option>20</option></select></label>
-        <label id="table" hidden>Reihe<select id="factor"><option value="0">Gemischt</option></select></label>
-        <label id="range" hidden>Zahlen bis<select id="limit"><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label>
-      </div>
-      <h1 id="name" tabindex="-1"></h1>
-      <div id="score" hidden></div>
-      <div id="dots"></div>
-      <div id="question"></div>
-      <div id="prompt"></div>
-      <div id="module"></div>
-      <div id="choices"></div>
-      <p id="pipFeedback" role="status"></p>
-      <div id="actions"></div>
-    </div>
-  </section>
+        <div class="top">
+          <button id="back">‹ Zurück</button>
+          <button id="read">Vorlesen</button>
+        </div>
+        <div id="panel" class="group">
+          <div id="options">
+            <label>Aufgaben<select id="length"><option>5</option><option>10</option><option>20</option></select></label>
+            <label id="table" hidden>Reihe<select id="factor"><option value="0">Gemischt</option></select></label>
+            <label id="range" hidden>Zahlen bis<select id="limit"><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label>
+          </div>
+          <h1 id="name" tabindex="-1"></h1>
+          <div id="score" hidden></div>
+          <div id="dots"></div>
+          <div id="question"></div>
+          <div id="prompt"></div>
+          <div id="module"></div>
+          <div id="choices"></div>
+          <p id="pipFeedback" role="status"></p>
+          <div id="actions"></div>
+        </div>
+      </section>
       <section id="catcher" hidden>
-    <div class="top">
-      <button id="exitCatch">‹ Spiele</button>
-      <select id="catchTopic" aria-label="Fangspiel-Thema">
-        <option value="plus">Plus bis 20</option>
-        <option value="times">Einmaleins</option>
-        <option value="letters">Anfangsbuchstaben</option>
-      </select>
-    </div>
-    <div id="catchBalance"></div>
-    <div id="catchScore"></div>
-    <h1 id="catchPrompt"></h1>
-    <div id="field">
-      <div class="drop"></div><div class="drop"></div><div class="drop"></div>
-      <div id="basket"></div>
-    </div>
-    <div id="catchKeys"></div>
-    <p id="catchInfo" role="status"></p>
-    <button id="catchToggle" class="primary">Spiel starten</button>
-  </section>
+        <div class="top">
+          <button id="exitCatch">‹ Spiele</button>
+          <select id="catchTopic" aria-label="Fangspiel-Thema">
+            <option value="plus">Plus bis 20</option>
+            <option value="times">Einmaleins</option>
+            <option value="letters">Anfangsbuchstaben</option>
+          </select>
+        </div>
+        <div id="catchBalance"></div>
+        <div id="catchScore"></div>
+        <h1 id="catchPrompt"></h1>
+        <div id="field">
+          <div class="drop"></div><div class="drop"></div><div class="drop"></div>
+          <div id="basket"></div>
+        </div>
+        <div id="catchKeys"></div>
+        <p id="catchInfo" role="status"></p>
+        <button id="catchToggle" class="primary">Spiel starten</button>
+      </section>
     </main>
   </div>
 
   <footer class="site-footer wrap">
-    <p>🦊 Lernfuchs · Pips Bergpfad, 72 Klassiker &amp; 82 Lernspiele · 9 Designs · Dein Fortschritt wird nur auf diesem Gerät gespeichert. <a class="footer-link" href="./pip.html">Pip einzeln öffnen</a></p>
+    <p>Lernfuchs · Dein Fortschritt bleibt auf diesem Gerät. <a class="footer-link" href="./pip.html">Pip einzeln öffnen</a></p>
   </footer>
 
   <div id="foxCompanion" class="fox" hidden>
@@ -247,13 +256,13 @@
   <dialog id="treasureModal" class="modal" aria-labelledby="treasureTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="treasureTitle">⭐ Deine Schatzkiste</h2>
+        <h2 id="treasureTitle">Deine Schatzkiste</h2>
         <button class="modal-close" type="button" data-close aria-label="Schliessen">✕</button>
       </div>
       <p class="modal-sub">Jede richtige Antwort und jedes gefundene Paar bringt dir Sterne. Für jede fertige Runde gibt es einen Sticker.</p>
       <div id="treasureBody"></div>
       <div class="modal-foot">
-        <button class="btn btn-primary" type="button" data-close>Weiter lernen 🚀</button>
+        <button class="btn btn-primary" type="button" data-close>Weiter lernen</button>
       </div>
     </div>
   </dialog>
@@ -261,14 +270,14 @@
   <dialog id="themeModal" class="modal" aria-labelledby="themeModalTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="themeModalTitle">🎨 Design wählen</h2>
+        <h2 id="themeModalTitle">Design wählen</h2>
         <button class="modal-close" type="button" data-close aria-label="Schliessen">✕</button>
       </div>
-      <p class="modal-sub">Tippe ein Design an. Deine ganze Welt verwandelt sich: Farben, Formen, Figuren und Hintergrund!</p>
+      <p class="modal-sub">Tippe ein Design an. Farben und Stimmung der App ändern sich.</p>
       <div id="themeBody"></div>
-      <p class="theme-note">✨ <span>Sterne, Sticker und dein Fortschritt bleiben gleich.</span></p>
+      <p class="theme-note">Sterne, Sticker und dein Fortschritt bleiben gleich.</p>
       <div class="modal-foot">
-        <button class="btn btn-primary" type="button" data-close>Fertig ✓</button>
+        <button class="btn btn-primary" type="button" data-close>Fertig</button>
       </div>
     </div>
   </dialog>
@@ -276,9 +285,9 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="confetti" aria-hidden="true"></div>
 
-  <script src="data.js?v=4.2.7"></script>
-  <script src="games.js?v=4.2.7"></script>
-  <script src="pip-app.js?v=4.2.7"></script>
-  <script src="app.js?v=4.2.7"></script>
+  <script src="data.js?v=4.3.0"></script>
+  <script src="games.js?v=4.3.0"></script>
+  <script src="pip-app.js?v=4.3.0"></script>
+  <script src="app.js?v=4.3.0"></script>
 </body>
 </html>

@@ -22,6 +22,258 @@ const headers = {
   'Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'"
 };
 
+/* ---------- Echte Schweizerdeutsch-Stimme (Suisse Speech) ---------- */
+/* Der Schlüssel kommt nur aus der Umgebung und wird nie an den Browser gegeben. */
+const TTS_ENDPOINT = 'https://api.suisse-speech.ch/v1/tts';
+const TTS_MODEL = 'swift';
+const TTS_STYLE = 'freundlich, ruhig und deutlich für Kinder';
+const TTS_SPEED = 0.9;
+const TTS_MAX_CHARS = 800;
+const TTS_BODY_LIMIT = 8192;
+const TTS_DIALECTS = {
+  standard: 'Schweizerdeutsch',
+  zurich: 'Züritüütsch',
+  bern: 'Bärndütsch',
+  basel: 'Baaseldütsch',
+  luzern: 'Lozärnerdütsch'
+};
+const TTS_VOICES = new Set(['anna', 'lea', 'mia', 'nora', 'vera', 'elin', 'stefan', 'reto', 'lukas', 'jonas', 'andrin', 'felix']);
+const TTS_CACHE_MAX_BYTES = 16 * 1024 * 1024;
+const TTS_CACHE_MAX_ITEMS = 160;
+const TTS_WINDOW_MS = 60000;
+const TTS_MAX_PER_WINDOW = 40;
+const ttsCache = new Map();
+let ttsCacheBytes = 0;
+const ttsHits = new Map();
+let ttsAuthWarned = false;
+
+function ttsKey() {
+  return String(process.env.SUISSE_SPEECH_KEY || '').trim();
+}
+function ttsDialect() {
+  const value = String(process.env.SUISSE_SPEECH_DIALECT || 'standard').trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(TTS_DIALECTS, value) ? value : 'standard';
+}
+function ttsVoice() {
+  const value = String(process.env.SUISSE_SPEECH_VOICE || 'anna').trim().toLowerCase();
+  return TTS_VOICES.has(value) ? value : 'anna';
+}
+function ttsStatusPayload() {
+  const dialect = ttsDialect();
+  const voice = ttsVoice();
+  return {
+    configured: !!ttsKey(),
+    provider: 'suisse-speech',
+    dialect,
+    dialectName: TTS_DIALECTS[dialect],
+    voice,
+    model: TTS_MODEL,
+    maxChars: TTS_MAX_CHARS
+  };
+}
+function sendApi(res, status, payload, method, extra) {
+  const body = payload == null ? Buffer.alloc(0) : Buffer.from(JSON.stringify(payload));
+  res.writeHead(status, {
+    ...headers,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store',
+    ...(extra || {})
+  });
+  res.end(method === 'HEAD' ? undefined : body);
+}
+function allowTtsRequest(ip) {
+  const now = Date.now();
+  const recent = (ttsHits.get(ip) || []).filter(time => now - time < TTS_WINDOW_MS);
+  if (recent.length >= TTS_MAX_PER_WINDOW) {
+    ttsHits.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  ttsHits.set(ip, recent);
+  if (ttsHits.size > 2000) {
+    for (const [key, times] of ttsHits) {
+      if (!times.length || now - times[times.length - 1] >= TTS_WINDOW_MS) ttsHits.delete(key);
+    }
+  }
+  return true;
+}
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let done = false;
+    const fail = (status, code) => {
+      if (done) return;
+      done = true;
+      const error = new Error(code);
+      error.status = status;
+      reject(error);
+    };
+    req.on('data', chunk => {
+      if (done) return;
+      size += chunk.length;
+      if (size > TTS_BODY_LIMIT) {
+        fail(413, 'too_large');
+        req.resume();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (done) return;
+      done = true;
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      } catch (e) {
+        const error = new Error('invalid_json');
+        error.status = 400;
+        reject(error);
+      }
+    });
+    req.on('error', () => fail(400, 'read_error'));
+    req.on('aborted', () => fail(400, 'aborted'));
+  });
+}
+function ttsCacheGet(key) {
+  const item = ttsCache.get(key);
+  if (!item) return null;
+  ttsCache.delete(key);
+  ttsCache.set(key, item);
+  return item;
+}
+function ttsCacheSet(key, item) {
+  if (ttsCache.has(key)) {
+    ttsCacheBytes -= ttsCache.get(key).buffer.length;
+    ttsCache.delete(key);
+  }
+  ttsCache.set(key, item);
+  ttsCacheBytes += item.buffer.length;
+  while (ttsCache.size > TTS_CACHE_MAX_ITEMS || ttsCacheBytes > TTS_CACHE_MAX_BYTES) {
+    const oldest = ttsCache.keys().next().value;
+    if (oldest === undefined) break;
+    ttsCacheBytes -= ttsCache.get(oldest).buffer.length;
+    ttsCache.delete(oldest);
+  }
+}
+function sendAudio(req, res, buffer, type, cacheState) {
+  res.writeHead(200, {
+    ...headers,
+    'Content-Type': type || 'audio/mpeg',
+    'Content-Length': buffer.length,
+    'Cache-Control': 'private, max-age=3600',
+    'X-Lernfuchs-TTS': 'suisse-speech',
+    'X-Lernfuchs-TTS-Cache': cacheState
+  });
+  res.end(req.method === 'HEAD' ? undefined : buffer);
+}
+async function handleTtsStatus(req, res) {
+  const payload = ttsStatusPayload();
+  sendApi(res, 200, payload, req.method);
+}
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+    const forwarded = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
+    const hosts = [req.headers.host, forwarded].filter(Boolean);
+    if (hosts.includes(url.host)) return true;
+    return String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'same-origin';
+  } catch (e) {
+    return false;
+  }
+}
+function clientIp(req) {
+  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return forwarded || (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+async function handleTts(req, res) {
+  if (!sameOrigin(req)) return sendApi(res, 403, { error: 'bad_origin' }, req.method);
+  const ip = clientIp(req);
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    return sendApi(res, error.status || 400, { error: error.message || 'invalid_request' }, req.method);
+  }
+  const rawText = body && typeof body.text === 'string' ? body.text : '';
+  const text = rawText.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!text) return sendApi(res, 400, { error: 'text_required' }, req.method);
+  if (text.length > TTS_MAX_CHARS) return sendApi(res, 413, { error: 'text_too_long', maxChars: TTS_MAX_CHARS }, req.method);
+  const lang = body && body.lang != null ? String(body.lang) : 'de-CH';
+  if (!/^(de-CH|gsw|gsw-CH)(-|$)/i.test(lang)) return sendApi(res, 400, { error: 'unsupported_language' }, req.method);
+  const key = ttsKey();
+  if (!key) return sendApi(res, 503, { error: 'tts_not_configured' }, req.method);
+  if (!allowTtsRequest(ip)) return sendApi(res, 429, { error: 'rate_limited' }, req.method, { 'Retry-After': '30' });
+
+  const dialect = ttsDialect();
+  const voice = ttsVoice();
+  const cacheKey = createHash('sha256').update(JSON.stringify([TTS_MODEL, voice, dialect, TTS_SPEED, TTS_STYLE, text])).digest('hex');
+  const cached = ttsCacheGet(cacheKey);
+  if (cached) return sendAudio(req, res, cached.buffer, cached.type, 'hit');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 11000);
+  let upstream;
+  try {
+    upstream = await fetch(TTS_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'X-API-Key': key,
+        'Content-Type': 'application/json',
+        'Accept': 'audio/mpeg'
+      },
+      body: JSON.stringify({
+        model: TTS_MODEL,
+        text,
+        voice,
+        language: 'de-CH',
+        dialect,
+        speed: TTS_SPEED,
+        style: TTS_STYLE,
+        format: 'mp3'
+      }),
+      signal: controller.signal
+    });
+  } catch (error) {
+    clearTimeout(timer);
+    return sendApi(res, error && error.name === 'AbortError' ? 504 : 502, { error: error && error.name === 'AbortError' ? 'tts_timeout' : 'tts_unreachable' }, req.method);
+  }
+  clearTimeout(timer);
+
+  if (!upstream.ok) {
+    let detail = '';
+    try { detail = (await upstream.text()).slice(0, 600); } catch (e) { /* ignore */ }
+    let code = '';
+    try { code = (JSON.parse(detail).error || {}).code || ''; } catch (e) { /* ignore */ }
+    if ((upstream.status === 401 || upstream.status === 403) && !ttsAuthWarned) {
+      ttsAuthWarned = true;
+      console.warn('[tts] Suisse Speech hat den Schlüssel abgelehnt (' + upstream.status + '). Vorlesen nutzt die Gerätestimme.');
+    } else if (upstream.status !== 401 && upstream.status !== 403) {
+      console.warn('[tts] Suisse Speech Fehler ' + upstream.status + (code ? ' ' + code : ''));
+    }
+    if (upstream.status === 429) {
+      const retry = Math.max(5, Math.min(60, Number(upstream.headers.get('retry-after')) || 30));
+      return sendApi(res, 429, { error: 'tts_rate_limited' }, req.method, { 'Retry-After': String(retry) });
+    }
+    if (upstream.status === 400 || upstream.status === 413) return sendApi(res, 502, { error: 'tts_rejected' }, req.method);
+    return sendApi(res, 502, { error: 'tts_unavailable' }, req.method);
+  }
+  const type = upstream.headers.get('content-type') || 'audio/mpeg';
+  if (!/^audio\//i.test(type)) return sendApi(res, 502, { error: 'tts_bad_audio' }, req.method);
+  let buffer;
+  try {
+    buffer = Buffer.from(await upstream.arrayBuffer());
+  } catch (error) {
+    return sendApi(res, 502, { error: 'tts_bad_audio' }, req.method);
+  }
+  if (!buffer.length || buffer.length > 6 * 1024 * 1024) return sendApi(res, 502, { error: 'tts_bad_audio' }, req.method);
+  ttsCacheSet(cacheKey, { buffer, type });
+  return sendAudio(req, res, buffer, type, 'miss');
+}
+
 // Nur öffentliche Dateien laden. Ein Request löst keinen Dateisystemzugriff aus.
 function publicFiles() {
   const names = ['index.html','koa-3d.png'];
@@ -75,11 +327,22 @@ function createServer() {
       res.writeHead(status,{...headers,...extra,'Cache-Control':'no-store','Content-Length':0});
       res.end();
     };
-    if(req.method!=='GET' && req.method!=='HEAD') return reject(405,{Allow:'GET, HEAD'});
     if(req.url.length>2048) return reject(414);
+    const pathname=req.url.split('?',1)[0];
+    if(pathname==='/api/tts/status'){
+      if(req.method!=='GET' && req.method!=='HEAD') return reject(405,{Allow:'GET, HEAD'});
+      if(req.headers['transfer-encoding'] || Number(req.headers['content-length']||0)!==0)
+        return reject(400,{Connection:'close'});
+      return handleTtsStatus(req,res);
+    }
+    if(pathname==='/api/tts'){
+      if(req.method!=='POST') return reject(405,{Allow:'POST'});
+      return handleTts(req,res);
+    }
+    if(req.method!=='GET' && req.method!=='HEAD') return reject(405,{Allow:'GET, HEAD'});
     if(req.headers['transfer-encoding'] || Number(req.headers['content-length']||0)!==0)
       return reject(400,{Connection:'close'});
-    const file=files.get(req.url.split('?',1)[0]);
+    const file=files.get(pathname);
     if(!file) return reject(404);
     const out={...headers,'Content-Type':file.type,'Content-Length':file.data.length};
     if(file.policy) out['Content-Security-Policy']=file.policy;

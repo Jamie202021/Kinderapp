@@ -13,8 +13,8 @@
   const PIP_CLAIM_KEY = "lernpip-v1:legacy-claimed";
   const GOAL = 10;
   const GAME_COUNT = GAMES.length;
-  const HOME_TITLE = "Lernfuchs – " + GAME_COUNT + " Lernspiele & 9 Designs";
-  const PIP_TITLE = "Lernfuchs – Pips Bergpfad & Lernwelten";
+  const HOME_TITLE = "Lernfuchs – Lernen & Spielen";
+  const PIP_TITLE = "Lernfuchs – Pips Bergpfad";
   const CAT_COLORS = { sprache: "#ff8a65", schreiben: "#b07cff", zahlen: "#4fa8ff", wissen: "#4fbf7f", welt: "#2fb8b0", denken: "#ffb020", alltag: "#ff6f91" };
   const AVATARS = ["🦊", "🐼", "🦁", "🐯", "🐰", "🐸", "🐨", "🐙", "🦄", "🚀", "🌈", "⭐", "🐶", "🐱", "🐧", "🦕", "🌸", "⚽", "🎨", "🧸"];
   const FLAG_STEPS = [{ answered: 10, correct: 8 }, { answered: 30, correct: 24 }, { answered: 60, correct: 48 }];
@@ -585,8 +585,12 @@
     finish() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, i * 0.11, 0.24, "triangle", 0.1)); }
   };
 
+  function hasSpeechEngine() {
+    return speechOK || !!(window.LernfuchsSpeech && typeof window.LernfuchsSpeech.serverReady === "function" && window.LernfuchsSpeech.serverReady());
+  }
+
   function speechAllowed() {
-    return speechOK && app.admin.speech !== false;
+    return hasSpeechEngine() && app.admin.speech !== false;
   }
 
   function pickVoice() {
@@ -603,28 +607,49 @@
   }
 
   function speechVoiceHint() {
-    if (!speechOK) return "Vorlesen wird von diesem Gerät nicht unterstützt.";
+    if (app.admin.speech === false) return "Vorlesen ist im Erwachsenenbereich ausgeschaltet.";
+    if (!speechOK) return "Vorlesen ist auf diesem Gerät nicht verfügbar.";
     const engine = window.LernfuchsSpeech;
     const v = pickVoice();
     if (v && engine && engine.isSwissVoice(v)) {
-      return "Schweizer Stimme gefunden: " + v.name + " (" + String(v.lang || "de-CH").replace("_", "-") + ").";
+      return "Gerätestimme: " + v.name + " (" + String(v.lang || "de-CH").replace("_", "-") + ").";
     }
-    return "Keine Schweizer Stimme gefunden. Dieses Gerät nutzt «" + (v ? v.name + " (" + String(v.lang || "").replace("_", "-") + ")" : "die Standardstimme") + "». Für Schweizer Aussprache in den Geräteeinstellungen eine de-CH-Stimme installieren.";
+    return "Die echte Schweizerdeutsch-Stimme ist auf dem Server nicht eingerichtet. Als Rückfall nutzt dieses Gerät «" + (v ? v.name + " (" + String(v.lang || "").replace("_", "-") + ")" : "die Standardstimme") + "».";
   }
 
   function updateSpeechVoiceHint() {
     const el = $("#setSpeechVoice");
-    if (el) el.textContent = speechVoiceHint();
+    if (!el) return;
+    const engine = window.LernfuchsSpeech;
+    const write = info => {
+      if (!el.isConnected) return;
+      if (info && info.configured) {
+        el.textContent = "Echte Schweizerdeutsch-Stimme aktiv («" + (info.dialectName || "Schweizerdeutsch") + "», Suisse Speech). Texte werden nur zum Vorlesen an Suisse Speech gesendet.";
+      } else {
+        el.textContent = speechVoiceHint();
+      }
+    };
+    write(null);
+    if (engine && typeof engine.ttsInfo === "function") {
+      Promise.resolve(engine.ttsInfo()).then(write).catch(() => {});
+    }
   }
 
   function cancelSpeech() {
+    if (window.LernfuchsSpeech && typeof window.LernfuchsSpeech.stop === "function") {
+      try { window.LernfuchsSpeech.stop(); return; } catch (e) { /* ignore */ }
+    }
     if (!speechOK) return;
     try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   }
 
   function speakText(text) {
-    if (!speechOK || !text || app.admin.speech === false || !state || !state.sound) return;
+    if (!hasSpeechEngine() || !text || app.admin.speech === false || !state || !state.sound) return;
     cancelSpeech();
+    if (window.LernfuchsSpeech && typeof window.LernfuchsSpeech.speak === "function") {
+      try { window.LernfuchsSpeech.speak(text, SPEECH_LANG); return; } catch (e) { /* ignore */ }
+    }
+    if (!speechOK) return;
     try {
       const u = new window.SpeechSynthesisUtterance(text);
       u.rate = 0.85;
@@ -725,7 +750,7 @@
 
   function speakBubble() {
     if (!foxBubble || foxBubble.hidden) return;
-    if (!speechOK) { showToast("Vorlesen wird von diesem Gerät nicht unterstützt."); return; }
+    if (!hasSpeechEngine()) { showToast("Vorlesen ist auf diesem Gerät nicht verfügbar."); return; }
     if (app.admin.speech === false) { showToast("Vorlesen ist im Erwachsenenbereich ausgeschaltet."); return; }
     if (!state.sound || !activeChild) { showToast("🔇 Ton ist aus – schalte ihn oben ein, um vorzulesen."); return; }
     const text = $("#foxBubbleText");
@@ -1177,7 +1202,7 @@
     if (!app.children.length) {
       grid.innerHTML = '<div class="profile-empty"><div class="pe-emoji" aria-hidden="true">🦊</div><h2>Noch kein Kinderprofil</h2>' +
         "<p>Eine erwachsene Person legt hier das erste Kind an: Name, Geburtsdatum und Avatar. Danach geht es für dein Kind sofort los.</p>" +
-        '<button class="btn btn-primary" type="button" id="firstChildBtn">➕ Erstes Kind anlegen</button></div>';
+        '<button class="btn btn-primary" type="button" id="firstChildBtn">Erstes Kind anlegen</button></div>';
       return;
     }
     grid.innerHTML = app.children.map(c => {
@@ -1250,8 +1275,8 @@
     if (!el) return;
     const age = currentAge();
     const prof = currentProf();
-    if (age == null) el.textContent = "🎯 Alter im Erwachsenenbereich ergänzen · Standard " + prof.range;
-    else el.textContent = "🎯 Passt zu " + age + "-Jährigen · " + prof.name + " (" + prof.range + ")";
+    if (age == null) el.textContent = "Alter im Erwachsenenbereich ergänzen · Standard " + prof.range;
+    else el.textContent = "Passt zu " + age + "-Jährigen · " + prof.name + " (" + prof.range + ")";
   }
 
   function updateHeroPersonal() {
@@ -1262,7 +1287,7 @@
     if (lead) {
       const prof = currentProf();
       const n = GAMES.filter(g => g.minAge <= prof.maxAge).length;
-      lead.textContent = "Hier warten " + n + " Spiele auf dich. Tippe auf ein Bild und spiel los!";
+      lead.textContent = n + " Spiele warten auf dich.";
     }
   }
 
@@ -1308,7 +1333,7 @@
       text.textContent = n === 1 ? "Eine Aufgabe wartet auf dich. Übe sie noch einmal!" : n + " Aufgaben warten auf dich. Übe sie noch einmal!";
       btn.hidden = false;
       btn.disabled = false;
-      btn.textContent = "🔁 Jetzt üben (" + n + ")";
+      btn.textContent = "Jetzt üben (" + n + ")";
     } else {
       if (section) section.hidden = true;
       text.textContent = "Noch keine Fehler – super gemacht!";
@@ -1504,7 +1529,7 @@
             (isDefaultAdmin()
               ? '<p class="admin-hint">Erster Login: Benutzername <b>admin</b> und PIN <b>1234</b>. Bitte ändere die PIN danach unter Einstellungen.</p>'
               : '<p class="admin-hint">Die Zugangsdaten wurden geändert.</p>') +
-            '<button class="btn btn-primary admin-submit" type="submit">Anmelden 🔓</button>' +
+            '<button class="btn btn-primary admin-submit" type="submit">Anmelden</button>' +
           "</form>" +
         "</div>";
       return;
@@ -1516,7 +1541,7 @@
         '<div class="admin-panel-head"><div><h2>Erwachsenenbereich</h2><p class="admin-lead">Kinder verwalten, Fortschritt ansehen und Einstellungen ändern. Alles bleibt auf diesem Gerät.</p></div>' +
         '<button class="btn btn-soft" type="button" id="adminLogoutBtn">Abmelden</button></div>' +
         '<div class="admin-tabs" role="tablist" aria-label="Erwachsenenbereich">' +
-          [["kinder", "👧 Kinder"], ["fortschritt", "📊 Fortschritt"], ["einstellungen", "⚙️ Einstellungen"]].map(t =>
+          [["kinder", "Kinder"], ["fortschritt", "Fortschritt"], ["einstellungen", "Einstellungen"]].map(t =>
             '<button class="admin-tab" type="button" role="tab" data-admin-tab="' + t[0] + '" aria-selected="' + (adminTab === t[0] ? "true" : "false") + '">' + t[1] + "</button>").join("") +
         "</div>" +
         '<div id="adminContent" class="admin-content"></div>' +
@@ -1547,7 +1572,7 @@
         '<div class="admin-form-actions"><button class="btn btn-primary" type="submit" id="childSaveBtn">' + (editing ? "Änderungen speichern" : "Kind anlegen") + '</button><button class="btn btn-soft" type="button" id="childCancelBtn">Abbrechen</button></div>' +
         "</form>";
     }
-    return '<div class="admin-list-head"><h3>Kinder (' + app.children.length + ")</h3><button class=\"btn btn-primary\" type=\"button\" id=\"newChildBtn\">➕ Neues Kind</button></div>" +
+    return '<div class="admin-list-head"><h3>Kinder (' + app.children.length + ")</h3><button class=\"btn btn-primary\" type=\"button\" id=\"newChildBtn\">Neues Kind</button></div>" +
       (app.children.length
         ? '<div class="admin-children">' + app.children.map(c => {
             const age = calcAge(c.birthdate);
@@ -1627,17 +1652,17 @@
 
   function adminSettingsHTML() {
     return "<h3>Einstellungen</h3>" +
-      '<section class="admin-block"><h4>🔊 Sprech- und Vorlesefunktion</h4>' +
+      '<section class="admin-block"><h4>Vorlesen</h4>' +
       '<label class="switch-row"><input type="checkbox" id="setSpeech"' + (app.admin.speech !== false ? " checked" : "") + '><span><b>Vorlesen erlauben (global)</b><small>Wenn aus, bleiben der Vorlesen-Knopf und der Lernfuchs überall stumm. Die Sprechblasen zeigen den Text weiter an.</small></span></label>' +
       '<p id="setSpeechVoice" class="field-hint speech-voice-hint" role="status"></p></section>' +
-      '<section class="admin-block"><h4>🎨 Designs freigeben und sperren</h4>' +
+      '<section class="admin-block"><h4>Designs</h4>' +
       '<p class="admin-lead">Gesperrte Designs erscheinen bei den Kindern nicht in der Design-Auswahl. „Lernfuchs“ bleibt immer verfügbar.</p>' +
       '<div class="admin-themes">' + THEMES.map(t => {
         const locked = !themeAllowed(t.id);
         return '<div class="admin-theme' + (locked ? " locked" : "") + '"><span class="at-emoji" aria-hidden="true">' + t.emoji + '</span><span class="at-name">' + esc(t.name) + "<small>" + esc(t.ages) + "</small></span>" +
           (t.id === "fuchs" ? '<span class="at-fixed">Immer frei</span>' : '<button class="btn btn-soft at-toggle" type="button" data-toggle-theme="' + t.id + '" aria-pressed="' + (!locked) + '">' + (locked ? "🔒 Gesperrt" : "✓ Freigegeben") + "</button>") + "</div>";
       }).join("") + "</div></section>" +
-      '<section class="admin-block"><h4>🔑 Zugang</h4>' +
+      '<section class="admin-block"><h4>Zugang</h4>' +
       '<form id="credsForm" class="admin-form" novalidate>' +
       '<label class="field" for="credUser">Benutzername<input id="credUser" type="text" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" value="' + esc(app.admin.username) + '" required></label>' +
       '<label class="field" for="credPinCur">Aktuelle PIN<input id="credPinCur" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required></label>' +
@@ -3535,7 +3560,7 @@
   }
 
   function readCurrent() {
-    if (!speechOK) return;
+    if (!hasSpeechEngine()) return;
     if (app.admin.speech === false) {
       showToast("Vorlesen ist im Erwachsenenbereich ausgeschaltet.");
       return;
@@ -3911,13 +3936,14 @@
     themeBody = $("#themeBody");
     foxCompanion = $("#foxCompanion");
     foxBubble = $("#foxBubble");
-    if (!speechOK) {
+    if (!hasSpeechEngine()) {
       const rb = $("#readBtn");
       if (rb) rb.hidden = true;
-    } else {
+    } else if (speechOK) {
       try { window.speechSynthesis.addEventListener("voiceschanged", () => { pickVoice(); updateSpeechVoiceHint(); }); } catch (e) { /* ignore */ }
       pickVoice();
     }
+    window.addEventListener("lernfuchs:speechready", () => { updateHeader(); updateSpeechVoiceHint(); });
     bindEvents();
     bindPuzzleDrag();
     registerServiceWorker();

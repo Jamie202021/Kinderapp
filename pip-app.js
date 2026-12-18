@@ -1057,12 +1057,18 @@ function dashboard() {
   if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2),more);
   shortcut('🏆',done(ids)+' / 72 Spiele',()=>showPage('awards'),more);
   training.append(lernwelt,more);
-  quick.append(lernwelt);
+  const quickLernwelt=button('',()=>window.LernBridge?.openLernwelt(),'lernweltLink');
+  quickLernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span>Lernfuchs-Spiele';
+  quick.append(quickLernwelt);
   shortcut('🎲','Mischrunde',()=>start(-1),quick);
   if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2),quick);
 }
 function worldMenu() {
   heading('Deine Lernwelten');
+  const lead=document.createElement('p');
+  lead.className='pipLead';
+  lead.textContent='Wähle ein Thema und lerne Schritt für Schritt.';
+  content.append(lead);
   const path=stations();
   const next=path.find(stop=>!stop.passed);
   if(next && (progress.climbs[next.key]?.attempt || clearedCount(next)>0 || path.some(stop=>stop.passed))) {
@@ -1444,11 +1450,11 @@ function openCatch() {
 
 function catalog() {
   const likes=page==='likes';
-  heading(likes?'Meine Lieblinge':'Spiele nach Thema');
+  heading(likes?'Meine Lieblinge':'Spiele');
   const results=document.createElement('div');
   const field=document.createElement('input');
   field.type='search';
-  field.placeholder='Spiel oder Lernwelt suchen';
+  field.placeholder='Spiel oder Thema suchen';
   field.setAttribute('aria-label','Spiele suchen');
   field.value=search;
   field.oninput=()=>{search=field.value;fill();};
@@ -1562,16 +1568,45 @@ let lessonMode='book';
 function exerciseAt(i){
   return lessonMode==='mix'?rotation[i%(rotation.length-1)]:lessonMode;
 }
+const SPEECH_LANG='de-CH';
+let ttsInfo={configured:false,ready:false,dialect:'standard',dialectName:'Schweizerdeutsch',voice:'anna'};
+let ttsLookup=null,ttsPlayer=null,ttsClipUrl=null,ttsAbort=null,ttsResolve=null,ttsFailures=0,speechRun=0;
+function serverVoiceReady(){ return !!(ttsInfo&&ttsInfo.configured); }
+function browserVoiceReady(){ return !!(window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function'); }
 function canListen(){
-  return !!window.speechSynthesis && (!window.LernBridge || window.LernBridge.speechAllowed());
+  return (serverVoiceReady() || browserVoiceReady()) && (!window.LernBridge || window.LernBridge.speechAllowed());
+}
+function loadTtsInfo(){
+  if(ttsInfo.ready) return Promise.resolve(ttsInfo);
+  if(ttsLookup) return ttsLookup;
+  const done=raw=>{
+    const data=raw&&typeof raw==='object'?raw:{};
+    ttsInfo={configured:!!data.configured,ready:true,dialect:String(data.dialect||'standard'),dialectName:String(data.dialectName||'Schweizerdeutsch'),voice:String(data.voice||'anna')};
+    refreshSpeech();
+    try{ window.dispatchEvent(new Event('lernfuchs:speechready')); }catch(e){ /* ignore */ }
+    return ttsInfo;
+  };
+  if(typeof fetch!=='function'){ ttsInfo.ready=true; return Promise.resolve(ttsInfo); }
+  ttsLookup=fetch('api/tts/status',{cache:'no-store',headers:{Accept:'application/json'}})
+    .then(res=>res.ok?res.json():null)
+    .catch(()=>null)
+    .then(done);
+  return ttsLookup;
 }
 let endRecording=null;
+function stopSpeechEngine(){
+  speechRun++;
+  if(ttsAbort){ try{ttsAbort.abort();}catch(e){ /* ignore */ } ttsAbort=null; }
+  if(ttsResolve){ const finish=ttsResolve; ttsResolve=null; finish(false); }
+  if(ttsPlayer){ try{ttsPlayer.pause();}catch(e){ /* ignore */ } try{ttsPlayer.removeAttribute('src');}catch(e){ /* ignore */ } ttsPlayer=null; }
+  if(ttsClipUrl){ try{URL.revokeObjectURL(ttsClipUrl);}catch(e){ /* ignore */ } ttsClipUrl=null; }
+  try{window.speechSynthesis?.cancel();}catch(e){ /* ignore */ }
+}
 function stopAudio() {
-  window.speechSynthesis?.cancel();
+  stopSpeechEngine();
   endRecording?.();
   endRecording=null;
 }
-const SPEECH_LANG='de-CH';
 function speechNormLang(v){ return String(v&&v.lang||'').replace('_','-'); }
 function isSwissVoice(v) {
   const lang=speechNormLang(v);
@@ -1580,7 +1615,7 @@ function isSwissVoice(v) {
 }
 function pickVoice(lang=SPEECH_LANG) {
   if(!window.speechSynthesis) return null;
-  const voices=speechSynthesis.getVoices?.()||[];
+  const voices=window.speechSynthesis.getVoices?.()||[];
   if(!/^(de|gsw)([-_]|$)/i.test(lang)) {
     const want=String(lang).toLowerCase().replace('_','-');
     return voices.find(v=>String(v.lang||'').toLowerCase().replace('_','-')===want) || voices.find(v=>String(v.lang||'').toLowerCase().startsWith(want.split('-')[0])) || null;
@@ -1596,22 +1631,121 @@ function applyVoice(utterance,lang=SPEECH_LANG) {
   utterance.lang=v ? speechNormLang(v) : target;
   return v;
 }
-function speakParts(parts) {
+async function fetchSwissAudio(text,signal){
+  const res=await fetch('api/tts',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Accept':'audio/mpeg'},
+    body:JSON.stringify({text,lang:SPEECH_LANG}),
+    signal
+  });
+  if(!res.ok){ const err=new Error('tts '+res.status); err.status=res.status; throw err; }
+  const type=res.headers.get('content-type')||'';
+  if(!/^audio\//i.test(type)) throw new Error('tts format');
+  const blob=await res.blob();
+  if(!blob.size) throw new Error('tts empty');
+  return blob;
+}
+function playSwissAudio(blob,run){
+  return new Promise(resolve=>{
+    if(run!==speechRun){ resolve(false); return; }
+    if(ttsClipUrl){ try{URL.revokeObjectURL(ttsClipUrl);}catch(e){ /* ignore */ } ttsClipUrl=null; }
+    const url=URL.createObjectURL(blob);
+    ttsClipUrl=url;
+    const audio=new Audio(url);
+    ttsPlayer=audio;
+    let settled=false;
+    const finish=ok=>{
+      if(settled) return;
+      settled=true;
+      if(ttsResolve===finish) ttsResolve=null;
+      if(ttsPlayer===audio) ttsPlayer=null;
+      if(ttsClipUrl===url){ try{URL.revokeObjectURL(url);}catch(e){ /* ignore */ } ttsClipUrl=null; }
+      resolve(ok);
+    };
+    ttsResolve=finish;
+    audio.onended=()=>finish(true);
+    audio.onerror=()=>finish(false);
+    audio.play().catch(()=>finish(false));
+  });
+}
+function speakBrowser(part,wait){
+  if(!browserVoiceReady()) return Promise.resolve(false);
+  const utt=new SpeechSynthesisUtterance(part.text);
+  applyVoice(utt,part.lang||SPEECH_LANG);
+  utt.rate=.88;
+  utt.pitch=1.02;
+  if(!wait){
+    try{window.speechSynthesis.speak(utt);}catch(e){ /* ignore */ }
+    return Promise.resolve(true);
+  }
+  return new Promise(resolve=>{
+    let settled=false;
+    let watch=0;
+    const done=()=>{
+      if(settled) return;
+      settled=true;
+      clearTimeout(watch);
+      clearTimeout(safety);
+      resolve(true);
+    };
+    const safety=setTimeout(done,15000);
+    utt.onend=done;
+    utt.onerror=done;
+    try{window.speechSynthesis.speak(utt);}catch(e){ done(); return; }
+    watch=setTimeout(()=>{ if(!window.speechSynthesis.speaking&&!window.speechSynthesis.pending) done(); },900);
+  });
+}
+async function speakParts(parts) {
   if(!canListen() || !parts || !parts.length) return;
-  speechSynthesis.cancel();
-  for(const part of parts) {
-    if(!part || !part.text) continue;
-    const utterance=new SpeechSynthesisUtterance(part.text);
-    applyVoice(utterance,part.lang||SPEECH_LANG);
-    utterance.rate=.82;
-    speechSynthesis.speak(utterance);
+  const list=parts.filter(part=>part&&part.text&&String(part.text).trim());
+  if(!list.length) return;
+  stopSpeechEngine();
+  const run=speechRun;
+  let info=ttsInfo;
+  if(!info.ready && typeof fetch==='function'){
+    try{ info=await loadTtsInfo(); }catch(e){ /* ignore */ }
+  }
+  if(run!==speechRun) return;
+  if(ttsFailures>=2){ ttsInfo={...ttsInfo,configured:false}; info=ttsInfo; }
+  for(let i=0;i<list.length;i++){
+    if(run!==speechRun) return;
+    const part=list[i];
+    const lang=part.lang||SPEECH_LANG;
+    const swissPart=/^(de|gsw)([-_]|$)/i.test(lang);
+    const last=i===list.length-1;
+    let played=false;
+    if(swissPart && info.configured && typeof fetch==='function'){
+      const controller=new AbortController();
+      ttsAbort=controller;
+      try{
+        const blob=await fetchSwissAudio(part.text,controller.signal);
+        if(ttsAbort===controller) ttsAbort=null;
+        if(run!==speechRun) return;
+        ttsFailures=0;
+        played=await playSwissAudio(blob,run);
+      }catch(e){
+        if(ttsAbort===controller) ttsAbort=null;
+        if(run!==speechRun) return;
+        const status=e&&e.status;
+        const transient=status===429||status===504||status===408;
+        if(!transient){
+          ttsFailures++;
+          if(ttsFailures>=2){
+            ttsInfo={...ttsInfo,configured:false}; info=ttsInfo; refreshSpeech();
+            try{ window.dispatchEvent(new Event('lernfuchs:speechready')); }catch(e2){ /* ignore */ }
+          }
+        }
+      }
+    }
+    if(run!==speechRun) return;
+    if(!played) await speakBrowser(part,!last);
   }
 }
 function speakText(text,lang=SPEECH_LANG) {
   if(!text) return;
   speakParts([{text,lang}]);
 }
-window.LernfuchsSpeech={lang:SPEECH_LANG,isSwissVoice,pickVoice,applyVoice,speak:speakText,stop:()=>{try{window.speechSynthesis?.cancel();}catch(e){}}};
+window.LernfuchsSpeech={lang:SPEECH_LANG,isSwissVoice,pickVoice,applyVoice,speak:speakText,stop:stopSpeechEngine,serverReady:serverVoiceReady,ttsInfo:loadTtsInfo};
 function speakingControls() {
   const controls=$('#module');
   const status=document.createElement('small');
@@ -2108,7 +2242,7 @@ document.addEventListener('lernfuchs:theme',()=>{ const root=document.querySelec
 $('#back').onclick=menu;
 
 for(const select of document.querySelectorAll('#options select')) select.onchange=()=>start(game);
-$('#read').hidden=!window.speechSynthesis || (window.LernBridge && !window.LernBridge.speechAllowed());
+$('#read').hidden=!(browserVoiceReady() || serverVoiceReady()) || (window.LernBridge && !window.LernBridge.speechAllowed());
 $('#read').onclick=()=>{
   if(window.LernBridge && !window.LernBridge.speechAllowed()) return;
   if(spokenQueue) speakParts(spokenQueue); else speakText(spoken);
@@ -2122,9 +2256,10 @@ function resetTransient(){
 }
 function refreshSpeech(){
   const allowed=!(window.LernBridge && !window.LernBridge.speechAllowed());
-  $('#read').hidden=!window.speechSynthesis || !allowed;
+  $('#read').hidden=!(browserVoiceReady() || serverVoiceReady()) || !allowed;
   if(!allowed) stopAudio();
 }
+loadTtsInfo();
 window.PipWorld={
   activate(childId){
     const bridge=window.LernBridge;

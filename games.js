@@ -35,63 +35,63 @@
       filters: ["young", "older"], mascot: "🦊", floaters: ["✨", "📚", "🌟"],
       greeting: "Hallo, kleiner Lernfuchs!",
       text: "Schau dich um: 82 Spiele zum Schreiben, Rechnen, Entdecken und Staunen warten auf dich!",
-      preview: ["#ffdc79", "#6743d6", "#fff8ec"], themeColor: "#fff8ec"
+      preview: ["#c2410c", "#ff8a3d", "#f5f5f7"], themeColor: "#f5f5f7"
     },
     {
       id: "weltraum", name: "Weltraum", emoji: "🚀", tag: "Für Sternegucker", ages: "7–10 Jahre",
       filters: ["older"], mascot: "🚀", floaters: ["🪐", "⭐", "🌙"],
       greeting: "Hallo, Weltraumforscher!",
       text: "Reise durch die Galaxis und trainiere dein Wissen in 82 Spielen. Bereit zum Abheben?",
-      preview: ["#1b2450", "#6fe7ff", "#0f1535"], themeColor: "#0f1535"
+      preview: ["#8fc7ff", "#ffd166", "#0b0e17"], themeColor: "#0b0e17"
     },
     {
       id: "ozean", name: "Unterwasser", emoji: "🐳", tag: "Meer & Meeresbewohner", ages: "4–9 Jahre",
       filters: ["young", "older"], mascot: "🐳", floaters: ["🫧", "🐠", "🐚"],
       greeting: "Hallo, Meeresentdecker!",
       text: "Tauche ein in eine bunte Welt voller Buchstaben, Zahlen und Meeresabenteuer!",
-      preview: ["#0d8fd9", "#ffd166", "#e8f9ff"], themeColor: "#e8f9ff"
+      preview: ["#0a6e87", "#1b9cc2", "#f1f8fa"], themeColor: "#f1f8fa"
     },
     {
       id: "dino", name: "Dinowelt", emoji: "🦕", tag: "Dinos & Abenteuer", ages: "4–9 Jahre",
       filters: ["young", "older"], mascot: "🦕", floaters: ["🌿", "🥚", "🌋"],
       greeting: "Hallo, Dino-Fan!",
-      text: "Stampfe mit den Dinos durch die Lernwelt und entdecke 78 spannende Spiele!",
-      preview: ["#4f9c45", "#ffb703", "#f4f7e4"], themeColor: "#f4f7e4"
+      text: "Stampfe mit den Dinos durch die Lernwelt und entdecke 82 spannende Spiele!",
+      preview: ["#2f7d32", "#5b9e3f", "#f4f7f0"], themeColor: "#f4f7f0"
     },
     {
       id: "zauber", name: "Zauberwald", emoji: "🦄", tag: "Magie & Einhörner", ages: "4–9 Jahre",
       filters: ["young", "older"], mascot: "🦄", floaters: ["✨", "💫", "🦋"],
       greeting: "Hallo, Zauberkind!",
       text: "Magie liegt in der Luft: Lerne spielend mit Einhörnern, Feen und Sternen!",
-      preview: ["#a24de0", "#ff7bb5", "#fbf0ff"], themeColor: "#fbf0ff"
+      preview: ["#c9a2ff", "#ff9ad8", "#16121f"], themeColor: "#16121f"
     },
     {
       id: "bauernhof", name: "Bauernhof", emoji: "🐮", tag: "Tiere & Natur", ages: "3–7 Jahre",
       filters: ["young"], mascot: "🐮", floaters: ["🌻", "🐥", "🥕"],
       greeting: "Hallo, Hofentdecker!",
       text: "Auf dem Bauernhof gibt es viel zu lernen. Komm mit auf den Hof und sammle Sterne!",
-      preview: ["#5bbd4a", "#ffcf4a", "#f3fbe9"], themeColor: "#f3fbe9"
+      preview: ["#b3362b", "#d98b1f", "#f7f5ef"], themeColor: "#f7f5ef"
     },
     {
       id: "rennbahn", name: "Rennbahn", emoji: "🏎️", tag: "Schnell & spannend", ages: "5–10 Jahre",
       filters: ["young", "older"], mascot: "🏎️", floaters: ["🏁", "⚡", "🏆"],
       greeting: "Hallo, Rennfahrer!",
       text: "Startklar für die Lernstrecke? Gib Gas, löse Aufgaben und sammle Sterne!",
-      preview: ["#e23b2e", "#ffc400", "#1e1e26"], themeColor: "#fff4ee"
+      preview: ["#d70015", "#e3a400", "#f5f5f6"], themeColor: "#f5f5f6"
     },
     {
       id: "eis", name: "Eiswelt", emoji: "⛄", tag: "Winter & Schnee", ages: "4–10 Jahre",
       filters: ["young", "older"], mascot: "⛄", floaters: ["❄️", "🐧", "✨"],
       greeting: "Hallo, Schneefreund!",
       text: "Kuschelig kalt und voller Abenteuer – entdecke die Eiswelt und sammle Sterne!",
-      preview: ["#7fd3f7", "#2e7dd1", "#eef9ff"], themeColor: "#eef9ff"
+      preview: ["#0b6bcb", "#38a8e8", "#f2f7fb"], themeColor: "#f2f7fb"
     },
     {
       id: "regenbogen", name: "Regenbogen", emoji: "🌈", tag: "Kunterbunt", ages: "3–6 Jahre",
       filters: ["young"], mascot: "🌈", floaters: ["⭐", "💖", "✨"],
       greeting: "Hallo, Regenbogenkind!",
       text: "Bunte Farben, viel Spass und jede Menge Sterne zum Sammeln!",
-      preview: ["#ff8fb1", "#7c5cff", "#fff7fb"], themeColor: "#fff7fb"
+      preview: ["#a8328b", "#7c5cff", "#faf5fa"], themeColor: "#faf5fa"
     }
   ];
 
