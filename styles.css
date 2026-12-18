@@ -5616,9 +5616,6 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
 }
 
 /* Fino hat einen eigenen Platz zwischen den Bedienelementen. */
-#finoMotion[aria-pressed=false] path+path,
-#finoMotion[aria-pressed=true] path:first-child {display:none}
-#finoMotion {opacity:1;padding:0;min-width:36px;justify-content:center;}
 #foxCompanion.fox {
   --drift:12px; position:relative; inset:auto!important; z-index:2;
   display:flex; flex-direction:row-reverse; align-items:center; justify-content:center;
@@ -5664,19 +5661,20 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
   50% {transform:translateX(var(--drift)) translateY(0) rotate(4deg)}
   78% {transform:translateY(-9px) rotate(-3deg)}
 }
+@keyframes floatSoftly {0%,100% {transform:translate(-2px,0)} 50% {transform:translate(2px,-3px)}}
 @keyframes wag {0%,100% {transform:rotate(4deg)} 50% {transform:rotate(-12deg)}}
 @keyframes blink {0%,46%,49%,97%,100% {transform:scaleY(1)} 48%,98% {transform:scaleY(.05)}}
 @keyframes hop {0%,100% {transform:none} 47% {transform:translateY(-10px) rotate(8deg)}}
 @keyframes arrive {0% {opacity:0;transform:translateX(var(--arrival,30px)) translateY(-9px) rotate(8deg)} 100% {opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference) {
-  body:not(.finoStill) #foxCompanion:not(.quiet,.resting) .finoFox {animation:glide 9s ease-in-out infinite;}
-  body:not(.finoStill) #foxCompanion:not(.quiet,.resting) .brush {transform-origin:161px 197px;animation:wag 2.8s ease-in-out infinite;}
-  body:not(.finoStill) #foxCompanion:not(.quiet) .eyes {transform-origin:168px 119px;animation:blink 8s infinite;}
-  body:not(.finoStill) #foxCompanion.won:not(.quiet) .finoFox {animation:hop .56s ease-out;}
-  body:not(.finoStill) #foxCompanion.won:not(.quiet) .brush {transform-origin:161px 197px;animation:wag .34s ease-in-out 2;}
-  body:not(.finoStill) #foxCompanion:not(.quiet,.resting,.folded) #foxBtn {animation:arrive .48s ease-out!important;}
+  #foxCompanion .finoFox {animation:glide 9s ease-in-out infinite;}
+  #foxCompanion.resting .finoFox {animation-name:floatSoftly;}
+  #foxCompanion .brush {transform-origin:161px 197px;animation:wag 2.8s ease-in-out infinite;}
+  #foxCompanion.resting .brush {animation-duration:6s;}
+  #foxCompanion .eyes {transform-origin:168px 119px;animation:blink 8s infinite;}
+  #foxCompanion.won #foxBtn {animation:hop .56s ease-out!important;}
+  #foxCompanion:not(.resting,.folded,.won) #foxBtn {animation:arrive .48s ease-out!important;}
   #foxCompanion.east {--arrival:-30px;}
-  #foxCompanion #foxBtn:is(:hover,:focus-visible) .finoFox {animation-play-state:paused!important;}
 }
 @media(max-width:700px){
   #profileView #foxCompanion {--drift:23px;}
@@ -5694,5 +5692,3 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
   #foxCompanion #foxBtn {width:62px;height:54px;}
   #profileView .profile-head h1 {font-size:25px;}
 }
-
-@media(prefers-reduced-motion:reduce){ #finoMotion {display:none;} }

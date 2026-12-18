@@ -841,15 +841,6 @@
     foxCompanion.classList.toggle("east",side);
     foxCompanion.classList.toggle("resting",view==="admin" || view==="play" || lesson || catchGame || (pip && !!$("#content .board")));
   }
-  let still=false;
-  try {still=localStorage.getItem("fino-still")==="yes";} catch {}
-  function updateMotion(){
-    document.body.classList.toggle("finoStill",still);
-    const control=$("#finoMotion");
-    control.setAttribute("aria-pressed",String(still));
-    control.title=still?"Fino wieder schweben lassen":"Finos Bewegung pausieren";
-    control.setAttribute("aria-label",control.title);
-  }
   function refreshGuide() {
     if(!foxCompanion) return;
     const view=document.body.dataset.view;
@@ -859,7 +850,6 @@
     const el=$("#foxBubbleText");
     if(el.textContent!==tip) el.textContent=tip;
     const collapsed=quiet || !tip || (view==="profile" && !foxCompanion.classList.contains("talking"));
-    foxCompanion.classList.toggle("quiet",quiet);
     foxBubble.hidden=collapsed;
     foxCompanion.hidden=false;
     $("#foxBtn").setAttribute("aria-expanded",String(!collapsed));
@@ -4167,11 +4157,6 @@
     themeBody = $("#themeBody");
     foxCompanion = $("#foxCompanion");
     foxBubble = $("#foxBubble");
-    updateMotion();
-    $("#finoMotion").addEventListener("click",()=>{
-      still=!still; updateMotion();
-      try {localStorage.setItem("fino-still",still?"yes":"no");} catch {}
-    });
     if (!hasSpeechEngine()) {
       const rb = $("#readBtn");
       if (rb) rb.hidden = true;

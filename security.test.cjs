@@ -810,6 +810,7 @@ test('Fino begleitet den Pfad und lässt sich auf schmalen Handys einklappen',as
   await page.click('#foxBubbleClose');
   await page.click('#pipRoot #actions button.primary');
   assert.equal(await page.locator('#foxBubble').isVisible(),false);
+  assert.equal(await page.locator('#foxBtn .finoFox').evaluate(el=>getComputedStyle(el).animationName),'floatSoftly');
   await page.click('#foxBtn');
   assert.equal(await page.locator('#foxBubble').isVisible(),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -817,7 +818,7 @@ test('Fino begleitet den Pfad und lässt sich auf schmalen Handys einklappen',as
   assert.match(await page.innerText('#foxBubbleText'),/Münze/);
 });
 
-test('Fino schwebt, merkt sich die Pause und respektiert reduzierte Bewegung',async t=>{
+test('Fino schwebt, bleibt beim Einklappen in Bewegung und respektiert reduzierte Bewegung',async t=>{
   const {page}=await openApp(t);
   await page.emulateMedia({reducedMotion:'no-preference'});
   const fox=page.locator('#foxBtn .finoFox');
@@ -833,13 +834,17 @@ test('Fino schwebt, merkt sich die Pause und respektiert reduzierte Bewegung',as
     return el.getBoundingClientRect().x-x;
   });
   assert.ok(travel>25);
-  await page.click('#finoMotion');
-  assert.equal(await motion(),'none');
+  assert.equal(await page.locator('#finoMotion').count(),0);
+  await page.evaluate(()=>localStorage.setItem('fino-still','yes'));
   await page.reload();
   await fox.waitFor();
-  assert.equal(await motion(),'none');
-  await page.click('#finoMotion');
+  await page.hover('#foxBtn');
+  await page.focus('#foxBtn');
+  assert.equal(await fox.evaluate(el=>getComputedStyle(el).animationPlayState),'running');
+  await page.click('#foxBtn');
+  await page.click('#foxBubbleClose');
   assert.equal(await motion(),'glide');
+  assert.equal(await fox.evaluate(el=>el.getAnimations()[0].playState),'running');
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await motion(),'none');
 });
