@@ -1104,6 +1104,7 @@ function worldArt(icon){
 }
 function worldMenu() {
   heading('Deine Lernwelten');
+  content.lastElementChild.insertAdjacentHTML('beforeend','<svg class="skyTitle" viewBox="0 0 320 180" aria-hidden="true"><use href="#skyArc"/></svg>');
 
   coach();
   const path=stations();

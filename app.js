@@ -1028,6 +1028,39 @@
   }
 
   /* Jedes Design bekommt eine eigene, bewegte Welt: Schnee, Fische, Sterne, Dinos, Rennautos … */
+  function rainbowSky(){
+    const colors=["#ff647f","#ff9949","#ffdc54","#48d8a4","#42b9ff","#8975f7","#e57ad9"];
+    const arc=colors.map((color,i)=>{
+      const r=136-i*12;
+      return '<path d="M'+(160-r)+' 156a'+r+' '+r+' 0 0 1 '+(2*r)+' 0" fill="none" stroke="'+color+'" stroke-width="12.5"/>';
+    }).join("");
+    return `<svg width="0" height="0" aria-hidden="true"><defs>
+      <g id="skyCloud">
+        <path fill="#bcd8fa" d="M20 63a20 20 0 1 1 1-40a31 31 0 0 1 60 2a19 19 0 1 1 4 38Z"/>
+        <path fill="white" d="M18 57a18 18 0 0 1 3-36a31 31 0 0 1 60 1a18 18 0 1 1 4 35Z"/>
+      </g>
+      <g id="smileCloud"><use href="#skyCloud"/>
+        <path stroke="#453465" stroke-width="4" stroke-linecap="round" d="M36 32v4m30-4v4"/>
+        <path d="M45 39q6 9 12 0" fill="none" stroke="#453465" stroke-width="3" stroke-linecap="round"/>
+        <path stroke="#ffabc4" stroke-linecap="round" stroke-width="6" d="M26 41h6m38 0h6"/>
+      </g>
+      <g id="skyArc">${arc}<use href="#smileCloud" transform="translate(0 116) scale(.94)"/><use href="#skyCloud" transform="translate(224 118) scale(.92)"/></g>
+      <g id="skyBalloon">
+        <path d="M34 82l7 21h17l7-21" stroke="#915676" stroke-width="3" fill="none"/>
+        <path d="M36 99h28l-4 15H40Z" fill="#b76654"/><rect x="34" y="97" width="32" height="6" rx="3" fill="#ffb356"/>
+        <path d="M36 86C-38 26 22 2 50 2s88 24 14 84Z" fill="currentColor"/>
+        <path d="M40 86C0 25 31 2 50 2s50 23 10 84Z" fill="#fff4cb"/>
+        <path d="M46 86C34 25 43 2 50 2s16 23 4 84Z" fill="currentColor"/>
+        <rect x="34" y="82" width="32" height="7" rx="3" fill="#9251ae"/>
+      </g>
+    </defs></svg>
+    <svg class="skyEdge" viewBox="0 0 320 180"><use href="#skyArc"/></svg>
+    <svg class="skyEdge right" viewBox="0 0 320 180"><use href="#skyArc"/></svg>
+    <svg class="balloon" viewBox="0 0 100 118"><use href="#skyBalloon"/></svg>
+    <svg class="balloon right" viewBox="0 0 100 118"><use href="#skyBalloon"/></svg>
+    <div class="cloudSea"></div>`+
+    Array.from({length:14},(_,i)=>'<i class="skySpark" style="left:'+((i*37+3)%98)+'%;top:'+((i*23+10)%92)+'%;animation-delay:-'+(i*.67)+'s">✦</i>').join("");
+  }
   function renderThemeScene(id) {
     const back = $("#themeScene"), front = $("#themeSceneFront");
     if (!back) return;
@@ -1079,11 +1112,7 @@
       add(b, "flag", "right:3%;top:22%;--dur:2.4s", "🏁"); add(b, "flag f2", "left:4%;top:56%;--dur:3s", "🏁");
       for (let i = 0; i < 5; i += 1) add(f, "speedline sl-front", "top:" + (12 + i * 18) + "%;--dur:" + (1.8 + i * 0.3) + "s;--delay:-" + (i * 0.5) + "s;--len:" + (50 + i * 8) + "px");
     } else if (id === "regenbogen") {
-      b.push('<i class="rainbow-arc"></i><i class="cloud-bank cb1"></i><i class="cloud-bank cb2"></i>');
-      for (let i = 0; i < 4; i += 1) add(b, "cloud cl" + i, "left:" + (i * 28 - 8) + "%;top:" + (8 + (i % 2) * 8) + "%;--dur:" + (52 + i * 16) + "s;--delay:-" + (i * 15) + "s", "☁️");
-      const floats = ["🎈", "💖", "⭐", "🌈", "🫧", "✨"];
-      for (let i = 0; i < 12; i += 1) add(b, "floaty", "left:" + ((i * 37 + 6) % 94) + "%;top:" + (20 + (i * 29) % 65) + "%;--dur:" + (6 + (i * 3) % 6) + "s;--delay:-" + ((i * 5) % 8) + "s;--dx:" + (-14 + (i * 7) % 28) + "px;--size:" + (16 + (i * 5) % 14) + "px", floats[i % floats.length]);
-      for (let i = 0; i < 6; i += 1) add(f, "floaty floaty-front", "left:" + ((i * 43 + 11) % 94) + "%;top:" + (12 + i * 14) + "%;--dur:" + (5 + i % 3) + "s;--delay:-" + i + "s;--dx:" + (-12 + i * 5) + "px;--size:" + (14 + (i % 3) * 4) + "px", i % 2 ? "✨" : "💖");
+      b.push(rainbowSky());
     } else {
       b.push('<i class="scene-hill h1"></i><i class="scene-hill h2"></i>');
       for (let i = 0; i < 10; i += 1) add(b, "leaf", "left:" + ((i * 43 + 8) % 100) + "%;--dur:" + (9 + (i * 3) % 8) + "s;--delay:-" + ((i * 11) % 10) + "s;--size:" + (15 + (i * 5) % 12) + "px;--drift:" + (-45 + (i * 19) % 90) + "px", i % 3 === 0 ? "🍂" : (i % 3 === 1 ? "🍁" : "🌿"));
@@ -1524,33 +1553,6 @@
     applyTheme(state.theme, { save: false });
     if (pipRoot && window.PipWorld) {
       showPipView(true);
-      const token=location.hash.slice(1);
-      if(/^[a-f0-9]{48}$/.test(token)){
-        crypto.subtle.digest("SHA-256",new TextEncoder().encode(token)).then(bytes=>{
-          const digest=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");
-          if(digest!=="24ee675bf4e2e236b746c9e0a905ba29801b8d6b2b286cae63c9d5add7b8c222" || activeChild!==child)return;
-          history.replaceState(null,"",location.pathname);
-          const btn=document.createElement("button");
-          btn.className="btn btn-primary";
-          btn.textContent="Sammlungen einmalig freischalten für "+child.name;
-          btn.onclick=()=>{
-            if(activeChild!==child || document.body.dataset.view!=="pip" || localStorage.getItem(APP_KEY)!==familySnapshot)return;
-            const old=readPipBlob(id);
-            if(!old || old.trails?.length!==216)return;
-            snapshot(id,true);
-            const next={...state,collectionUnlocked:true,stars:Math.max(250,state.stars),
-              stickers:GAMES.map(g=>g.id),daily:{date:todayKey(),count:Math.max(GOAL,state.daily.count)}};
-            const prev=localStorage.getItem(CHILD_PREFIX+id);
-            localStorage.setItem(CHILD_PREFIX+id,JSON.stringify(next));
-            try{
-              localStorage.setItem(PIP_PREFIX+id,JSON.stringify({...old,stars:next.stars,
-                daily:next.daily.count,day:new Date().toDateString(),owned:[0,1,2,3]}));
-            }catch(e){localStorage.setItem(CHILD_PREFIX+id,prev);throw e}
-            location.reload();
-          };
-          pipRoot.querySelector(".worlds-all")?.before(btn);
-        });
-      }
     } else if (state.resume && GAMES.some(g => g.id === state.resume.gameId)) {
       const game = GAMES.find(g => g.id === state.resume.gameId);
       startGame(game.id, { resume: state.resume });

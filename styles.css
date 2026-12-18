@@ -5703,3 +5703,80 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
 #adminGate .admin-submit {min-height:48px;}
 #adminPanel .accountUser {font-weight:700;overflow-wrap:anywhere;color:var(--ink);}
 #profileView #createParent:not([hidden]), #profileView #familyAccess {margin-top:18px;min-height:44px;display:inline-flex;align-items:center;border:none;background:none;color:#12655a;text-decoration:underline;text-underline-offset:4px;font:500 17px Fredoka,sans-serif;cursor:pointer;}
+
+/* Regenbogenwelt */
+html[data-theme=regenbogen] {
+  --ink:#352656; --muted:#574d76; --primary:#7040ba; --primary-dark:#552ba6;
+  --primary-ink:#fff; --surface-2:#f3efff; --accent-soft:#eae4ff;
+  --font-display:Fredoka,system-ui,sans-serif;
+  --spectrum:linear-gradient(100deg,#ff6388,#ff9a49,#ffda52,#36d9a3,#38b9ff,#946df9,#ee7bcb);
+}
+html[data-theme=regenbogen] body:not([data-view=profile]):not([data-view=admin]) #themeScene {
+  display:block!important; background:linear-gradient(#abe6ff 0%,#dcf5ff 42%,#f4e9ff 75%,#ffdeec);
+}
+.scene-regenbogen svg{position:absolute;overflow:visible}
+.scene-regenbogen .skyEdge{width:clamp(360px,43vw,800px);left:-18vw;top:31vh;transform:rotate(-12deg)}
+.scene-regenbogen .skyEdge.right{left:auto;right:-17vw;top:56%;transform:rotate(14deg)}
+.scene-regenbogen .balloon{width:clamp(42px,6vw,110px);left:4%;top:68%;color:#8a62eb;animation:skyDrift 8s ease-in-out infinite alternate}
+.scene-regenbogen .balloon.right{left:auto;right:1%;top:39%;color:#fa668d;animation-delay:-6s}
+.scene-regenbogen .skySpark{color:white;font-size:clamp(16px,2vw,30px);animation:skyShine 3s ease-in-out infinite alternate}
+.scene-regenbogen .cloudSea{position:absolute;bottom:0;width:100%;height:14vh;background:radial-gradient(circle at 50% 110%,white 57%,transparent 58%) 0 bottom / 190px 124px repeat-x,radial-gradient(circle at 50% 120%,#ffffff9e 65%,transparent 66%) 72px bottom / 240px 160px repeat-x}
+@keyframes skyDrift{to{transform:translate(8px,-23px) rotate(6deg)}}
+@keyframes skyShine{to{opacity:.28;transform:scale(.6) rotate(24deg)}}
+html[data-theme=regenbogen] body .site-header{background:#fffffff5!important;border-bottom:4px solid!important;border-image:var(--spectrum) 1!important}
+html[data-theme=regenbogen] body #pipRoot #content>h2:has(~ .worlds-all){
+  position:relative;display:flex;align-items:center;min-height:104px;padding-right:40%;margin:0 0 10px!important;
+  color:#382968!important;font:600 clamp(25px,4vw,44px)/1.05 Fredoka,system-ui!important;text-shadow:0 3px white!important;
+}
+.skyTitle{display:none}
+html[data-theme=regenbogen] #pipRoot .skyTitle{display:block;position:absolute;right:2%;bottom:3px;width:min(42%,198px);overflow:visible;pointer-events:none}
+html[data-theme=regenbogen] body #pipRoot .pipCoach,
+html[data-theme=regenbogen] body #pipRoot .lernweltBanner,
+html[data-theme=regenbogen] body #pipRoot .chapter,
+html[data-theme=regenbogen] body #pipRoot .progressBox,
+html[data-theme=regenbogen] body #pipRoot .rail .box {
+  background:#fffffffa!important;border:2px solid #fff!important;border-radius:22px!important;
+  box-shadow:0 4px 0 #b6caf09e!important;color:#392964!important;
+}
+html[data-theme=regenbogen] body #pipRoot .chapter{padding:8px!important}
+html[data-theme=regenbogen] body #pipRoot .pipCoach button,html[data-theme=regenbogen] body #pipRoot .trailRow .launch button{
+  background:#7140c5!important;color:white!important;border:none!important;box-shadow:0 4px #512797!important;border-radius:20px!important
+}
+html[data-theme=regenbogen] body #pipRoot .worlds-all{gap:17px 14px}
+html[data-theme=regenbogen] body #pipRoot .worlds-all .world:nth-child(n){
+  background:linear-gradient(145deg,#fff 12%,var(--paper))!important;border:3px solid white!important;
+  box-shadow:0 5px var(--edge),0 10px 14px #514c9415!important;border-radius:23px!important;
+  min-height:136px;gap:4px;padding:14px!important;position:relative;
+}
+html[data-theme=regenbogen] body #pipRoot .worlds-all .world:nth-child(n) .toy{--size:51px}
+html[data-theme=regenbogen] body #pipRoot .worlds-all .world:nth-child(n) .world-name{font:500 18px/1.12 Fredoka,system-ui!important;color:#392958!important;overflow-wrap:anywhere}
+html[data-theme=regenbogen] body #pipRoot .worlds-all .world:nth-child(n) progress{height:8px;--surface-3:#dddcec}
+html[data-theme=regenbogen] body #pipRoot .worlds-all .world:nth-child(n) progress::-webkit-progress-value{background:var(--spectrum)}
+html[data-theme=regenbogen] body #pipRoot .worlds-all .world:nth-child(n) progress::-moz-progress-bar{background:var(--spectrum)}
+html[data-theme=regenbogen] body #pipRoot .worlds-all .world:nth-child(n):hover{transform:translateY(-3px)!important}
+html[data-theme=regenbogen] body #pipRoot .pipBar nav {background:#fff!important;border:2px solid #fff!important;box-shadow:0 0 0 2px #e6d6fa,0 6px 22px #57368933!important}
+html[data-theme=regenbogen] body #pipRoot .pipBar nav [aria-current]{background:#efe3ff!important;color:#6027a8!important}
+html[data-theme=regenbogen] #pipRoot .trailRow{--step:#df3876}
+html[data-theme=regenbogen] #pipRoot .trailRow:nth-child(6n+2){--step:#df6621}
+html[data-theme=regenbogen] #pipRoot .trailRow:nth-child(6n+3){--step:#d99911}
+html[data-theme=regenbogen] #pipRoot .trailRow:nth-child(6n+4){--step:#129f80}
+html[data-theme=regenbogen] #pipRoot .trailRow:nth-child(6n+5){--step:#328ada}
+html[data-theme=regenbogen] #pipRoot .trailRow:nth-child(6n){--step:#8755e3}
+html[data-theme=regenbogen] body #pipRoot .trailRow .stone{
+  background:var(--step)!important;border:3px solid white!important;box-shadow:0 5px 0 color-mix(in srgb,var(--step) 72%,#422466),0 9px 12px #453e821c!important;
+}
+html[data-theme=regenbogen] body #pipRoot .trailRow .stone.locked{background:color-mix(in srgb,var(--step) 22%,white)!important;opacity:1!important}
+html[data-theme=regenbogen] body #pipRoot .trailRow>svg:first-child{stroke:white!important;stroke-width:7!important}
+html[data-theme=regenbogen] body #pipRoot .trailRow.done>svg:first-child{stroke:var(--step)!important}
+html[data-theme=regenbogen] body #pipRoot .trailRow .stone.ready{outline:5px solid #ffdf61!important}
+html[data-theme=regenbogen] body #pipRoot .earnings{background:white!important;border-radius:20px;padding:4px 10px;margin-top:8px}
+html[data-theme] .tp-regenbogen{background:var(--spectrum,linear-gradient(120deg,#ff91b0,#ffc360,#ffe675,#74e7bd,#7eceff,#c590ff))!important}
+@media(max-width:760px){
+ .scene-regenbogen .skyEdge{width:78vw;left:-43vw;top:36vh}
+ .scene-regenbogen .skyEdge.right{right:-48vw;top:68vh}
+ .scene-regenbogen .balloon{top:80%;left:2%}
+ .scene-regenbogen .balloon.right{top:54%;right:4%}
+ html[data-theme=regenbogen] body #pipRoot #content>h2:has(~ .worlds-all){min-height:86px;font-size:clamp(21px,6.3vw,28px)!important}
+ html[data-theme=regenbogen] body #pipRoot .worlds-all .world:nth-child(n){padding:11px!important}
+}
+@media(prefers-reduced-motion:reduce){.scene-regenbogen *{animation:none!important}}
