@@ -5616,9 +5616,9 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
 }
 
 /* Fino hat einen eigenen Platz zwischen den Bedienelementen. */
-#birdMotion[aria-pressed=false] path+path,
-#birdMotion[aria-pressed=true] path:first-child {display:none}
-#birdMotion {opacity:1;padding:0;min-width:36px;justify-content:center;}
+#finoMotion[aria-pressed=false] path+path,
+#finoMotion[aria-pressed=true] path:first-child {display:none}
+#finoMotion {opacity:1;padding:0;min-width:36px;justify-content:center;}
 #foxCompanion.fox {
   --drift:12px; position:relative; inset:auto!important; z-index:2;
   display:flex; flex-direction:row-reverse; align-items:center; justify-content:center;
@@ -5632,7 +5632,7 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
   transform:none!important; animation:none!important; overflow:visible; border-radius:48%;
 }
 #foxCompanion.folded #foxBtn {width:62px; height:51px;}
-#foxCompanion .finch {width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 2px #1c507220);}
+#foxCompanion .finoFox {width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 2px #1c507220);}
 #foxCompanion #foxBubble {
   display:flex; align-items:center; gap:10px; text-align:left; max-width:510px;
   background:#f1fcff!important; border:2px solid #c1e4ee!important;
@@ -5643,8 +5643,8 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
 #foxCompanion .fox-bubble-actions button {width:36px;height:36px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%!important;color:#235576!important;background:#dceff6!important;}
 #foxCompanion #foxBubbleText::before {content:'Fino  ';font-weight:700;color:#016f9b;margin-right:5px;}
 #foxCompanion.won #foxBubble {background:#ebfbe3!important;border-color:#b2dcab!important;box-shadow:0 3px #d4edc9!important;}
-.finch .glints,.finch .smile,.won .finch .eyes {display:none}
-.won .finch .glints,.won .finch .smile, #profileView .finch .glints {display:block}
+.finoFox .glints,.finoFox .smile,.won .finoFox .eyes {display:none}
+.won .finoFox .glints,.won .finoFox .smile, #profileView .finoFox .glints {display:block}
 #profileView #foxCompanion {min-height:1px;--drift:clamp(28px,6vw,92px);margin:0 auto;justify-content:center;}
 #profileView #foxCompanion #foxBtn {position:absolute;bottom:calc(100% + 30px);width:min(100%,266px);height:auto;aspect-ratio:1.2;}
 #profileView #foxCompanion #foxBubble {margin:0 auto 16px;}
@@ -5664,19 +5664,19 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
   50% {transform:translateX(var(--drift)) translateY(0) rotate(4deg)}
   78% {transform:translateY(-9px) rotate(-3deg)}
 }
-@keyframes beat {0%,100% {transform:rotate(7deg)} 50% {transform:rotate(-19deg)}}
+@keyframes wag {0%,100% {transform:rotate(4deg)} 50% {transform:rotate(-12deg)}}
 @keyframes blink {0%,46%,49%,97%,100% {transform:scaleY(1)} 48%,98% {transform:scaleY(.05)}}
 @keyframes hop {0%,100% {transform:none} 47% {transform:translateY(-10px) rotate(8deg)}}
 @keyframes arrive {0% {opacity:0;transform:translateX(var(--arrival,30px)) translateY(-9px) rotate(8deg)} 100% {opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference) {
-  body:not(.birdStill) #foxCompanion:not(.quiet,.resting) .finch {animation:glide 9s ease-in-out infinite;}
-  body:not(.birdStill) #foxCompanion:not(.quiet,.resting) .wingL {transform-origin:70px 123px;animation:beat 1.5s ease-in-out infinite;}
-  body:not(.birdStill) #foxCompanion:not(.quiet) .eyes {transform-origin:120px 87px;animation:blink 8s infinite;}
-  body:not(.birdStill) #foxCompanion.won:not(.quiet) .finch {animation:hop .56s ease-out;}
-  body:not(.birdStill) #foxCompanion.won:not(.quiet) .wingL {transform-origin:70px 123px;animation:beat .34s ease-in-out 2;}
-  body:not(.birdStill) #foxCompanion:not(.quiet,.resting,.folded) #foxBtn {animation:arrive .48s ease-out!important;}
+  body:not(.finoStill) #foxCompanion:not(.quiet,.resting) .finoFox {animation:glide 9s ease-in-out infinite;}
+  body:not(.finoStill) #foxCompanion:not(.quiet,.resting) .brush {transform-origin:161px 197px;animation:wag 2.8s ease-in-out infinite;}
+  body:not(.finoStill) #foxCompanion:not(.quiet) .eyes {transform-origin:168px 119px;animation:blink 8s infinite;}
+  body:not(.finoStill) #foxCompanion.won:not(.quiet) .finoFox {animation:hop .56s ease-out;}
+  body:not(.finoStill) #foxCompanion.won:not(.quiet) .brush {transform-origin:161px 197px;animation:wag .34s ease-in-out 2;}
+  body:not(.finoStill) #foxCompanion:not(.quiet,.resting,.folded) #foxBtn {animation:arrive .48s ease-out!important;}
   #foxCompanion.east {--arrival:-30px;}
-  #foxCompanion #foxBtn:is(:hover,:focus-visible) .finch {animation-play-state:paused!important;}
+  #foxCompanion #foxBtn:is(:hover,:focus-visible) .finoFox {animation-play-state:paused!important;}
 }
 @media(max-width:700px){
   #profileView #foxCompanion {--drift:23px;}
@@ -5695,4 +5695,4 @@ html[data-theme=fuchs] body #pipRoot .trailRow .scenery {stroke:none!important;s
   #profileView .profile-head h1 {font-size:25px;}
 }
 
-@media(prefers-reduced-motion:reduce){ #birdMotion {display:none;} }
+@media(prefers-reduced-motion:reduce){ #finoMotion {display:none;} }

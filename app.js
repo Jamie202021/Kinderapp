@@ -844,10 +844,10 @@
   let still=false;
   try {still=localStorage.getItem("fino-still")==="yes";} catch {}
   function updateMotion(){
-    document.body.classList.toggle("birdStill",still);
-    const control=$("#birdMotion");
+    document.body.classList.toggle("finoStill",still);
+    const control=$("#finoMotion");
     control.setAttribute("aria-pressed",String(still));
-    control.title=still?"Fino wieder fliegen lassen":"Finos Bewegung pausieren";
+    control.title=still?"Fino wieder schweben lassen":"Finos Bewegung pausieren";
     control.setAttribute("aria-label",control.title);
   }
   function refreshGuide() {
@@ -4168,7 +4168,7 @@
     foxCompanion = $("#foxCompanion");
     foxBubble = $("#foxBubble");
     updateMotion();
-    $("#birdMotion").addEventListener("click",()=>{
+    $("#finoMotion").addEventListener("click",()=>{
       still=!still; updateMotion();
       try {localStorage.setItem("fino-still",still?"yes":"no");} catch {}
     });

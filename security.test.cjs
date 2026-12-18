@@ -820,10 +820,11 @@ test('Fino begleitet den Pfad und lässt sich auf schmalen Handys einklappen',as
 test('Fino schwebt, merkt sich die Pause und respektiert reduzierte Bewegung',async t=>{
   const {page}=await openApp(t);
   await page.emulateMedia({reducedMotion:'no-preference'});
-  const bird=page.locator('#foxBtn .finch');
-  const motion=()=>bird.evaluate(el=>getComputedStyle(el).animationName);
+  const fox=page.locator('#foxBtn .finoFox');
+  assert.equal(await fox.locator('.brush').evaluate(el=>getComputedStyle(el).animationName),'wag');
+  const motion=()=>fox.evaluate(el=>getComputedStyle(el).animationName);
   assert.equal(await motion(),'glide');
-  const travel=await bird.evaluate(el=>{
+  const travel=await fox.evaluate(el=>{
     const glide=el.getAnimations().find(a=>a.animationName==='glide');
     glide.pause();
     glide.currentTime=0;
@@ -832,12 +833,12 @@ test('Fino schwebt, merkt sich die Pause und respektiert reduzierte Bewegung',as
     return el.getBoundingClientRect().x-x;
   });
   assert.ok(travel>25);
-  await page.click('#birdMotion');
+  await page.click('#finoMotion');
   assert.equal(await motion(),'none');
   await page.reload();
-  await bird.waitFor();
+  await fox.waitFor();
   assert.equal(await motion(),'none');
-  await page.click('#birdMotion');
+  await page.click('#finoMotion');
   assert.equal(await motion(),'glide');
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await motion(),'none');
