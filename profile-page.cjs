@@ -77,7 +77,7 @@ ${ready?`<form id="login"><label>Benutzername<input id="user" autocapitalize="no
 <label>Passwort<input id="password" type="password" autocomplete="current-password" required maxlength="256"></label>
 <button>Anmelden</button></form><p>Hier melden sich nur Administratoren an.</p>`:
 (setup ? '<form id="setup"><p>Richte das Konto <b>Admin</b> mit deinem einmaligen Einrichtungscode ein.</p><label>Einrichtungscode<input type="password" id="code" required autocomplete="off"></label><label>Neues Passwort · mindestens 16 Zeichen<input id="password" type="password" autocomplete="new-password" required minlength="16" maxlength="256"></label><label>Passwort wiederholen<input id="repeat" type="password" autocomplete="new-password" required></label><button>Admin einrichten</button></form>' : storage ? '<p>Die zentrale Anmeldung ist noch nicht eingerichtet. Die Lernwelt bleibt verfügbar.</p>' : '<p>Der Profilspeicher ist derzeit nicht verfügbar.</p>')}
-<p><a href="/#elternkonto">Elternkonto erstellen</a> · Ohne Admin-Anmeldung</p><p id="error" role="alert"></p></div></section>`:
+<p><a href="/app#elternkonto">Elternkonto erstellen</a> · Ohne Admin-Anmeldung</p><p id="error" role="alert"></p></div></section>`:
 `<section id="panel"><div class="row"><div><strong>VERWALTUNG</strong><h1>Profile</h1></div><button id="logout">Abmelden</button></div>
 <div class="tools"><input type="search" id="search" autocomplete="off" aria-label="Profile durchsuchen" placeholder="Name oder Profilcode"><button id="refresh">Aktualisieren</button></div>
 <p id="error" role="alert"></p>

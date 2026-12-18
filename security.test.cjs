@@ -998,7 +998,7 @@ test('Zentrale Abmeldung sperrt beide offenen Admin-Tabs',async t=>{
 test('Registrierung ohne Admin über Startseite und Verwaltung, auch mit altem PIN-Konto',async t=>{
   const {page}=await openApp(t);
   await page.goto(base+'admin');
-  await page.click('a[href="/#elternkonto"]');
+  await page.click('a[href="/app#elternkonto"]');
   await page.waitForSelector('#repeatAccess');
   await page.evaluate(()=>{
     localStorage.setItem('lernwelt-v2',JSON.stringify({
