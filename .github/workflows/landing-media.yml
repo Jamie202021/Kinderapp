@@ -1,0 +1,35 @@
+name: Landing-Medien hinzufügen
+on:
+  push:
+    paths:
+      - ".github/workflows/landing-media.yml"
+permissions:
+  contents: write
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Demo-Videos, Poster und Screenshots laden
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -A "Mozilla/5.0" "https://tmpfiles.org/dl/1797599186.bdc6ac0211c508fd/wKAEBs6f1rTe/lf-media.zip" -o media.zip
+          echo "86ecb4a6bf9bb5d3c795deefbbdfbe663bf5482a3d907b78249d16918deeb269  media.zip" | sha256sum -c -
+          rm -rf landing/media
+          unzip -q media.zip -d .
+          ls -la landing/media
+          git config user.name "Lernfuchs"
+          git config user.email "lernfuchs@users.noreply.github.com"
+          git rm -q .github/workflows/landing-media.yml
+          git add landing/media
+          git commit -q -m "Landingpage: Demo-Videos, Poster und Screenshots ergänzen"
+          for i in 1 2 3 4; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Erneuter Versuch $i ..."
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; }
+            sleep 3
+          done
+          exit 1
