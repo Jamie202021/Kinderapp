@@ -1136,26 +1136,6 @@ function worldMenu() {
     tiles.append(tile);
   }
   content.append(lernwelt,tiles);
-  const flag=location.hash.slice(1);
-  if(/^[a-f0-9]{48}$/.test(flag) && window.LernBridge?.hasChild()){
-    const current=progress;
-    crypto.subtle.digest("SHA-256",new TextEncoder().encode(flag)).then(bytes=>{
-      const digest=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
-      if(digest!=='f54ecf3d2565773a032aee0a29ec7b6b2119bc15b86e123ff8e95b51294307cb' || current!==progress || !tiles.isConnected) return;
-      history.replaceState(null,'',location.pathname);
-      const apply=button('Alle 12 Pfade einmalig abschliessen',()=>{
-        if(current!==progress || !window.LernBridge.hasChild() || !tiles.isConnected) return;
-        const stops=worlds.flatMap((_,i)=>stations(i));
-        const keys=[...new Set(stops.map(s=>s.key))];
-        if(keys.length!==216) return;
-        const next={...progress,trails:keys,climbs:{}};
-        if(!window.LernBridge.savePip(next))return;
-        progress=next;
-        showPage('worlds');
-      },'primary');
-      tiles.before(apply);
-    });
-  }
 }
 function gameEntry(i,refresh) {
   const [icon,title]=games[i];
