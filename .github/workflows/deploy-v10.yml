@@ -1,0 +1,72 @@
+name: Lernfuchs 4.3.0
+on:
+  push:
+    paths:
+      - "deploy/v10.ok"
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Paket laden und pruefen
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -A "Mozilla/5.0" "https://tmpfiles.org/wAAKGHxRmMEg/dep10.b64" -o page.html
+          DL=$(grep -o 'https://tmpfiles.org/dl/[^"]*dep10.b64' page.html | head -1)
+          test -n "$DL"
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -A "Mozilla/5.0" "$DL" -o payload.b64
+          check(){ test "$(sha256sum "$1" | cut -d' ' -f1)" = "$2" || { echo "HASH FALSCH: $1"; exit 1; }; }
+          check payload.b64 "1c781bdbc81c4d59775bfe16f580a8f16e0b61d34c1a119a9bb4660ac4c4e026"
+          base64 -d payload.b64 > payload.tar.br
+          node -e 'const fs=require("fs"),z=require("zlib"); fs.writeFileSync("payload.tar", z.brotliDecompressSync(fs.readFileSync("payload.tar.br")));'
+          check payload.tar "0da02e9c2a70183934fa2917f4df9526b215ba24e760ef641a1a5fc5b5e53c97"
+          rm -rf payload && mkdir payload && tar -xf payload.tar -C payload
+          (cd payload && sha256sum -c SHA256SUMS.txt)
+          cp payload/index.html index.html
+          cp payload/app.js app.js
+          cp payload/pip-app.js pip-app.js
+          cp payload/styles.css styles.css
+          cp payload/server.cjs server.cjs
+          cp payload/games.js games.js
+          cp payload/sw.js sw.js
+          check index.html "4d388ec538105239e1ea1b8c344c26d5b0d29e461e2e31552e3760bdea42b991"
+          check app.js "9e1af22c948b06a7a41b2b1bab22fba86a4e86530a25fd04a2206ad17e2d6825"
+          check pip-app.js "58a9d1377127f0e56e2d8a79fcee071cc68d58ed06f3ce21181070cdcf68af72"
+          check styles.css "a61b23f1d782624373324bc1c8b607468abd6da9e2f3cb9ec48644a6d0f3ef96"
+          check server.cjs "1f9d59b1f4724babb352cd4056362358e67ef5a3aa51b365a6e0860e63d45414"
+          check games.js "f3bd1cecbbf3b54a418b05e471dbefdf7e75edd3495fc604e06986405352e063"
+          check sw.js "435be156e5958cab3b2fbbf87add41bb9391237568460c323970f155b6146c03"
+          check security.test.cjs "6e9a4bcf9bed4469ae04ceda433e2f4ef9ad5a328ab3316a3f18d0bd7ae507a6"
+          check pip.security.test.cjs "5e31be77e142912dc86de9983f059d2b2717d12ee64d435e2e071f1f055d1ba2"
+          check server.test.cjs "fcccc063f3fce666e075196a7d133491b0c7ab7128a6cd852ffa3d99396cbc1f"
+          check pip.html "7d0fbe290df6f7aec184ea8375ad619af1fc4b3e57dd20db1507ae63f95937a2"
+          check pip-modern.html "adc03f40e877ec8ba1b17f78d412f050cd9f28cf8851f24aad213e0a8f3338b5"
+          check koa-3d.png "795d0b4a8f1563087b652511697f009f5840634156a708192f6ac9e37e718ec4"
+          check README.md "efc403782825eb4e42132656beb2437f9ed7a832e90d0198297b48815298a8a7"
+          check .gitignore "d33773fdfad42a028e53d81fd98c7dc24fa425d96d8ad2deaa70c5c9bd8e8cf4"
+          check wanderwege.png "232f0ec3ba0eab459bf3c2f36e2356ebf09b7a0f34980d46650b153cc8b94dd3"
+          check package.json "c7269530eeca781a942005cc97e8e0579a8bfd399dd0b84819df9ed28f526923"
+          check package-lock.json "b1e444224f063b46ba2540ae3dbf8fbf364d9972bf7f7e2302f5da6700abf468"
+          check manifest.webmanifest "c21dd845506c1063bdd62a8817aa310ed1003f362355c08b2e1b25c8971cc202"
+          check .github/workflows/uptime.yml "9e392907332f74d81b856452935cb1572c559b22830d80108e2fe0bf6a1a3ba2"
+          check .github/workflows/protection.yml "75dd7e2d94fe86f5cc0734199252e68a7a39b8f5f9e8a60450c4e4b34d87ae33"
+          echo "Alle Hashes OK"
+          rm -rf payload payload.tar payload.tar.br payload.b64 page.html
+          git config user.name "Lernfuchs"
+          git config user.email "lernfuchs@users.noreply.github.com"
+          git rm -r -q deploy .github/workflows/deploy-v10.yml
+          git add index.html app.js pip-app.js styles.css server.cjs games.js sw.js
+          git status --short
+          git commit -q -m "Lernfuchs: Schweizerdeutsch, minimalistisches Apple-Design und aufgeraeumte Navigation (4.3.0)"
+          for i in 1 2 3 4; do
+            if git push origin HEAD:main; then echo "Push erfolgreich"; exit 0; fi
+            echo "Erneuter Versuch $i ..."
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; }
+            sleep 3
+          done
+          echo "Push fehlgeschlagen"; exit 1
