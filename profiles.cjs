@@ -11,7 +11,7 @@ const bands = ['2–4','5–6','7–8','9–14'];
 const derive = promisify(scrypt);
 const params = {N:131072, r:8, p:1, maxmem:192*1024*1024};
 
-module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp, directory, setupHash, password}) {
+module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp, directory, setupHash, setupHost, password}) {
   if(password) setupHash = null;
   let salt = randomBytes(16);
   let verifier = password && password.length >= 16 && password.length <= 256
@@ -64,13 +64,14 @@ module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp,
     const cookie='__Host-lfadmin';
     const session=hash((req.headers.cookie||'').match(/(?:^|;\s*)__Host-lfadmin=([a-f0-9]{64})(?:;|$)/)?.[1]||'');
     const expires=sessions.get(session)||0;
+    const canSetup=Boolean(db && setupHash && !verifier && (!setupHost || req.headers.host===setupHost));
     const signedIn=expires>Date.now();
     const setCookie=(token,seconds)=>({'Set-Cookie':cookie+'='+token+'; Max-Age='+seconds+'; Secure; HttpOnly; SameSite=Strict; Path=/'});
     if(path==='/admin' || path==='/admin/') {
       if(!['GET','HEAD'].includes(req.method)) return send(405,{});
       const nonce=randomBytes(18).toString('base64');
       const ready=!!(verifier&&db);
-      const html=page(nonce,ready,signedIn,expires,Boolean(db),Boolean(db && setupHash && !verifier));
+      const html=page(nonce,ready,signedIn,expires,Boolean(db),canSetup);
       res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store',
         'X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':headers['Content-Security-Policy']+
         "; connect-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'"});
@@ -101,7 +102,7 @@ module.exports = function profiles({headers, sameOrigin, readJsonBody, clientIp,
       return send(result.changes===1?200:404,{});
     }
     if(path==='/api/admin/setup'){
-      if(!setupHash || verifier) return send(403,{});
+      if(!canSetup || verifier) return send(403,{});
       if(computing || !allowed('setup:'+ip,6,300000)||!allowed('setup',40,60000)) return send(429,{});
       if(typeof body.code!=='string'||!timingSafeEqual(Buffer.from(hash(body.code)),Buffer.from(setupHash))) return send(403,{});
       if(typeof body.password!=='string'||body.password.trim().length<16||body.password.length>256) return send(400,{});

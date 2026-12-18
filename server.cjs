@@ -321,7 +321,8 @@ function createServer(options={}) {
     headers, sameOrigin, clientIp, readJsonBody,
     directory: options.directory ?? process.env.RAILWAY_VOLUME_MOUNT_PATH,
     // Only this deployment can use the owner's single-use activation code.
-    setupHash: options.setupHash ?? (process.env.RAILWAY_PUBLIC_DOMAIN==='kinderappgp4.up.railway.app'
+    setupHost: options.setupHash ? null : 'kinderappgp4.up.railway.app',
+    setupHash: options.setupHash ?? (process.env.RAILWAY_VOLUME_MOUNT_PATH
       ? '3c2e5060268d020dba3bdf66415c2943816a21c77343c8bb5b2611983d8437cd' : ''),
     password: options.password ?? process.env.LERNFUCHS_ADMIN_PASSWORD
   });
