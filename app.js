@@ -853,8 +853,6 @@
     if (mascot) mascot.textContent = theme.mascot;
     const float = $("#heroFloat");
     if (float) float.innerHTML = theme.floaters.map((f, i) => '<span style="--i:' + i + '" aria-hidden="true">' + f + "</span>").join("");
-    const tIcon = $("#themeBtnIcon");
-    if (tIcon) tIcon.textContent = theme.emoji;
     const tLabel = $("#themeBtnLabel");
     if (tLabel) tLabel.textContent = "Design";
     const themeBtn = $("#themeBtn");
@@ -873,8 +871,6 @@
     const soundBtn = $("#soundBtn");
     if (soundBtn) {
       soundBtn.setAttribute("aria-pressed", state.sound ? "true" : "false");
-      const icon = $("#soundIcon");
-      if (icon) icon.textContent = state.sound ? "🔊" : "🔇";
       const label = $("#soundLabel");
       if (label) label.textContent = state.sound ? "Ton an" : "Ton aus";
       soundBtn.hidden = !activeChild || view === "admin" || view === "profile";
@@ -883,8 +879,6 @@
     if (pbtn) {
       pbtn.hidden = !activeChild || view === "profile" || view === "admin";
       if (activeChild) {
-        const av = $("#profileAvatar");
-        if (av) av.textContent = activeChild.avatar;
         const nm = $("#profileBtnName");
         if (nm) nm.textContent = activeChild.name;
         pbtn.setAttribute("aria-label", "Profil wechseln. Aktuell: " + activeChild.name);

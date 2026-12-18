@@ -1042,7 +1042,7 @@ function dashboard() {
     return item;
   }
   const lernwelt=button('',()=>window.LernBridge?.openLernwelt(),'lernweltLink');
-  lernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span>Lernfuchs-Spiele';
+  lernwelt.innerHTML='<span class="lwIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.5 5.2 8.5 4.5 6 4.5H3v13h3c2.5 0 4.5.7 6 2 1.5-1.3 3.5-2 6-2h3v-13h-3c-2.5 0-4.5.7-6 2Z"/><path d="M12 6.5v13"/></svg></span>Lernfuchs-Spiele';
   const more=document.createElement('details');
   more.className='rail-more';
   const moreSum=document.createElement('summary');
@@ -1058,7 +1058,7 @@ function dashboard() {
   shortcut('🏆',done(ids)+' / 72 Spiele',()=>showPage('awards'),more);
   training.append(lernwelt,more);
   const quickLernwelt=button('',()=>window.LernBridge?.openLernwelt(),'lernweltLink');
-  quickLernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span>Lernfuchs-Spiele';
+  quickLernwelt.innerHTML='<span class="lwIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.5 5.2 8.5 4.5 6 4.5H3v13h3c2.5 0 4.5.7 6 2 1.5-1.3 3.5-2 6-2h3v-13h-3c-2.5 0-4.5.7-6 2Z"/><path d="M12 6.5v13"/></svg></span>Lernfuchs-Spiele';
   quick.append(quickLernwelt);
   shortcut('🎲','Mischrunde',()=>start(-1),quick);
   if(progress.errors.length) shortcut('🔁','Nochmal üben ('+progress.errors.length+')',()=>start(-2),quick);
@@ -1080,7 +1080,7 @@ function worldMenu() {
     content.append(resume);
   }
   const lernwelt=button('',()=>window.LernBridge?.openLernwelt(),'lernweltBanner');
-  lernwelt.innerHTML='<span class="lwIco" aria-hidden="true">🦊</span><span class="lwText"><strong>Lernfuchs-Spiele</strong><small>82 Spiele zum Lesen, Rechnen und Entdecken</small></span><span class="lwArrow" aria-hidden="true">→</span>';
+  lernwelt.innerHTML='<span class="lwIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.5 5.2 8.5 4.5 6 4.5H3v13h3c2.5 0 4.5.7 6 2 1.5-1.3 3.5-2 6-2h3v-13h-3c-2.5 0-4.5.7-6 2Z"/><path d="M12 6.5v13"/></svg></span><span class="lwText"><strong>Lernfuchs-Spiele</strong><small>82 Spiele zum Lesen, Rechnen und Entdecken</small></span><span class="lwArrow" aria-hidden="true">→</span>';
   const tiles=document.createElement('div');
   tiles.className='tiles worlds-all';
   for(const i of worldOrder) {

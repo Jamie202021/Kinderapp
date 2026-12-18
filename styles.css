@@ -4832,9 +4832,14 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spac
 #profileAvatar { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); font-size: 1rem; line-height: 1; }
 .star-pill { background: var(--surface) !important; border-color: var(--border) !important; color: var(--ink) !important; gap: 5px; padding: 0 12px; }
 .star-pill b { font-family: var(--font-body); font-size: .86rem; font-weight: 600; }
-#themeBtnIcon { font-size: 0; }
-#themeBtnIcon::before { content: "◐"; font-size: 19px; line-height: 1; }
-#soundIcon { font-size: 15px; line-height: 1; }
+#themeBtnIcon, #soundIcon, #profileAvatar { display: grid; place-items: center; }
+#themeBtnIcon svg, #soundIcon svg, #profileAvatar svg, .star-pill svg { display: block; }
+#soundIcon .ico-sound-off { display: none; }
+#soundBtn[aria-pressed="false"] .ico-sound-on { display: none; }
+#soundBtn[aria-pressed="false"] .ico-sound-off { display: block; }
+.star-pill svg { color: #f5a623; }
+.lwIco svg { display: block; width: 22px; height: 22px; }
+.lernweltBanner .lwIco svg { width: 24px; height: 24px; }
 
 /* Knöpfe */
 .btn {
