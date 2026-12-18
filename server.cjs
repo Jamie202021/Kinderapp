@@ -66,6 +66,7 @@ function publicFiles() {
 }
 function createServer() {
   const files=publicFiles();
+  const guard=require('./guard.cjs')(files);
   const server=http.createServer({
     maxHeaderSize:16384, headersTimeout:10000, requestTimeout:15000,
     keepAliveTimeout:5000, connectionsCheckingInterval:3000
@@ -74,6 +75,9 @@ function createServer() {
       res.writeHead(status,{...headers,...extra,'Cache-Control':'no-store','Content-Length':0});
       res.end();
     };
+    const ip=req.headers['x-real-ip'];
+    const client=process.env.RAILWAY_ENVIRONMENT_ID && require('node:net').isIP(ip||'') ? ip : req.socket.remoteAddress;
+    if(!guard.accept(req,res,reject,client)) return;
     if(req.method!=='GET' && req.method!=='HEAD') return reject(405,{Allow:'GET, HEAD'});
     if(req.url.length>2048) return reject(414);
     if(req.headers['transfer-encoding'] || Number(req.headers['content-length']||0)!==0)
@@ -82,8 +86,7 @@ function createServer() {
     if(!file) return reject(404);
     const out={...headers,'Content-Type':file.type,'Content-Length':file.data.length};
     if(file.policy) out['Content-Security-Policy']=file.policy;
-    res.writeHead(200,out);
-    res.end(req.method==='HEAD'?undefined:file.data);
+    guard.send(req,res,out,file);
   });
   server.maxRequestsPerSocket=100;
   server.maxConnections=512;
